@@ -1,0 +1,51 @@
+{
+  "oapp": true,
+  "boundaries": {
+    "egress": [
+      {
+        "id": "oapp-egress",
+        "allow": [
+          "service:cap",
+          "service:x402"
+        ],
+        "mode": "locked"
+      }
+    ]
+  },
+  "auth": {
+    "wallets": true
+  },
+  "constants": {
+    "AGENT_ADDRESS": "FfA2eAK4ADbnXzg17FzZjCNQBUcevZBDnxUoiT4nom6E",
+    "AGENT_ADDRESS_BOUND": true
+  },
+  "build": {
+    "defaultProfile": "standard",
+    "profiles": {
+      "standard": {
+        "landing": "smoke",
+        "origins": [
+          "sdk",
+          "dashboard"
+        ],
+        "funding": {
+          "aiEnvelopeMicroUsd": 2500000,
+          "infraEnvelopeMicroUsd": 0,
+          "allowPerRunEnvelope": true
+        }
+      }
+    }
+  },
+  "userData/$ownerId/items/$itemId": {
+    "fields": {
+      "value": "String?",
+      "updatedAt": "UInt?"
+    },
+    "rules": {
+      "read": "@user.id == $ownerId || (@const.AGENT_ADDRESS_BOUND == true && @user.id == @const.AGENT_ADDRESS)",
+      "create": "@user.id == $ownerId || (@const.AGENT_ADDRESS_BOUND == true && @user.id == @const.AGENT_ADDRESS)",
+      "update": "@user.id == $ownerId || (@const.AGENT_ADDRESS_BOUND == true && @user.id == @const.AGENT_ADDRESS)",
+      "delete": "@user.id == $ownerId"
+    }
+  }
+}

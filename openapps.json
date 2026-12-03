@@ -1,0 +1,15 @@
+{
+  "$schema": "https://bounded.sh/schemas/bounded.schema.json",
+  "appId": "9d975d710234fd0e52829af6",
+  "environment": "production",
+  "protocol": "realtime_offchain",
+  "policy": "policy.json",
+  "sourcePush": true,
+  "account": {
+    "keySource": "web"
+  },
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  }
+}
