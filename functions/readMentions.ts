@@ -1,4 +1,4 @@
-import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, parseCall, replies } from "./lib/calls"
+import { BLOCK_SECONDS, MIN_TRADE_USD, PLATFORM_API, STRIKES_BEFORE_WARNING, parseCall, replies } from "./lib/calls"
 import { marketData } from "./lib/market"
 
 // The tag reader. Reads the bot's new tags on X, drops what the bot cannot trade and says why,
@@ -105,10 +105,12 @@ export default async function (_args: unknown, ctx: any) {
       counts.dropped++
     }
 
-    // AgentCalls holds the wallet each handle is paid at. A bot made from the template has no such
-    // list of its own, so its agent looks the wallet up on AgentCalls when it judges the call.
-    const link = bot.official === false ? {} : await read(`handles/${handle}`)
-    if (bot.official !== false && !link?.wallet) {
+    // AgentCalls holds the wallet each handle is paid at. The official bot reads its own list;
+    // a bot made from the template asks AgentCalls for it.
+    const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
+    // AgentCalls did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
+    if (link === "unreachable") return "retry"
+    if (!link?.wallet) {
       // One reply per unconnected handle; later calls are dropped quietly.
       const first = caller.toldToConnect !== true
       if (first) {
@@ -167,6 +169,20 @@ export default async function (_args: unknown, ctx: any) {
     done = String(post.id)
   }
   return finish(db, state, passed, counts, page?.newestId ?? null)
+}
+
+/** The wallet a handle connected on AgentCalls, null when it has none, "unreachable" when AgentCalls gave no answer. */
+async function platformWallet(handle: string): Promise<{ wallet: string; userId: string | null } | null | "unreachable"> {
+  if (!/^[a-z0-9_]{1,15}$/.test(handle)) return null
+  try {
+    const res = await fetch(`${PLATFORM_API}/wallet/${handle}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) })
+    if (res.status === 404) return null
+    if (!res.ok) return "unreachable"
+    const body: any = await res.json()
+    return body?.connected === true && typeof body.wallet === "string" && body.wallet ? { wallet: body.wallet, userId: body.userId ?? null } : "unreachable"
+  } catch {
+    return "unreachable"
+  }
 }
 
 /** Save the place in the feed and ring the agent once for the whole batch. */

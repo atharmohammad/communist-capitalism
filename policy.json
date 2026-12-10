@@ -280,6 +280,16 @@
       "secrets": [
         "COINGECKO_API_KEY"
       ]
+    },
+    "wallet": {
+      "auth": "true",
+      "entry": "functions/wallet.ts",
+      "public": true,
+      "methods": [
+        "GET"
+      ],
+      "site": true,
+      "timeout": 10
     }
   }
 }

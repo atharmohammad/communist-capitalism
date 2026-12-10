@@ -1,6 +1,10 @@
 // Reading a tag as a call, and the set sentences the bot replies with.
 // A reply never carries words from the tag or a link: only these sentences with numbers filled in.
 
+/** AgentCalls' own API address: where a bot made from the template asks which wallet a caller is paid at.
+ * A function cannot reach the site address, only this one. */
+export const PLATFORM_API = "https://agentcalls-6sds-api.bounded.page"
+
 export const MIN_TRADE_USD = 5
 export const STRIKES_BEFORE_WARNING = 4
 export const BLOCK_SECONDS = 7 * 86_400

@@ -176,7 +176,8 @@ Built:
 - `/oa.mjs`: a small helper that calls one OpenApps tool as the signed-in person, through `npx openapps mcp`.
 - `/bot-template.tgz`: the template. `npm run build` packs it from this app's own source (`scripts/pack-template.mjs`): the site, the functions and the rules, without the platform-only parts, with `template/` laid over it.
 - `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to AgentCalls.
-- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader does not check the handle list, which only AgentCalls has. Its agent reads the caller's wallet from AgentCalls when it judges the call.
+- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader has no handle list of its own, so it asks AgentCalls for the caller's wallet.
+- `GET /wallet/<handle>` on the site (the public function `wallet`): the wallet a handle connected, or 404. It reads only `handles/<handle>`, which is public already, and writes nothing. A bot's functions call it at the app's API address, because a function cannot reach a site address; a bot's rules let them reach that one host and nothing else new. When AgentCalls does not answer, the bot's tag reader leaves the tag for the next read.
 
 Not built: a list of everyone's bots on AgentCalls, and the $2 charge.
 
@@ -187,7 +188,7 @@ Checked on 10 December 2026, from the agent's own account:
 - `createAgent` accepts a new app with no first run. It refused a name with spaces and an emoji avatar together, and took a one-word name with no avatar. Which of the two it refused is not known.
 - The first test app failed in setup on the platform's side (copying the starter source). A second was still setting up when the run ended. So "a new app is ready in a minute" is not shown yet.
 - An agent's own login works only on its own app. So the agent cannot run the clone and publish steps as a test: a person has to, with their own login.
-- For the same reason a bot's agent cannot read `handles/<handle>` from AgentCalls with the CLI. The bot needs another way to learn a caller's wallet before bot creation opens. Not built.
+- For the same reason a bot's agent cannot read `handles/<handle>` from AgentCalls with the CLI. So a bot's tag reader asks the public `/wallet/<handle>` route instead.
 - The template unpacks over a stand-in app, `setup-bot.mjs` fits it, and it builds.
 
 Still open:

@@ -56,10 +56,11 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 
 ## The caller's wallet
 
-A caller is paid at the wallet they connected on AgentCalls. Before taking a call, look it up on AgentCalls. If you cannot read it, do not take the call: a trade with no wallet to pay breaks the bot's promise.
+A caller is paid at the wallet they connected on AgentCalls. The tag reader asks AgentCalls for it before a call reaches you, and saves it on the call as `wallet`, with the caller's id as `callerId`.
 
-- No record: drop the call and reply that the bot only trades calls from handles connected on AgentCalls, so it knows which wallet to pay. Say it once per handle (`callers/<handle>.toldToConnect`).
-- A record: save its `wallet` and `userId` (as `callerId`) on the call and the trade. Pay only that wallet, only on realised profit.
+- A handle with no wallet there never becomes a `new` call: the tag reader replies once that the bot only trades calls from handles connected on AgentCalls (`callers/<handle>.toldToConnect`).
+- When AgentCalls does not answer, the tag reader waits and reads the tag again a minute later.
+- Never take a call whose `wallet` is empty: a trade with no wallet to pay breaks the bot's promise. Copy `wallet` and `callerId` to the trade. Pay only that wallet, only on realised profit.
 
 ## Judging a call
 

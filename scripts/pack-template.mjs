@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib"
 const TOP = [".gitignore", "DESIGN.md", "components.json", "index.html", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "vite.config.ts", "public/favicon.svg"]
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]))
-const files = [...TOP.filter((path) => existsSync(path)), ...walk("src"), ...walk("functions")]
+const files = [...TOP.filter((path) => existsSync(path)), ...walk("src"), ...walk("functions").filter((path) => path !== join("functions", "wallet.ts"))]
 
 const stage = mkdtempSync(join(tmpdir(), "bot-template-"))
 const put = (from, to) => {
@@ -24,10 +24,14 @@ put("template/setup-bot.mjs", "setup-bot.mjs")
 
 // The bot's rules: this app's rules without the parts only the platform has
 // (people's profiles, the handle list and Connect X).
+const PLATFORM_API = readFileSync("functions/lib/calls.ts", "utf8").match(/PLATFORM_API = "([^"]+)"/)[1]
 const policy = JSON.parse(readFileSync("policy.json", "utf8"))
 delete policy["profiles/$userId"]
 delete policy["handles/$handle"]
 delete policy.auth?.connections
+// The wallet lookup is AgentCalls' own route; a bot calls it, so its functions may reach this app's API address.
+delete policy.functions.wallet
+for (const egress of policy.boundaries.egress) egress.allow.push(new URL(PLATFORM_API).hostname)
 policy.constants.AGENT_ADDRESS = "SET_BY_SETUP_BOT"
 writeFileSync(join(stage, "policy.template.json"), JSON.stringify(policy, null, 2) + "\n")
 
