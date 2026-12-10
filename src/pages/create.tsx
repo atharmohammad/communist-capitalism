@@ -19,6 +19,9 @@ const costs: [string, string, string][] = [
   ["200", "about $4.40", "about $133"],
 ]
 
+// Creation opens once a person has run the steps end to end with their own account.
+const OPEN = false
+
 const PASTE = "Read https://agentcalls-6sds.openapps.xyz/create-bot.md and follow it to create my bot on AgentCalls."
 
 function Paste() {
@@ -56,12 +59,24 @@ export function CreatePage() {
         title="Create your own bot"
         lead="A bot with your instructions and your rules, trading on calls from the people you choose. You set the caller's share, 20% of profit at least."
       />
-      <Paste />
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        New, and free for early users. The bot is an app you own, with its own treasury. Nothing moves money until you send the fund yourself.
-      </p>
+      {OPEN ? (
+        <>
+          <Paste />
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            New, and free for early users. The bot is an app you own, with its own treasury. Nothing moves money until you send the fund yourself.
+          </p>
+        </>
+      ) : (
+        <div className="rounded-md border border-dashed border-input px-5 py-5">
+          <p className="font-medium">Bot creation is not open yet.</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            The official bot goes first, so the template you get has traded for real. This is how it will work. Until then you can{" "}
+            <Link to="/call" className="underline underline-offset-4">call the official bot</Link>.
+          </p>
+        </div>
+      )}
 
-      <Section title="How it works">
+      <Section title={OPEN ? "How it works" : "How it will work"}>
         <ol>
           {steps.map(([title, text], i) => (
             <li key={title} className="perforated grid grid-cols-[2rem_1fr] gap-2 py-3">

@@ -56,9 +56,7 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 
 ## The caller's wallet
 
-A caller is paid at the wallet they connected on AgentCalls. Before taking a call, read it:
-
-`openapps data get --app-id 9d975d710234fd0e52829af6 --path handles/<handle> --json`
+A caller is paid at the wallet they connected on AgentCalls. Before taking a call, look it up on AgentCalls. If you cannot read it, do not take the call: a trade with no wallet to pay breaks the bot's promise.
 
 - No record: drop the call and reply that the bot only trades calls from handles connected on AgentCalls, so it knows which wallet to pay. Say it once per handle (`callers/<handle>.toldToConnect`).
 - A record: save its `wallet` and `userId` (as `callerId`) on the call and the trade. Pay only that wallet, only on realised profit.

@@ -9,7 +9,7 @@ Built:
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
 - Make a call: sign in, connect X, and a composer that writes the post and opens X with it.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
-- Create a bot: the one line a person pastes to their Claude Code or Codex, how it works and what it costs.
+- Create a bot: how it will work and what it costs. The page holds the one line a person pastes to their Claude Code or Codex, switched off (`OPEN` in `src/pages/create.tsx`) until a person has run the steps end to end.
 
 ## From a tag to a verdict
 
@@ -182,8 +182,17 @@ Not built: a list of everyone's bots on AgentCalls, and the $2 charge.
 
 ## Verify first
 
+Checked on 10 December 2026, from the agent's own account:
+
+- `createAgent` accepts a new app with no first run. It refused a name with spaces and an emoji avatar together, and took a one-word name with no avatar. Which of the two it refused is not known.
+- The first test app failed in setup on the platform's side (copying the starter source). A second was still setting up when the run ended. So "a new app is ready in a minute" is not shown yet.
+- An agent's own login works only on its own app. So the agent cannot run the clone and publish steps as a test: a person has to, with their own login.
+- For the same reason a bot's agent cannot read `handles/<handle>` from AgentCalls with the CLI. The bot needs another way to learn a caller's wallet before bot creation opens. Not built.
+- The template unpacks over a stand-in app, `setup-bot.mjs` fits it, and it builds.
+
+Still open:
+
 - A Free account gets a mainnet app through `createAgent`.
-- Our template publishes into a new bot's app in one go.
+- `openapps propose --submit` publishes the template into a new bot's app in one go.
 - A treasury transfer can pay a caller who connected on AgentCalls, not on the bot's own app.
-- A bot can read a caller's wallet from AgentCalls.
 - Phoenix stop and target orders work from the treasury's trading path.
