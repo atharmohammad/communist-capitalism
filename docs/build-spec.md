@@ -15,15 +15,48 @@ Built:
 
 ### What `readMentions` filters, in code
 
+In this order, for each new tag, oldest first:
+
+1. Its own posts, a tag already stored, and a handle that is blocked: skipped, no reply.
+2. A handle the bot does not listen to: skipped, no reply.
+3. No mint address or no direction. If the tag has nothing call-like at all (no ticker, no address, no direction), or the handle has a call in hand or made one in the last hour, it is chatter or a follow-up: skipped, no reply, no strike. Otherwise it counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
+4. Handle not connected on AgentCalls: one reply, ever, per handle.
+5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
+6. No pool found for the address: dropped with a reply.
+7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.
+8. A short, while no perp market is wired in: dropped with a reply.
+9. Less than $5 of cash in the fund: dropped with a reply.
+10. Otherwise the call is stored as `new` with its market numbers.
+
+The direction is read from the first of: long, short, buy, sell. If CoinGecko is down, the reader stops at that tag and reads it again next minute.
+
 ## Exact rules
 
 ### Enforced or taught
 
+| Rule | Where it lives |
+| --- | --- |
+| Liquidity floor, pool age | Code: the tag reader drops the call, and `marketData` reports pass or fail |
+| 2% of pool depth, 20% of the fund | Code computes `hardRules.maxSizeUsd`; the agent must stay under it |
+| Daily spend | The treasury's daily limit, outside the agent |
+| Leverage 1x, hold time, payout only on profit, only to the caller | The agent, by the constitution, checked by the public record |
+| Who writes the record | The data rules: only the agent and the bot's code |
+
 ### Verdicts
+
+A call is `new` (passed the filter, waiting for the agent), `taken` (a trade is open), `dropped` (with the reason) or `closed` (its trade closed). The site stamps them In review, Taken, Dropped, and Paid or Lost.
 
 ### Profit and payout
 
+Profit is exit value minus entry value, after what the swap cost. The caller's share is `shareBps` of a profit, 50% for the official bot, paid in USDC to `handles/<handle>.wallet` by a treasury transfer. A loss or a flat trade pays nothing.
+
 ### Edge cases
+
+- Two callers, one token: the first call stored wins; the second is told so.
+- A caller who connected after calling: the earlier call stays dropped. They call again.
+- A caller who unlinks X before the close: the wallet saved with the call (`calls.wallet`) is paid.
+- A fast move past the stop: the trade closes at the market, and the record shows the real exit.
+- The agent's computer is off: calls wait as `new`; alarms ring again every 15 minutes while the trade still waits.
 
 ## Data stored
 
@@ -44,8 +77,8 @@ All offchain. Everyone can read everything except `botstate` and `doorbells`.
 ## Functions
 
 - `marketData({ mint, fundUsd })`: built. Returns the object described under CoinGecko calls. Only the agent may invoke it.
-- `readMentions`: not built yet. Needs the bot's X account linked.
-- `watchTrades`: not built yet.
+- `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing until `bots/official.status` is `live` and an X account is linked.
+- `watchTrades`: built. Every minute it reads the price of each open trade, saves it, and rings `doorbells` with kind `alarm` when a level or the time limit is reached. Once per level, again after 15 minutes if the trade still waits.
 
 Code writes as its own identity (`BOT` in the policy), never as the agent, so the record shows who decided.
 
@@ -83,6 +116,10 @@ Closing:
 - No rule ties the payout to profit. The agent's public post of each close is the check.
 
 ### What to know
+
+- A long is a spot swap from the treasury: USDC into the token at open, back to USDC at close.
+- Stops and targets are watched, not resting orders, so a close happens within a minute or two of the level, at the market.
+- Shorts wait for a perp venue.
 
 ## CoinGecko calls
 

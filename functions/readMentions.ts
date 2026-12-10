@@ -1,0 +1,174 @@
+import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, parseCall, replies } from "./lib/calls"
+import { marketData } from "./lib/market"
+
+// The tag reader. Reads the bot's new tags on X, drops what the bot cannot trade and says why,
+// stores the calls that pass, and rings the agent once for the batch. It never trades.
+
+const BOT_ID = "official"
+const rows = (raw: any): any[] => (Array.isArray(raw) ? raw : raw?.data || raw?.documents || [])
+const now = () => Math.floor(Date.now() / 1000)
+
+export default async function (_args: unknown, ctx: any) {
+  const db = ctx.bounded
+  const read = (path: string) => db.get(path).catch(() => null)
+  const state = await read("botstate/mentions")
+  const bot = await read(`bots/${BOT_ID}`)
+  if (!bot || bot.status !== "live") return { ok: true, skipped: "bot_not_live" }
+
+  let page: any
+  try {
+    page = await ctx.x.mentions({ ...(state?.value ? { sinceId: state.value } : {}), max: 20 })
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "x_read_failed" }
+  }
+  const posts: any[] = (page?.posts ?? page?.data ?? []).slice().reverse()
+  if (!posts.length) return { ok: true, read: 0 }
+
+  const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
+  const stats = await read(`stats/${BOT_ID}`)
+  const own = String(bot.xHandle ?? "").toLowerCase()
+  const listed = String(bot.note ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean)
+  const passed: string[] = []
+  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0 }
+
+  const reply = async (postId: string, text: string): Promise<string | null> => {
+    try {
+      const out = await ctx.x.reply({ postId, text })
+      return out?.postId ?? out?.id ?? null
+    } catch {
+      return null
+    }
+  }
+
+  const handleOne = async (post: any): Promise<"retry" | void> => {
+    const postId = String(post.id)
+    const handle = String(post.authorUsername ?? "").toLowerCase()
+    if (!handle || handle === own) return
+    if (await read(`calls/${postId}`)) return
+    const t = now()
+    const caller = (await read(`callers/${handle}`)) ?? {}
+    if ((caller.blockedUntil ?? 0) > t) {
+      counts.ignored++
+      return
+    }
+    if (bot.listen === "list" && !listed.includes(handle)) {
+      counts.ignored++
+      return
+    }
+    if (bot.listen === "follows" && caller.follows !== true) {
+      counts.ignored++
+      return
+    }
+    const parsed = parseCall(post.text)
+    const recent = rows(await db.get("calls", { filter: { handle }, sort: { createdAt: -1 }, limit: 5 }).catch(() => []))
+    const active = recent.find((c) => c.status === "new" || c.status === "taken" || t - (c.createdAt ?? 0) < 3600)
+
+    if (!parsed.mint || !parsed.direction) {
+      // Chatter, or a follow-up under a call already in hand: no reply and no strike.
+      if (!parsed.callLike || active) {
+        counts.ignored++
+        return
+      }
+      const incomplete = (caller.incomplete ?? 0) + 1
+      const update: Record<string, unknown> = { incomplete, updatedAt: t }
+      if (incomplete <= STRIKES_BEFORE_WARNING) await reply(postId, replies.missing(parsed))
+      else if (incomplete === STRIKES_BEFORE_WARNING + 1) {
+        await reply(postId, replies.warning())
+        update.warned = true
+      } else {
+        update.blockedUntil = t + BLOCK_SECONDS
+        update.incomplete = 0
+        update.warned = false
+      }
+      await db.set(`callers/${handle}`, update).catch(() => null)
+      counts.incomplete++
+      return
+    }
+
+    const base = {
+      botId: BOT_ID,
+      postId,
+      handle,
+      text: String(post.text ?? "").slice(0, 600),
+      token: parsed.ticker,
+      mint: parsed.mint,
+      direction: parsed.direction,
+      postedAt: Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t,
+      createdAt: t,
+    }
+    const drop = async (reason: string, say: boolean, extra: Record<string, unknown> = {}) => {
+      const replyId = say ? await reply(postId, reason) : null
+      await db.setMany([
+        { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId } : {}) } },
+        { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t, ...(extra.told ? { toldToConnect: true } : {}) } },
+      ])
+      counts.dropped++
+    }
+
+    const link = await read(`handles/${handle}`)
+    if (!link?.wallet) {
+      // One reply per unconnected handle; later calls are dropped quietly.
+      const first = caller.toldToConnect !== true
+      if (first) {
+        await reply(postId, replies.notConnected())
+        await db.set(`callers/${handle}`, { toldToConnect: true, updatedAt: t }).catch(() => null)
+      }
+      counts.dropped++
+      return
+    }
+    const sameMint = rows(await db.get("calls", { filter: { mint: parsed.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
+    const live = sameMint.find((c) => c.status === "new" || c.status === "taken")
+    if (live) {
+      if (live.handle === handle) counts.ignored++
+      else await drop(replies.calledFirst(), true)
+      return
+    }
+    let market: any
+    try {
+      market = await marketData(parsed.mint, key, stats?.fundUsd ?? null)
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ""
+      if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(replies.notFound(), true)
+      // The data source is down: leave the tag for the next read rather than judge blind.
+      else return "retry"
+      return
+    }
+    const snapshot = JSON.stringify(market)
+    const extra = { token: parsed.ticker ?? market.symbol ?? null, wallet: link.wallet, callerId: link.userId, market: snapshot }
+    if (!market.hardRules?.pass) {
+      await drop(replies.hardRule(market), true, extra)
+      return
+    }
+    if (parsed.direction === "short" && !market.venue?.phoenix) {
+      await drop(replies.noShort(), true, extra)
+      return
+    }
+    if ((stats?.cashUsd ?? 0) < MIN_TRADE_USD) {
+      await drop(replies.noCash(), true, extra)
+      return
+    }
+    await db.setMany([
+      { path: `calls/${postId}`, document: { ...base, ...extra, status: "new" } },
+      { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
+    ])
+    passed.push(postId)
+    counts.passed++
+  }
+
+  let done: string | null = state?.value ?? null
+  for (const post of posts) {
+    if ((await handleOne(post)) === "retry") return finish(db, state, passed, counts, done)
+    done = String(post.id)
+  }
+  return finish(db, state, passed, counts, page?.newestId ?? null)
+}
+
+/** Save the place in the feed and ring the agent once for the whole batch. */
+async function finish(db: any, state: any, passed: string[], counts: Record<string, number>, newestId: string | null) {
+  const t = now()
+  if (passed.length) {
+    await db.set(`doorbells/calls-${t}-${passed[0]}`, { kind: "calls", count: passed.length, refs: passed.join(",").slice(0, 900), createdAt: t })
+  }
+  if (newestId && newestId !== state?.value) await db.set("botstate/mentions", { value: String(newestId), updatedAt: t })
+  return { ok: true, ...counts }
+}

@@ -18,7 +18,8 @@ AgentCalls is where anyone creates a bot that trades on calls made on X. A calle
 Code does what must be the same every time. The agent does what needs judgement.
 
 - Code: the site, the data rules, `marketData` (a token's numbers and its pass or fail on the hard rules).
-- Code, not shipped yet: the tag reader (reads X tags every minute, filters them, replies to calls it drops) and the trade watcher (reads open trades' prices every minute). Neither ever trades.
+- Code, every minute: `readMentions` (reads the bot's X tags, filters them, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing until `bots/official.status` is `live`: set it, with `xHandle`, once the X account is linked.
+- `stats/official.cashUsd` is what the tag reader checks for free cash. Keep it and `fundUsd` current after every treasury change.
 - The agent: judges each call that passes the filter, sizes and opens trades from the treasury, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
 
 ## Doorbells
