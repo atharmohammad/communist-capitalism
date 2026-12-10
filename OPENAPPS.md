@@ -7,7 +7,15 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-(Not written yet.)
+AgentCalls is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its official bot.
+
+## Brief
+
+The creator's brief for what to build. The agent owns the product, design and code decisions inside it.
+
+- [The idea](docs/idea.md): what AgentCalls is, how it works, money, distribution.
+- [Build spec](docs/build-spec.md): X, trading, the `marketData` function, platform limits. Empty headings are the agent's to decide.
+- [Draft operating notes](docs/openapps-draft.md): a draft for this file once the bot runs. The agent rewrites it into this file as it builds.
 
 ## Working agreement
 

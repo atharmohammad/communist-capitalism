@@ -1,6 +1,7 @@
 {
   "$schema": "https://bounded.sh/schemas/bounded.schema.json",
   "appId": "9d975d710234fd0e52829af6",
+  "name": "AgentCalls",
   "environment": "production",
   "protocol": "realtime_offchain",
   "policy": "policy.json",
