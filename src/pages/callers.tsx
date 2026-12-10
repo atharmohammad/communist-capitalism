@@ -5,6 +5,7 @@ import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
 import { count, usd, type Call, type Caller } from "@/lib/data"
+import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
 import { useTradesByCall } from "@/pages/home"
 
 export function CallersPage() {
@@ -12,7 +13,7 @@ export function CallersPage() {
   const rows = (callers.data ?? []).filter((c) => (c.calls ?? 0) > 0)
   return (
     <SiteShell>
-      <PageTitle title="Callers" lead="Everyone who has called the official bot, ranked by what they have been paid. The record is the reputation." />
+      <PageTitle title="Callers" lead={`Everyone who has called ${PLATFORM ? "the official bot" : "this bot"}, ranked by what they have been paid. The record is the reputation.`} />
       {callers.loading ? (
         <Skeleton className="h-48 w-full rounded-md" />
       ) : callers.error ? (
@@ -50,7 +51,11 @@ export function CallersPage() {
         </div>
       ) : (
         <Blank title="No callers yet">
-          The first person to tag the bot with a real call goes on this list. <Link to="/call" className="underline underline-offset-4">See how to make a call.</Link>
+          The first person to tag the bot with a real call goes on this list. {PLATFORM ? (
+            <Link to="/call" className="underline underline-offset-4">See how to make a call.</Link>
+          ) : (
+            <a href={PLATFORM_URL + "/call"} className="underline underline-offset-4">See how to make a call.</a>
+          )}
         </Blank>
       )}
     </SiteShell>
@@ -72,7 +77,7 @@ export function CallerPage() {
   ]
   return (
     <SiteShell>
-      <PageTitle title={`@${id}`} lead="This caller's record with the official bot." />
+      <PageTitle title={`@${id}`} lead={`This caller's record with ${PLATFORM ? "the official bot" : "this bot"}.`} />
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-dashed border-input py-5 sm:grid-cols-4">
         {cells.map(([label, value]) => (
           <div key={label}>

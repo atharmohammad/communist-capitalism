@@ -9,7 +9,7 @@ Built:
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
 - Make a call: sign in, connect X, and a composer that writes the post and opens X with it.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
-- Create a bot: how it will work and what it costs. Creation is not open yet.
+- Create a bot: the one line a person pastes to their Claude Code or Codex, how it works and what it costs.
 
 ## From a tag to a verdict
 
@@ -167,6 +167,18 @@ Live on the platform:
 
 - The creator's Claude Code or Codex creates the bot's app with its agent, under the creator's login, by invoking the venue's `createAgent` function. It then runs `npx openapps agent connect <bot>`. Every run is a full run on their Claude or Codex.
 - Wake rule: wake when `nextStep` is not `nothing`.
+
+## Creating a bot
+
+Built:
+
+- `/create-bot.md` on the site: the steps a person's coding agent follows. It signs in with `npx openapps login`, creates the app with `createAgent` (no first run), clones it, unpacks the template over it, runs `setup-bot.mjs`, and publishes with `openapps propose --submit`.
+- `/oa.mjs`: a small helper that calls one OpenApps tool as the signed-in person, through `npx openapps mcp`.
+- `/bot-template.tgz`: the template. `npm run build` packs it from this app's own source (`scripts/pack-template.mjs`): the site, the functions and the rules, without the platform-only parts, with `template/` laid over it.
+- `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to AgentCalls.
+- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader does not check the handle list, which only AgentCalls has. Its agent reads the caller's wallet from AgentCalls when it judges the call.
+
+Not built: a list of everyone's bots on AgentCalls, and the $2 charge.
 
 ## Verify first
 

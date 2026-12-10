@@ -10,6 +10,7 @@ import { CallDetailPage } from "@/pages/call-detail"
 import { CallerPage, CallersPage } from "@/pages/callers"
 import { CreatePage } from "@/pages/create"
 import { NotFound } from "@/pages/not-found"
+import { PLATFORM } from "@/lib/mode"
 
 // Every page is a route here. Hosting serves index.html for any path without a file
 // extension, so deep links and reloads land on the right page.
@@ -18,13 +19,13 @@ export function App() {
     <ErrorBoundary>
       <TooltipProvider>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={PLATFORM ? <Home /> : <BotPage />} />
           <Route path="/bot" element={<BotPage />} />
-          <Route path="/call" element={<CallPage />} />
+          {PLATFORM ? <Route path="/call" element={<CallPage />} /> : null}
           <Route path="/calls/:callId" element={<CallDetailPage />} />
           <Route path="/callers" element={<CallersPage />} />
           <Route path="/callers/:handle" element={<CallerPage />} />
-          <Route path="/create" element={<CreatePage />} />
+          {PLATFORM ? <Route path="/create" element={<CreatePage />} /> : null}
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster />

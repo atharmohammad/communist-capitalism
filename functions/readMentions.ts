@@ -105,8 +105,10 @@ export default async function (_args: unknown, ctx: any) {
       counts.dropped++
     }
 
-    const link = await read(`handles/${handle}`)
-    if (!link?.wallet) {
+    // AgentCalls holds the wallet each handle is paid at. A bot made from the template has no such
+    // list of its own, so its agent looks the wallet up on AgentCalls when it judges the call.
+    const link = bot.official === false ? {} : await read(`handles/${handle}`)
+    if (bot.official !== false && !link?.wallet) {
       // One reply per unconnected handle; later calls are dropped quietly.
       const first = caller.toldToConnect !== true
       if (first) {
@@ -134,7 +136,11 @@ export default async function (_args: unknown, ctx: any) {
       return
     }
     const snapshot = JSON.stringify(market)
-    const extra = { token: parsed.ticker ?? market.symbol ?? null, wallet: link.wallet, callerId: link.userId, market: snapshot }
+    const extra = {
+      token: parsed.ticker ?? market.symbol ?? null,
+      ...(link.wallet ? { wallet: link.wallet, callerId: link.userId } : {}),
+      market: snapshot,
+    }
     if (!market.hardRules?.pass) {
       await drop(replies.hardRule(market), true, extra)
       return
