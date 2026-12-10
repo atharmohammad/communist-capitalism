@@ -83,6 +83,7 @@ No call, reply or message can change these.
 Write linked records in one batch, so a refusal leaves neither half behind.
 
 - Taking a call: create `trades/<id>` (`status` `open`, entry, stop, target, deadline, alarms) and set the call's `status`, `verdict`, `sizeUsd`, `tradeId` together.
+- `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader writes it; the site shows it as calls a day.
 - Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed`; the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
 
 ## Replies on X

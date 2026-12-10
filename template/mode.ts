@@ -1,5 +1,5 @@
 // Which site this source builds.
-// true: AgentCalls itself, the platform and its official bot.
+// true: AgentCalls itself, the platform and its fund manager.
 // false: one creator's own bot, made from the template.
 export const PLATFORM = false
 

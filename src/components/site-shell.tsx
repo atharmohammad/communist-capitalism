@@ -10,15 +10,14 @@ import { cn } from "@/lib/utils"
 // A bot's own site has two places of its own; calling and creating happen on AgentCalls.
 const links = PLATFORM
   ? [
-      { to: "/bot", label: "The bot" },
+      { to: "/bot", label: "Fund manager" },
       { to: "/callers", label: "Callers" },
-      { to: "/call", label: "Make a call" },
       { to: "/create", label: "Create a bot" },
     ]
   : [
       { to: "/", label: "Record" },
       { to: "/callers", label: "Callers" },
-      { to: PLATFORM_URL + "/call", label: "Make a call" },
+      { to: PLATFORM_URL, label: "Connect X" },
       { to: PLATFORM_URL + "/create", label: "Create a bot" },
     ]
 
@@ -42,7 +41,7 @@ function Wordmark() {
   return <>{PLATFORM ? "AgentCalls" : bot.data?.name || "Bot"}</>
 }
 
-/** The site frame: wordmark, the four places, the account button, and a plain footer. */
+/** The site frame: wordmark, the main places, the account button, and a plain footer. */
 export function SiteShell({ children, width = "default" }: { children: ReactNode; width?: "default" | "narrow" }) {
   const column = cn("mx-auto w-full px-4 sm:px-6", width === "narrow" ? "max-w-2xl" : "max-w-4xl")
   return (

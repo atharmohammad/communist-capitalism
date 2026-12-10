@@ -15,6 +15,7 @@
     { "op": "set", "path": "trades/t1", "data": { "botId": "official", "callId": "1", "handle": "mallory", "token": "X", "mint": "m", "direction": "long", "venue": "spot", "sizeUsd": 1.0, "entryPrice": 1.0, "stop": 0.9, "target": 1.1, "deadline": 1800000000, "status": "open", "openedAt": 1800000000 }, "shouldFail": true },
     { "op": "set", "path": "stats/official", "data": { "fundUsd": 1000000.0 }, "shouldFail": true },
     { "op": "set", "path": "callers/mallory", "data": { "paidUsd": 99.0 }, "shouldFail": true },
+    { "op": "set", "path": "days/official-2027-01-15", "data": { "botId": "official", "day": "2027-01-15", "calls": 500 }, "shouldFail": true },
     { "op": "set", "path": "doorbells/b1", "data": { "kind": "calls", "count": 1, "createdAt": 1800000000 }, "shouldFail": true },
     { "op": "as", "who": "Xavi" },
     { "op": "set", "path": "handles/xavi", "data": { "userId": "xavi", "wallet": "xavi" } },

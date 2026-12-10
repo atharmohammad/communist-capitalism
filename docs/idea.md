@@ -26,7 +26,7 @@ A caller signs in on AgentCalls, gets a wallet and connects X. They tag any bot 
 4. You approve three things when it asks: the login, the bot's X account and the funding.
 5. Your agent keeps the bot running on your computer with `npx openapps agent connect`.
 
-The instructions are pre-filled from the official bot. Editing them is optional. The creator picks who the bot listens to: anyone, accounts it follows, or a list of handles.
+The instructions are pre-filled from the fund manager. Editing them is optional. The creator picks who the bot listens to: anyone, accounts it follows, or a list of handles.
 
 ### How a bot handles a call
 
@@ -57,7 +57,7 @@ A bot judges what a call says, not how it is laid out. A call that earns a look 
 | Time frame | How long the idea needs |
 | Evidence | Facts that can be checked, in a reply under the post |
 
-### Hard rules of the official bot
+### Hard rules of the fund manager
 
 Each creator sets their own bot's rules. These are the defaults. No call can move them. The treasury's daily spending limit and the bot's policy enforce the money rules outside the agent. The token rules are checked in code before a trade. The hold time and the caller's payout are the agent's job, posted in public.
 
@@ -79,14 +79,14 @@ Everything else is the agent's judgement: whether a post is a real call, which c
 ### Where it comes from
 
 - $2 to create a bot. Free for early users.
-- The official bot keeps 50% of the profit on its trades.
+- The fund manager keeps 50% of the profit on its trades.
 - No fee on calls and no margin on credits for now.
 
 ### How one trade pays
 
 A trade that closes in profit pays the caller at least 20% of that profit. The bot keeps the rest. A creator can set a higher share. A loss pays nothing.
 
-Example: a $20 trade gains 10%, a $2 profit. The caller gets $1 from the official bot, or $0.40 from a bot at 20%.
+Example: a $20 trade gains 10%, a $2 profit. The caller gets $1 from the fund manager, or $0.40 from a bot at 20%.
 
 ### What it costs
 
@@ -98,19 +98,19 @@ A bot thinks on its creator's Claude or Codex, which costs the bot nothing. It p
 | 50 | about $1.10 | about $34 |
 | 200 | about $4.40 | about $133 |
 
-The read and the reply prices were measured on staging. The tag reader adds under $1 a month. A trade from the treasury should add nothing, and the official bot's first trade confirms it. The bot's page shows the days of credits left, from its last 7 days of calls.
+The read and the reply prices were measured on staging. The tag reader adds under $1 a month. A trade from the treasury should add nothing, and the fund manager's first trade confirms it. The bot's page shows the days of credits left, from its last 7 days of calls.
 
 ### Break-even
 
-The official bot's main cost is X: about $34 a month at 50 calls a day. That needs $68 of realised profit a month.
+The fund manager's main cost is X: about $34 a month at 50 calls a day. That needs $68 of realised profit a month.
 
 ### Who pays until then
 
-We fund the official bot: its $100 fund and its credits.
+We fund the fund manager: its $100 fund and its credits.
 
 ## Distribution
 
-The official bot is the funnel.
+The fund manager is the funnel.
 
 - Every call is a public tag on X, and every reply from the bot is public. Each call shows the bot to the caller's followers.
 - The bot posts its wins and names the caller it paid. Callers repost their payouts.
@@ -119,7 +119,7 @@ The official bot is the funnel.
 
 ## Brand
 
-The platform is AgentCalls. The official bot is the AgentCalls bot, and it runs on the platform's own X account.
+The platform is AgentCalls. The platform's own bot is called the fund manager, and it runs on the platform's own X account.
 
 ## Legal
 

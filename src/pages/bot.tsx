@@ -1,8 +1,9 @@
-import { Blank, CallReceipt, LoadError, ReceiptSkeletons, StatBoard, TradeReceipt } from "@/components/receipts"
+import { CallGuide } from "@/components/call-guide"
+import { Blank, CallReceipt, CallsADay, LoadError, ReceiptSkeletons, StatBoard, TradeReceipt } from "@/components/receipts"
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLive } from "@/hooks/use-live"
-import { HARD_RULES, OFFICIAL, ago, type Bot, type Call, type Stats } from "@/lib/data"
+import { HARD_RULES, OFFICIAL, ago, type Bot, type Call, type Day, type Stats } from "@/lib/data"
 import { PLATFORM } from "@/lib/mode"
 import { useTradesByCall } from "@/pages/home"
 
@@ -10,6 +11,7 @@ export function BotPage() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const calls = useLive<Call[]>("calls", { sort: { createdAt: -1 }, limit: 100 })
+  const days = useLive<Day[]>("days", { filter: { botId: OFFICIAL }, sort: { day: -1 }, limit: 7 })
   const trades = useTradesByCall()
   const open = (trades.data ?? []).filter((t) => t.status === "open")
   const closed = (trades.data ?? []).filter((t) => t.status === "closed")
@@ -17,11 +19,11 @@ export function BotPage() {
   const handle = bot.data?.xHandle
   const share = bot.data?.callerShareBps
   const rules = HARD_RULES.map((row) => (row.rule === "Caller's share" && share ? { ...row, number: share / 100 + "%" } : row))
-  const title = PLATFORM ? "The AgentCalls bot" : bot.data?.name || "This bot"
+  const title = PLATFORM ? "The fund manager" : bot.data?.name || "This bot"
   const lead = PLATFORM
     ? handle
-      ? `The official bot. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
-      : "The official bot. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
+      ? `The bot that trades the AgentCalls fund. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
+      : "The bot that trades the AgentCalls fund. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
     : handle
       ? `It trades on calls people tag it with as @${handle} on X, from its own fund, and pays the caller ${share ? share / 100 + "%" : "a share"} of the profit. This is its public record.`
       : "This bot is being set up. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
@@ -30,6 +32,7 @@ export function BotPage() {
     <SiteShell>
       <PageTitle title={title} lead={lead} />
       {stats.error ? <LoadError /> : <StatBoard stats={s} loading={stats.loading} />}
+      {days.error ? null : <CallsADay days={days.data} loading={days.loading} />}
       {s ? (
         <p className="mt-3 font-mono text-xs text-muted-foreground">
           {s.wins ?? 0} won · {s.losses ?? 0} lost · {s.taken ?? 0} taken · {s.dropped ?? 0} dropped
@@ -37,6 +40,12 @@ export function BotPage() {
           {s.updatedAt ? ` · updated ${ago(s.updatedAt)}` : ""}
         </p>
       ) : null}
+
+      {PLATFORM ? null : (
+        <Section title="Make a call">
+          <CallGuide />
+        </Section>
+      )}
 
       <Section title="Record">
         <Tabs defaultValue="open">

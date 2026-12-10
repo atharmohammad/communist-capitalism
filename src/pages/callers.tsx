@@ -13,7 +13,7 @@ export function CallersPage() {
   const rows = (callers.data ?? []).filter((c) => (c.calls ?? 0) > 0)
   return (
     <SiteShell>
-      <PageTitle title="Callers" lead={`Everyone who has called ${PLATFORM ? "the official bot" : "this bot"}, ranked by what they have been paid. The record is the reputation.`} />
+      <PageTitle title="Callers" lead={`Everyone who has called ${PLATFORM ? "the fund manager" : "this bot"}, ranked by what they have been paid. The record is the reputation.`} />
       {callers.loading ? (
         <Skeleton className="h-48 w-full rounded-md" />
       ) : callers.error ? (
@@ -77,7 +77,7 @@ export function CallerPage() {
   ]
   return (
     <SiteShell>
-      <PageTitle title={`@${id}`} lead={`This caller's record with ${PLATFORM ? "the official bot" : "this bot"}.`} />
+      <PageTitle title={`@${id}`} lead={`This caller's record with ${PLATFORM ? "the fund manager" : "this bot"}.`} />
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-dashed border-input py-5 sm:grid-cols-4">
         {cells.map(([label, value]) => (
           <div key={label}>

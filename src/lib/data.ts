@@ -84,6 +84,28 @@ export type Stats = {
   updatedAt?: number | null
 }
 
+/** One UTC day of a bot's calls: every tag that named a token and a direction. */
+export type Day = {
+  id: string
+  botId: string
+  day: string
+  calls?: number | null
+}
+
+/** The last seven UTC days, oldest first, and the average a day since the bot's first counted call (seven days at most). */
+export function callsADay(days: Day[] | null | undefined, nowMs = Date.now()) {
+  const byDay = new Map((days ?? []).map((d) => [d.day, d.calls ?? 0]))
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(nowMs - (6 - i) * 86400000)
+    const day = date.toISOString().slice(0, 10)
+    return { day, label: ["S", "M", "T", "W", "T", "F", "S"][date.getUTCDay()], calls: byDay.get(day) ?? 0 }
+  })
+  const first = [...byDay.keys()].sort()[0]
+  const span = first ? week.filter((d) => d.day >= first) : []
+  const total = span.reduce((sum, d) => sum + d.calls, 0)
+  return { week, today: week[6].calls, average: span.length ? total / span.length : null, spanDays: span.length }
+}
+
 export const HARD_RULES: { rule: string; number: string }[] = [
   { rule: "Liquidity floor", number: "$50k in the pool" },
   { rule: "Minimum pool age", number: "7 days" },

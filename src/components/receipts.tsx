@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { ago, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Stats, type Trade } from "@/lib/data"
+import { ago, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
 /** A rubber stamp: the verdict on a call or the result of a trade. Always a word, never color alone. */
@@ -138,6 +138,43 @@ export function StatBoard({ stats, loading }: { stats: Stats | null | undefined;
           {loading ? <Skeleton className="mt-1 h-8 w-20" /> : <div className="mt-0.5 font-mono text-2xl font-medium tabular-nums">{value}</div>}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** How many calls a day the bot gets: the average, today's count, and a bar for each of the last seven days. */
+export function CallsADay({ days, loading }: { days: Day[] | null | undefined; loading: boolean }) {
+  const { week, today, average, spanDays } = callsADay(days)
+  const top = Math.max(1, ...week.map((d) => d.calls))
+  const shown = average == null ? "0" : average >= 10 || Number.isInteger(average) ? String(Math.round(average)) : average.toFixed(1)
+  const note =
+    average == null
+      ? "No calls yet. A tag counts once it names a token and a direction."
+      : `${today} today · ${spanDays === 1 ? "first day of calls" : `average of the last ${spanDays} days`} · days in UTC`
+  return (
+    <div className="flex items-end justify-between gap-4 border-b border-dashed border-input py-5">
+      <div className="min-w-0">
+        <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Calls a day</div>
+        {loading ? <Skeleton className="mt-1 h-8 w-20" /> : <div className="mt-0.5 font-mono text-2xl font-medium tabular-nums">{shown}</div>}
+        {loading ? null : <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{note}</p>}
+      </div>
+      <ol className="flex shrink-0 items-end gap-1.5" aria-label="Calls on each of the last seven days">
+        {week.map((d, i) => (
+          <li key={d.day} className="flex w-5 flex-col items-center gap-1" title={`${d.day}: ${d.calls} ${d.calls === 1 ? "call" : "calls"}`}>
+            <span className="sr-only">
+              {d.day}: {d.calls}
+            </span>
+            <span aria-hidden className="h-2.5 font-mono text-[0.625rem] leading-none text-muted-foreground tabular-nums">{d.calls || ""}</span>
+            <span aria-hidden className="flex h-10 w-full items-end">
+              <span
+                className={cn("w-full rounded-[2px]", d.calls ? (i === 6 ? "bg-foreground" : "bg-foreground/45") : "bg-input")}
+                style={{ height: d.calls ? `${Math.max(12, (d.calls / top) * 100)}%` : "2px" }}
+              />
+            </span>
+            <span aria-hidden className="font-mono text-[0.625rem] leading-none text-muted-foreground">{d.label}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

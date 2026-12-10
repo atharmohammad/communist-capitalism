@@ -31,6 +31,19 @@ export default async function (_args: unknown, ctx: any) {
   const passed: string[] = []
   const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0 }
 
+  // Calls a day: every tag that names a token and a direction counts once, on the UTC day it was read.
+  // The count is written in the same batch as the call's own record, so a stored call is never counted twice.
+  let dayCount: { path: string; day: string; calls: number } | null = null
+  const dayWrite = async () => {
+    const day = new Date().toISOString().slice(0, 10)
+    if (dayCount?.day !== day) {
+      const path = `days/${BOT_ID}-${day}`
+      dayCount = { path, day, calls: (await read(path))?.calls ?? 0 }
+    }
+    dayCount.calls++
+    return { path: dayCount.path, document: { botId: BOT_ID, day, calls: dayCount.calls, updatedAt: now() } }
+  }
+
   const reply = async (postId: string, text: string): Promise<string | null> => {
     try {
       const out = await ctx.x.reply({ postId, text })
@@ -101,11 +114,12 @@ export default async function (_args: unknown, ctx: any) {
       await db.setMany([
         { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId } : {}) } },
         { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t, ...(extra.told ? { toldToConnect: true } : {}) } },
+        await dayWrite(),
       ])
       counts.dropped++
     }
 
-    // AgentCalls holds the wallet each handle is paid at. The official bot reads its own list;
+    // AgentCalls holds the wallet each handle is paid at. The fund manager reads its own list;
     // a bot made from the template asks AgentCalls for it.
     const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
     // AgentCalls did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
@@ -117,6 +131,9 @@ export default async function (_args: unknown, ctx: any) {
         await reply(postId, replies.notConnected())
         await db.set(`callers/${handle}`, { toldToConnect: true, updatedAt: t }).catch(() => null)
       }
+      // A call from a handle with no wallet is still a call the bot got. It keeps no record of its own, so it is counted here.
+      const count = await dayWrite()
+      await db.set(count.path, count.document).catch(() => null)
       counts.dropped++
       return
     }
@@ -162,6 +179,7 @@ export default async function (_args: unknown, ctx: any) {
     await db.setMany([
       { path: `calls/${postId}`, document: { ...base, ...extra, status: "new" } },
       { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
+      await dayWrite(),
     ])
     passed.push(postId)
     counts.passed++

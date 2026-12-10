@@ -70,8 +70,8 @@ export function CreatePage() {
         <div className="rounded-md border border-dashed border-input px-5 py-5">
           <p className="font-medium">Bot creation is not open yet.</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            The official bot goes first, so the template you get has traded for real. This is how it will work. Until then you can{" "}
-            <Link to="/call" className="underline underline-offset-4">call the official bot</Link>.
+            The fund manager goes first, so the template you get has traded for real. This is how it will work. Until then you can{" "}
+            <Link to="/" className="underline underline-offset-4">call the fund manager</Link>.
           </p>
         </div>
       )}
@@ -89,7 +89,7 @@ export function CreatePage() {
           ))}
         </ol>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          The instructions come filled in from the official bot. Editing them is optional. You pick who the bot listens to: anyone, accounts it follows, or
+          The instructions come filled in from the fund manager. Editing them is optional. You pick who the bot listens to: anyone, accounts it follows, or
           a list of handles.
         </p>
       </Section>
@@ -123,7 +123,7 @@ export function CreatePage() {
 
       <div className="mt-8">
         <Button asChild className="h-11 w-full sm:h-9 sm:w-auto">
-          <Link to="/bot">See the official bot's rules</Link>
+          <Link to="/bot">See the fund manager's rules</Link>
         </Button>
       </div>
     </SiteShell>

@@ -4,10 +4,11 @@
 
 Built:
 
-- Home: the pitch in one line, the official bot's totals, the latest calls.
-- The bot: totals, open trades, closed trades, every call with its verdict, the hard rules.
+- Home: the pitch in one line, the two steps to make a call (connect X, tag the fund manager), the fund manager's totals and its calls a day, the latest calls.
+- The fund manager (a bot's own page on its site): totals, calls a day, open trades, closed trades, every call with its verdict, the hard rules.
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
-- Make a call: sign in, connect X, and a composer that writes the post and opens X with it.
+- There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to AgentCalls. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
+- Calls a day: the tag reader counts every tag that names a token and a direction, once, in `days/<botId>-<YYYY-MM-DD>` (UTC), including calls it drops and calls from a handle with no wallet. The site shows the average of the last seven days, counted from the first day with a call, today's count, and a bar a day.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
 - Create a bot: how it will work and what it costs. The page holds the one line a person pastes to their Claude Code or Codex, switched off (`OPEN` in `src/pages/create.tsx`) until a person has run the steps end to end.
 
@@ -48,7 +49,7 @@ A call is `new` (passed the filter, waiting for the agent), `taken` (a trade is 
 
 ### Profit and payout
 
-Profit is exit value minus entry value, after what the swap cost. The caller's share is `shareBps` of a profit, 50% for the official bot, paid in USDC to `handles/<handle>.wallet` by a treasury transfer. A loss or a flat trade pays nothing.
+Profit is exit value minus entry value, after what the swap cost. The caller's share is `shareBps` of a profit, 50% for the fund manager, paid in USDC to `handles/<handle>.wallet` by a treasury transfer. A loss or a flat trade pays nothing.
 
 ### Edge cases
 
@@ -72,6 +73,7 @@ All offchain. Everyone can read everything except `botstate` and `doorbells`.
 | `callers/<handle>` | A caller's record and their incomplete-tag count | The tag reader and the agent |
 | `stats/<botId>` | The totals the site shows | The agent |
 | `botstate/<key>` | The tag reader's place in the feed | Code |
+| `days/<botId>-<day>` | Calls the bot got that UTC day | The tag reader |
 | `doorbells/<id>` | Rings the agent: `calls` or `alarm` | Code |
 
 ## Functions
