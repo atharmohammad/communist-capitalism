@@ -67,7 +67,7 @@ export function CallDetailPage() {
             {t ? (
               <>
                 <Row label="Size" value={usd(t.sizeUsd)} />
-                <Row label="Venue" value={t.venue} />
+                <Row label="Venue" value={t.venue === "phoenix" ? "Phoenix perp, 1x" : t.venue} />
                 <Row label="Entry" value={price(t.entryPrice)} />
                 {t.status === "open" ? (
                   <>

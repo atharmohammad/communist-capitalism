@@ -147,8 +147,12 @@ export default async function (_args: unknown, ctx: any) {
       await drop(replies.hardRule(market), true, extra)
       return
     }
-    if (parsed.direction === "short" && !market.venue?.phoenix) {
-      await drop(replies.noShort(), true, extra)
+    if (parsed.direction === "short" && !market.hardRules?.short?.pass) {
+      const perp = market.venue?.phoenix
+      // Phoenix gave no answer: say so rather than call it "no market".
+      if (!perp) await drop(replies.shortUnknown(), true, extra)
+      else if (perp.listed && perp.basisPct != null && !perp.priceAgrees) await drop(replies.shortMismatch(market), true, extra)
+      else await drop(replies.noShort(), true, extra)
       return
     }
     if ((stats?.cashUsd ?? 0) < MIN_TRADE_USD) {

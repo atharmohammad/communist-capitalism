@@ -1,6 +1,8 @@
 // Market numbers for one Solana token, from CoinGecko's onchain API.
 // One object per token: what the bot stores with a call and reads again before a trade.
 
+import { phoenixVenue, sizeAtOneX, type PhoenixVenue } from "./phoenix"
+
 export const RULES = {
   liquidityFloorUsd: 50_000,
   minPoolAgeDays: 7,
@@ -136,13 +138,29 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
   const holders = infoRaw?.data?.attributes?.holders ?? null
   const top10 = num(holders?.distribution_percentage?.top_10)
   if (infoRaw && top10 == null) missing.push("token.top10Share")
-  missing.push("token.holderCountChange", "venue.phoenix")
+  missing.push("token.holderCountChange")
+
+  // The perp venue. null means Phoenix (or the token's CoinGecko listing) could not be read: unknown, not "no market".
+  let phoenix: PhoenixVenue | null = null
+  if (!infoRaw) missing.push("venue.phoenix")
+  else {
+    try {
+      phoenix = await phoenixVenue(infoRaw?.data?.attributes?.coingecko_coin_id ?? null, price, RULES.poolDepthShare)
+    } catch {
+      missing.push("venue.phoenix")
+    }
+  }
 
   const solAttr = (solRaw?.data ?? [])[0]?.attributes
   const maxByPool = depth2
   const maxByFund = fundUsd == null ? null : round(fundUsd * RULES.fundSharePerTrade, 2)
   const liqOk = liquidityUsd != null && liquidityUsd >= RULES.liquidityFloorUsd
   const ageOk = ageDays != null && ageDays >= RULES.minPoolAgeDays
+  const maxSizeUsd = maxByPool == null ? null : maxByFund == null ? maxByPool : Math.min(maxByPool, maxByFund)
+  // A short has to fit the pool rule, the fund rule and 2% of the perp's own bids.
+  const shortOk = phoenix?.listed === true && phoenix.priceAgrees === true
+  const maxShortUsd = !shortOk || maxSizeUsd == null || phoenix?.maxShortUsd == null ? null : Math.min(maxSizeUsd, phoenix.maxShortUsd)
+  if (phoenix?.listed && maxShortUsd != null) phoenix.atMaxSize = sizeAtOneX(phoenix, maxShortUsd)
 
   return {
     mint,
@@ -165,15 +183,19 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
     pool: { address: poolAddress, name: a.name ?? null, liquidityUsd: round(liquidityUsd, 0), ageDays, volume24hUsd: round(vol24, 0), depth2PctUsd: depth2 },
     token: { top10Share: top10, holders: num(holders?.count) },
     context: solAttr ? { solChange: { h1: num(solAttr.price_change_percentage?.h1), h24: num(solAttr.price_change_percentage?.h24) } } : null,
-    venue: { spot: true, phoenix: null },
+    venue: { spot: true, phoenix },
     hardRules: {
       liquidity: { pass: liqOk, value: round(liquidityUsd, 0), floor: RULES.liquidityFloorUsd },
       poolAge: { pass: ageOk, days: ageDays, floor: RULES.minPoolAgeDays },
-      maxSizeUsd: maxByPool == null ? null : maxByFund == null ? maxByPool : Math.min(maxByPool, maxByFund),
+      maxSizeUsd,
       maxSizeByPoolUsd: maxByPool,
       maxSizeByFundUsd: maxByFund,
       leverage: RULES.leverage,
       pass: liqOk && ageOk,
+      // Phoenix first: a token with a perp there whose price agrees with spot is traded as a 1x perp, long or short.
+      // Without one a long is a spot swap and a short cannot be taken.
+      long: { venue: shortOk ? "phoenix" : "spot", maxSizeUsd: !shortOk ? maxSizeUsd : maxSizeUsd == null || phoenix?.maxLongUsd == null ? null : Math.min(maxSizeUsd, phoenix.maxLongUsd) },
+      short: { pass: liqOk && ageOk && shortOk && (maxShortUsd ?? 0) > 0, venue: shortOk ? "phoenix" : null, maxSizeUsd: maxShortUsd, maxSizeByPerpBookUsd: phoenix?.maxShortUsd ?? null },
     },
     missing,
     source: chosen,

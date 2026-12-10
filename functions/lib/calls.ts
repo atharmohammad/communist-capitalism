@@ -9,10 +9,58 @@ export const MIN_TRADE_USD = 5
 export const STRIKES_BEFORE_WARNING = 4
 export const BLOCK_SECONDS = 7 * 86_400
 
-export type Parsed = { mint: string | null; ticker: string | null; direction: "long" | "short" | null; callLike: boolean }
+export type Parsed = {
+  mint: string | null
+  ticker: string | null
+  direction: "long" | "short" | null
+  /** The tag names both directions and neither is ruled out, so code will not pick one. */
+  mixed: boolean
+  callLike: boolean
+}
 
 const MINT = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/g
 const HAS_DIGIT_AND_MIX = /\d/
+
+const SIDE: Record<string, "long" | "short"> = { long: "long", longing: "long", buy: "long", buying: "long", short: "short", shorting: "short", sell: "short", selling: "short" }
+// Words that turn the direction after them into the one the caller does not mean.
+const NEGATORS = new Set(["not", "no", "never", "dont", "wont", "cant", "isnt", "wouldnt", "shouldnt", "nobody", "stop", "avoid", "instead", "than", "without"])
+// Words that may sit between a negator and its direction: "not a short", "don't go long", "instead of buying".
+const FILLERS = new Set(["a", "an", "the", "to", "go", "going", "be", "of", "it", "this", "that", "just", "even", "ever", "really", "want", "wanna", "try", "you", "i", "we", "should", "would", "open", "take", "taking", "my", "your", "here", "yet", "now"])
+// Everyday phrases where long or short is not a direction.
+const NOT_A_SIDE_AFTER = new Set(["term", "time", "run", "squeeze", "squeezes", "lived", "sellers", "seller", "liquidations", "interest", "covering", "way", "story", "wall", "pressure", "volume"])
+const NOT_A_SIDE_BEFORE: Record<string, string[]> = { long: ["as", "so", "how", "too", "all", "day", "before", "very"], short: ["too", "very", "fall", "falls", "fell", "came", "come", "comes"] }
+
+/** The direction a tag asks for. A direction the caller rules out ("not a short", "don't buy") does not count.
+ * When both directions are left standing, or none is, code does not guess. */
+export function readDirection(raw: string): { direction: "long" | "short" | null; mixed: boolean } {
+  const words = String(raw ?? "")
+    .toLowerCase()
+    .replace(/[\u2018\u2019']/g, "")
+    .split(/[^a-z0-9$]+/)
+    .filter(Boolean)
+  const meant = new Set<"long" | "short">()
+  let named = 0
+  for (let i = 0; i < words.length; i++) {
+    const side = SIDE[words[i]]
+    if (!side) continue
+    const word = words[i]
+    const plain = word === "long" || word === "short" || word === "buy" || word === "sell"
+    if (plain && NOT_A_SIDE_AFTER.has(words[i + 1] ?? "")) continue
+    if ((word === "long" || word === "short") && NOT_A_SIDE_BEFORE[word].includes(words[i - 1] ?? "")) continue
+    named++
+    // Walk back over filler words; a negator right before them rules this direction out.
+    let j = i - 1
+    let steps = 0
+    while (j >= 0 && steps < 3 && FILLERS.has(words[j])) {
+      j--
+      steps++
+    }
+    if (j >= 0 && NEGATORS.has(words[j])) continue
+    meant.add(side)
+  }
+  if (meant.size === 1) return { direction: [...meant][0], mixed: false }
+  return { direction: null, mixed: meant.size === 2 || (named > 0 && meant.size === 0) }
+}
 
 /** What a tag says, as far as code can tell: a mint address, a ticker and a direction. */
 export function parseCall(raw: string): Parsed {
@@ -21,10 +69,10 @@ export function parseCall(raw: string): Parsed {
     .replace(/@\w+/g, " ")
   const mints = (text.match(MINT) ?? []).filter((m) => HAS_DIGIT_AND_MIX.test(m) && /[a-z]/.test(m) && /[A-Z]/.test(m))
   const ticker = text.match(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/)?.[1]?.toUpperCase() ?? null
-  const word = text.match(/\b(long|short|buy|sell)\b/i)?.[1]?.toLowerCase() ?? null
-  const direction = word === "long" || word === "buy" ? "long" : word === "short" || word === "sell" ? "short" : null
+  // The address is taken out first, so letters inside it are never read as a word.
+  const { direction, mixed } = readDirection(text.replace(MINT, " "))
   const mint = mints[0] ?? null
-  return { mint, ticker, direction, callLike: !!(mint || ticker || direction) }
+  return { mint, ticker, direction, mixed, callLike: !!(mint || ticker || direction || mixed) }
 }
 
 const money = (n: number | null | undefined) =>
@@ -34,8 +82,10 @@ export const replies = {
   missing(p: Parsed): string {
     const need: string[] = []
     if (!p.mint) need.push("the token's Solana mint address")
-    if (!p.direction) need.push("a direction, long or short")
-    return `I can't read this as a call. It is missing ${need.join(" and ")}. Post it again with both and I will look.`
+    if (!p.direction && !p.mixed) need.push("a direction, long or short")
+    const lacks = need.length ? `It is missing ${need.join(" and ")}. ` : ""
+    const both = p.mixed ? "I can't tell which direction you mean, long or short. " : ""
+    return `I can't read this as a call. ${lacks}${both}Post it again with one address and one direction and I will look.`
   },
   warning(): string {
     return "This is the fifth tag from you I could not read as a call. A call needs a Solana mint address and a direction. After the next one I stop reading your tags for 7 days."
@@ -58,7 +108,14 @@ export const replies = {
     return "No trade. My fund has no cash free for a new position right now. Call again when one of my trades has closed."
   },
   noShort(): string {
-    return "No trade. I can't short this token yet: I have no perp market for it. I can look at a long."
+    return "No trade. I short only on Phoenix perps and this token has no market there. I can look at a long."
+  },
+  shortMismatch(m: any): string {
+    const p = m?.venue?.phoenix
+    return `No trade. The Phoenix perp is ${Math.abs(p?.basisPct ?? 0)}% away from the spot price, more than the ${p?.maxBasisPct ?? 5}% I allow. Call again when they agree.`
+  },
+  shortUnknown(): string {
+    return "No trade. I could not reach Phoenix to check for a perp market, so I can't judge a short right now. Call again in a few minutes."
   },
 }
 

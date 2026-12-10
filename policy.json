@@ -10,7 +10,8 @@
           "service:x",
           "pro-api.coingecko.com",
           "api.coingecko.com",
-          "api.geckoterminal.com"
+          "api.geckoterminal.com",
+          "perp-api.phoenix.trade"
         ],
         "mode": "locked"
       }
@@ -135,6 +136,10 @@
       "pool": "String?",
       "direction": "String!",
       "venue": "String!",
+      "perpSymbol": "String?",
+      "perpMarket": "String?",
+      "lots": "UInt?",
+      "marginUsd": "Float?",
       "sizeUsd": "Float!",
       "entryPrice": "Float!",
       "stop": "Float",

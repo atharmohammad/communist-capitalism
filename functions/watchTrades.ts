@@ -1,5 +1,6 @@
 import { reached } from "./lib/calls"
 import { prices } from "./lib/market"
+import { perpPrices } from "./lib/phoenix"
 
 // The trade watcher. Reads the price of every open trade and rings the agent when a trade
 // reaches an alarm, its stop, its target or its time limit. It never trades.
@@ -19,11 +20,14 @@ export default async function (_args: unknown, ctx: any) {
   } catch (error) {
     priceError = error instanceof Error ? error.message : "prices_failed"
   }
+  // A perp trade is watched at its own market's price; the spot price stands in when Phoenix does not answer.
+  const perps = open.filter((trade) => trade.venue === "phoenix" && trade.perpSymbol)
+  const perpQuote = perps.length ? await perpPrices(perps.map((trade) => String(trade.perpSymbol))) : {}
   const t = Math.floor(Date.now() / 1000)
   const rang: string[] = []
   for (const trade of open) {
     const id = trade.id || String(trade._id ?? "").split("/").pop()
-    const price = quote[trade.mint] ?? null
+    const price = (trade.venue === "phoenix" && trade.perpSymbol ? perpQuote[trade.perpSymbol] : null) ?? quote[trade.mint] ?? null
     const why = reached(trade, price, t)
     const update: Record<string, unknown> = {}
     if (price != null) {

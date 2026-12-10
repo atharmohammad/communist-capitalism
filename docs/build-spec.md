@@ -24,11 +24,11 @@ In this order, for each new tag, oldest first:
 5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
 6. No pool found for the address: dropped with a reply.
 7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.
-8. A short, while no perp market is wired in: dropped with a reply.
+8. A short on a token with no Phoenix perp, or whose perp is priced more than 5% from spot: dropped with a reply that says which. When Phoenix does not answer, the short is dropped with a reply that says so.
 9. Less than $5 of cash in the fund: dropped with a reply.
 10. Otherwise the call is stored as `new` with its market numbers.
 
-The direction is read from the first of: long, short, buy, sell. If CoinGecko is down, the reader stops at that tag and reads it again next minute.
+The direction is read from the words long, short, buy and sell (and longing, shorting, buying, selling). A direction the caller rules out does not count: "not a short, go long" is a long, "don't buy, short it" is a short. Everyday phrases such as "long term" or "short squeeze" are not directions. When both directions are left standing, or the only one named is ruled out, code does not pick: the reply asks for one direction. `scripts/test-calls.ts` holds the cases. If CoinGecko is down, the reader stops at that tag and reads it again next minute.
 
 ## Exact rules
 
@@ -111,15 +111,16 @@ Code writes as its own identity (`BOT` in the policy), never as the agent, so th
 Closing:
 
 - At open, the agent sets the trade's stop and target, and alarms just inside each: above the stop and below the target for a long, the mirror for a short. It also sets an alarm at the time limit.
-- Phoenix has stop and target orders. The bot places them where its trading path allows. Otherwise they are watched: a scheduled function reads open trades' prices every minute and rings the doorbell when an alarm, the stop, the target or the time limit is reached. It never trades.
+- Phoenix has stop and target orders, but the treasury's perp path cannot place them. So every stop and target is watched: a scheduled function reads open trades' prices every minute and rings the doorbell when an alarm, the stop, the target or the time limit is reached. It never trades.
 - The agent closes the trade, pays the caller's share from the treasury and replies with the numbers.
 - No rule ties the payout to profit. The agent's public post of each close is the check.
 
 ### What to know
 
-- A long is a spot swap from the treasury: USDC into the token at open, back to USDC at close.
-- Stops and targets are watched, not resting orders, so a close happens within a minute or two of the level, at the market.
-- Shorts wait for a perp venue.
+- Phoenix perps first, spot second. A token Phoenix lists is traded there as a perp at 1x, long or short: one market order from the treasury, with margin equal to the whole size.
+- A token Phoenix does not list: a long is a spot swap from the treasury, USDC into the token at open and back at close. A short is dropped.
+- Stops and targets are watched, not resting orders, so a close happens within a minute or two of the level, at the market. The treasury's perp path takes one market order to open and one to close, and no resting orders, so this holds for perps too. A perp trade is watched at the perp's own price.
+- A perp is closed by the action that opened it. Its collateral returns to the treasury.
 
 ## CoinGecko calls
 
@@ -137,7 +138,7 @@ One function, `marketData`, calls CoinGecko, aggregates, and returns one object 
 | Pool | Liquidity, age, 24 hour volume, 2% of pool depth in dollars |
 | Token | The top 10 holders' share, and the change in holder count |
 | Context | SOL's change over 1 hour and 24 hours |
-| Venue | Listed on Phoenix or not. Its funding and depth when it is |
+| Venue | Listed on Phoenix or not. Its price, funding and depth when it is |
 | Hard rules | Pass or fail on each, checked in code |
 
 - Candles come from CoinGecko's onchain OHLCV endpoint, by pool address.
@@ -147,7 +148,19 @@ One function, `marketData`, calls CoinGecko, aggregates, and returns one object 
 
 ### Phoenix markets
 
-Not built. `marketData` leaves the venue's Phoenix fields out and lists them under `missing`. Until a perp venue is wired in, a short is dropped with that reason.
+Built: the listing check (`functions/lib/phoenix.ts`), from Phoenix's public API.
+
+- The token's CoinGecko id is matched to a Phoenix market's CoinGecko id. Tickers are never matched: anyone can give a token any ticker. Wrapped SOL counts as SOL.
+- `venue.phoenix` holds `listed`, the market's symbol and address, its mark price and the price per token (Phoenix quotes some tokens per thousand, such as kBONK), the gap to spot, funding per hour and per 8 hours, open interest, 24 hour volume, and the dollars resting within 2% on each side of the book.
+- A perp further than 5% from the spot price is not traded (`priceAgrees`).
+- The 2% depth rule is applied to the perp book as well: `maxShortUsd` is 2% of the bids within 2%, `maxLongUsd` 2% of the asks.
+- `hardRules.long` and `hardRules.short` say which venue a trade would use and its largest size.
+- With `sizeUsd`, `marketData` also answers the lots and margin for a 1x perp of that size.
+- When Phoenix does not answer, `venue.phoenix` is null and listed under `missing`: unknown, not "no market".
+
+Checked on 10 December 2026 on a preview: kBONK, SOL and Fartcoin resolve to their markets with prices, funding and depth, and an unlisted token answers `listed: false`.
+
+Not yet done with real money: opening and closing a perp from the treasury. The treasury held nothing when this was built. The first real perp will show whether the treasury's account is accepted by Phoenix as it stands.
 
 ## Connecting and identity
 
@@ -196,4 +209,4 @@ Still open:
 - A Free account gets a mainnet app through `createAgent`.
 - `openapps propose --submit` publishes the template into a new bot's app in one go.
 - A treasury transfer can pay a caller who connected on AgentCalls, not on the bot's own app.
-- Phoenix stop and target orders work from the treasury's trading path.
+- A perp opens and closes from the treasury with real money. Resting stop and target orders are not offered on the treasury's perp path, so they stay watched.
