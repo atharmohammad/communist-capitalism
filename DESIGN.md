@@ -1,22 +1,22 @@
 ---
 version: alpha
-name: OpenApps Starter
-description: A calm, warm-neutral base for a new OpenApps app. Each app re-hues the primary color and sets its own voice before its first release; the structure, scale and rules stay.
+name: AgentCalls
+description: A paper receipt for every call. Warm paper, ink, a serif headline, mono numbers, dashed perforations and rubber stamps for verdicts.
 colors:
-  primary: "oklch(0.24 0.01 85)"
-  on-primary: "oklch(0.985 0.004 85)"
-  background: "oklch(0.985 0.004 85)"
+  primary: "oklch(0.47 0.1 160)"
+  on-primary: "oklch(0.99 0.005 160)"
+  background: "oklch(0.965 0.012 88)"
   on-background: "oklch(0.21 0.008 85)"
-  surface: "oklch(1 0 0)"
+  surface: "oklch(0.992 0.006 88)"
   on-surface: "oklch(0.21 0.008 85)"
-  muted: "oklch(0.955 0.006 85)"
-  on-muted: "oklch(0.5 0.012 85)"
-  accent: "oklch(0.945 0.008 85)"
-  border: "oklch(0.91 0.006 85)"
-  input: "oklch(0.88 0.007 85)"
-  ring: "oklch(0.62 0.012 85)"
+  muted: "oklch(0.935 0.012 88)"
+  on-muted: "oklch(0.47 0.015 88)"
+  accent: "oklch(0.925 0.012 88)"
+  border: "oklch(0.87 0.014 88)"
+  input: "oklch(0.83 0.014 88)"
+  ring: "oklch(0.47 0.1 160)"
   error: "oklch(0.56 0.2 27)"
-  success: "oklch(0.52 0.13 155)"
+  success: "oklch(0.47 0.1 160)"
   warning: "oklch(0.72 0.15 70)"
   chart-1: "oklch(0.62 0.16 40)"
   chart-2: "oklch(0.6 0.1 185)"
@@ -79,10 +79,10 @@ typography:
     lineHeight: 1.2
     fontFeature: "\"tnum\" 1"
 rounded:
-  sm: 7px
-  md: 10px
-  lg: 12px
-  xl: 17px
+  sm: 4px
+  md: 5px
+  lg: 6px
+  xl: 8px
   full: 9999px
 spacing:
   base: 4px
@@ -177,7 +177,32 @@ components:
     backgroundColor: "{colors.chart-5}"
 ---
 
-# OpenApps Starter design system
+# AgentCalls design system
+
+## The look: Receipt
+
+Three words: honest, exact, paid.
+Every call is printed as a receipt: who called what, what the bot decided, the numbers it decided on, and a rubber stamp for the result (Taken, Dropped, Paid, Lost).
+
+Three designs were made for the site. The samples are at `/designs/1.html`, `/designs/2.html` and `/designs/3.html`.
+
+1. **Receipt** (picked): warm paper, ink, a serif headline, mono numbers, dashed perforations, stamps.
+2. **Terminal**: near-black, all mono, green on black, dense rows.
+3. **Poster**: white, huge heavy type, one orange accent, rounded slabs.
+
+Receipt was picked because the product's promise is a public record of who got paid, and a receipt is the plainest proof of payment there is; it also looks like no other trading site.
+
+What differs from the starter, and why:
+
+- **Voice color:** ledger green (`oklch(0.47 0.1 160)`), the color of money paid. Losses use the error red. A stamp always carries a word, so color is never the only signal.
+- **Neutrals:** tinted toward paper (hue 88, chroma 0.012).
+- **Headings:** Instrument Serif, bundled. Body stays the system font. Every number is mono with tabular figures.
+- **Shape:** a crisp 6px radius. Dashed rules (`perforated`) separate parts of a receipt and sections of a page; the `stamp` utility draws a verdict.
+- **A short pitch on the home page:** this is a public site whose first visitor has never heard of it, so one sentence and two buttons sit above the live record. Every other page opens straight into its content.
+
+The rest of this file is the starter's system, which still applies.
+
+# Starter design system
 
 This file is the app's design system: the tokens above are the normative values and the sections below say how to use them.
 The same values live in `src/index.css` as CSS variables, which every component reads through Tailwind classes such as `bg-primary`, `text-muted-foreground` and `rounded-lg`.

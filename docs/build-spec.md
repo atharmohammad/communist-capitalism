@@ -2,6 +2,15 @@
 
 ## Screens
 
+Built:
+
+- Home: the pitch in one line, the official bot's totals, the latest calls.
+- The bot: totals, open trades, closed trades, every call with its verdict, the hard rules.
+- Callers: everyone ranked by what they were paid. A page per caller with their record.
+- Make a call: sign in, connect X, and a composer that writes the post and opens X with it.
+- A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
+- Create a bot: how it will work and what it costs. Creation is not open yet.
+
 ## From a tag to a verdict
 
 ### What `readMentions` filters, in code
@@ -18,7 +27,27 @@
 
 ## Data stored
 
+All offchain. Everyone can read everything except `botstate` and `doorbells`.
+
+| Collection | Holds | Who writes |
+| --- | --- | --- |
+| `profiles/<userId>` | A person's verified X handle and wallet | That person, and only the handle X confirmed |
+| `handles/<handle>` | The wallet a handle is paid at | The person who linked that X account |
+| `bots/<botId>` | A bot's name, handle, caller share. `official` is ours | The agent |
+| `calls/<postId>` | A call, its market numbers, the verdict | The tag reader and the agent |
+| `trades/<id>` | A trade: size, entry, stop, target, result, payout | The agent. The watcher only updates the last price |
+| `callers/<handle>` | A caller's record and their incomplete-tag count | The tag reader and the agent |
+| `stats/<botId>` | The totals the site shows | The agent |
+| `botstate/<key>` | The tag reader's place in the feed | Code |
+| `doorbells/<id>` | Rings the agent: `calls` or `alarm` | Code |
+
 ## Functions
+
+- `marketData({ mint, fundUsd })`: built. Returns the object described under CoinGecko calls. Only the agent may invoke it.
+- `readMentions`: not built yet. Needs the bot's X account linked.
+- `watchTrades`: not built yet.
+
+Code writes as its own identity (`BOT` in the policy), never as the agent, so the record shows who decided.
 
 ## X
 
@@ -75,12 +104,19 @@ One function, `marketData`, calls CoinGecko, aggregates, and returns one object 
 | Hard rules | Pass or fail on each, checked in code |
 
 - Candles come from CoinGecko's onchain OHLCV endpoint, by pool address.
-- A field the key's plan does not return is left out, and the object says which.
+- A field the key's plan does not return is left out, and the object says which. The change in holder count is not returned by any plan we tried, so it is always listed as missing.
+- With a key it tries the paid endpoint, then the demo one. With no key it uses the public endpoint, which is rate limited.
 - About five CoinGecko requests per call.
 
 ### Phoenix markets
 
+Not built. `marketData` leaves the venue's Phoenix fields out and lists them under `missing`. Until a perp venue is wired in, a short is dropped with that reason.
+
 ## Connecting and identity
+
+- A person signs in with Google or a Solana wallet and gets a wallet.
+- Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one AgentCalls account.
+- The site then saves `handles/<handle>` with the person's wallet. The rules refuse any handle X did not confirm for that person.
 
 ## Platform limits
 

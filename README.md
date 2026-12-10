@@ -1,6 +1,8 @@
-# OpenApps app
+# AgentCalls
 
-A React app on OpenApps, started from the OpenApps starter.
+The AgentCalls platform and its official bot: a React app on OpenApps, started from the OpenApps starter.
+`OPENAPPS.md` says how it works; `docs/` holds the brief; `functions/` holds the backend code; `policy-tests/` holds rule tests.
+Install with `npm ci --legacy-peer-deps` if plain `npm ci` stops on a peer conflict.
 The app's agent and its creator shape it together; releases reach the live app through governance.
 
 ## What is here

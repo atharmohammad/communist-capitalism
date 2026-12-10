@@ -1,0 +1,151 @@
+// The records the site reads, and small formatters for them.
+
+export const OFFICIAL = "official"
+
+export type Bot = {
+  id: string
+  name: string
+  xHandle?: string | null
+  official: boolean
+  status: string
+  callerShareBps: number
+  listen: string
+  note?: string | null
+}
+
+export type Call = {
+  id: string
+  botId: string
+  postId: string
+  handle: string
+  text?: string | null
+  token?: string | null
+  mint?: string | null
+  direction?: string | null
+  status: "new" | "taken" | "dropped" | "closed" | string
+  reason?: string | null
+  verdict?: string | null
+  market?: string | null
+  sizeUsd?: number | null
+  tradeId?: string | null
+  createdAt: number
+  judgedAt?: number | null
+}
+
+export type Trade = {
+  id: string
+  callId: string
+  handle: string
+  token: string
+  mint: string
+  direction: string
+  venue: string
+  sizeUsd: number
+  entryPrice: number
+  stop: number
+  target: number
+  deadline: number
+  status: "open" | "closed" | string
+  exitPrice?: number | null
+  pnlUsd?: number | null
+  shareBps?: number | null
+  payoutUsd?: number | null
+  payoutRef?: string | null
+  note?: string | null
+  lastPrice?: number | null
+  lastCheckedAt?: number | null
+  openedAt: number
+  closedAt?: number | null
+}
+
+export type Caller = {
+  id: string
+  calls?: number | null
+  taken?: number | null
+  wins?: number | null
+  losses?: number | null
+  pnlUsd?: number | null
+  paidUsd?: number | null
+  lastCallAt?: number | null
+}
+
+export type Stats = {
+  fundUsd?: number | null
+  cashUsd?: number | null
+  realisedUsd?: number | null
+  paidUsd?: number | null
+  keptUsd?: number | null
+  calls?: number | null
+  taken?: number | null
+  dropped?: number | null
+  wins?: number | null
+  losses?: number | null
+  creditDays?: number | null
+  updatedAt?: number | null
+}
+
+export const HARD_RULES: { rule: string; number: string }[] = [
+  { rule: "Liquidity floor", number: "$50k in the pool" },
+  { rule: "Minimum pool age", number: "7 days" },
+  { rule: "Size against the pool", number: "2% of pool depth at most" },
+  { rule: "Cap per trade", number: "20% of the fund" },
+  { rule: "Leverage on perps", number: "1x" },
+  { rule: "Hold time", number: "24 hours by default, 48 at most" },
+  { rule: "Payout", number: "Only on realised profit, only to the caller" },
+  { rule: "Caller's share", number: "50%" },
+]
+
+export function usd(value: number | null | undefined, signed = false): string {
+  if (value == null || !Number.isFinite(value)) return "-"
+  const abs = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (!signed) return (value < 0 ? "-$" : "$") + abs
+  return (value < 0 ? "-$" : "+$") + abs
+}
+
+export function price(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "-"
+  if (value >= 1) return "$" + value.toLocaleString("en-US", { maximumFractionDigits: 4 })
+  return "$" + Number(value.toPrecision(4)).toString()
+}
+
+export function pct(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "-"
+  return (value > 0 ? "+" : "") + value.toFixed(1) + "%"
+}
+
+export function count(value: number | null | undefined): string {
+  return value == null ? "-" : value.toLocaleString("en-US")
+}
+
+export function ago(seconds: number | null | undefined): string {
+  if (!seconds) return ""
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - seconds)
+  if (s < 60) return "just now"
+  if (s < 3600) return Math.floor(s / 60) + "m ago"
+  if (s < 86400) return Math.floor(s / 3600) + "h ago"
+  return Math.floor(s / 86400) + "d ago"
+}
+
+export function tradeReturnPct(t: Trade, at?: number | null): number | null {
+  const exit = at ?? t.exitPrice ?? t.lastPrice
+  if (!exit || !t.entryPrice) return null
+  const move = ((exit - t.entryPrice) / t.entryPrice) * 100
+  return t.direction === "short" ? -move : move
+}
+
+/** A few headline numbers from the market snapshot stored with a call. */
+export function marketFacts(json: string | null | undefined): string[] {
+  if (!json) return []
+  try {
+    const m = JSON.parse(json)
+    const facts: string[] = []
+    if (m.pool?.liquidityUsd != null) facts.push("Liquidity " + usd(m.pool.liquidityUsd).replace(/\.\d\d$/, ""))
+    if (m.pool?.ageDays != null) facts.push("Pool age " + Math.floor(m.pool.ageDays) + "d")
+    if (m.price?.change?.h1 != null) facts.push("1h " + pct(m.price.change.h1))
+    if (m.computed?.volumeHourVsDayAvg != null) facts.push("Hour volume " + m.computed.volumeHourVsDayAvg + "x avg")
+    if (m.trades?.buys != null) facts.push(m.trades.buys + " buys / " + m.trades.sells + " sells")
+    return facts
+  } catch {
+    return []
+  }
+}

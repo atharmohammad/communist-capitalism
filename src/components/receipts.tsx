@@ -1,0 +1,170 @@
+import type { ReactNode } from "react"
+import { Link } from "react-router"
+
+import { Skeleton } from "@/components/ui/skeleton"
+import { ago, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Stats, type Trade } from "@/lib/data"
+import { cn } from "@/lib/utils"
+
+/** A rubber stamp: the verdict on a call or the result of a trade. Always a word, never color alone. */
+export function Stamp({ tone, children }: { tone: "good" | "bad" | "quiet" | "live"; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "stamp",
+        tone === "good" && "text-success",
+        tone === "bad" && "text-destructive",
+        tone === "quiet" && "text-muted-foreground",
+        tone === "live" && "text-foreground"
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
+function Line({ items }: { items: ReactNode[] }) {
+  const shown = items.filter(Boolean)
+  if (!shown.length) return null
+  return (
+    <div className="perforated flex flex-wrap gap-x-5 gap-y-1 pt-3 font-mono text-xs text-muted-foreground tabular-nums">
+      {shown.map((item, i) => (
+        <span key={i}>{item}</span>
+      ))}
+    </div>
+  )
+}
+
+function Paper({ children, className }: { children: ReactNode; className?: string }) {
+  return <article className={cn("grid gap-3 rounded-md border bg-card px-4 py-4 sm:px-5", className)}>{children}</article>
+}
+
+function Who({ handle, token, direction, when }: { handle: string; token?: string | null; direction?: string | null; when?: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <Link to={`/callers/${handle}`} className="font-medium hover:underline">
+          @{handle}
+        </Link>
+        {token ? (
+          <span className="font-mono text-sm">
+            {token} {direction}
+          </span>
+        ) : null}
+      </div>
+      {when ? <div className="text-xs text-muted-foreground">{when}</div> : null}
+    </div>
+  )
+}
+
+export function callStamp(call: Call, trade?: Trade | null) {
+  if (trade?.status === "closed") {
+    const pnl = trade.pnlUsd ?? 0
+    if (pnl > 0) return <Stamp tone="good">Paid {usd(trade.payoutUsd ?? 0)}</Stamp>
+    return <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>
+  }
+  if (call.status === "taken") return <Stamp tone="live">Taken</Stamp>
+  if (call.status === "dropped") return <Stamp tone="quiet">Dropped</Stamp>
+  return <Stamp tone="quiet">In review</Stamp>
+}
+
+/** One call as a receipt: who called what, what the bot decided, and the numbers it decided on. */
+export function CallReceipt({ call, trade }: { call: Call; trade?: Trade | null }) {
+  const words = call.verdict || call.reason
+  return (
+    <Paper>
+      <div className="flex items-start justify-between gap-3">
+        <Who handle={call.handle} token={call.token} direction={call.direction} when={ago(call.createdAt)} />
+        <Link to={`/calls/${call.id}`} aria-label="Open this call">
+          {callStamp(call, trade)}
+        </Link>
+      </div>
+      {words ? <p className="leading-relaxed text-pretty">{words}</p> : null}
+      <Line
+        items={
+          trade
+            ? [
+                "Size " + usd(trade.sizeUsd),
+                "Entry " + price(trade.entryPrice),
+                trade.status === "closed" ? "Exit " + price(trade.exitPrice) : "Now " + price(trade.lastPrice),
+                pct(tradeReturnPct(trade)),
+                trade.status === "closed" ? "Profit " + usd(trade.pnlUsd, true) : null,
+              ]
+            : marketFacts(call.market)
+        }
+      />
+    </Paper>
+  )
+}
+
+export function TradeReceipt({ trade }: { trade: Trade }) {
+  const open = trade.status === "open"
+  const pnl = trade.pnlUsd ?? 0
+  return (
+    <Paper>
+      <div className="flex items-start justify-between gap-3">
+        <Who handle={trade.handle} token={trade.token} direction={trade.direction} when={open ? "Opened " + ago(trade.openedAt) : "Closed " + ago(trade.closedAt)} />
+        <Link to={`/calls/${trade.callId}`} aria-label="Open this call">
+          {open ? <Stamp tone="live">Open</Stamp> : pnl > 0 ? <Stamp tone="good">Paid {usd(trade.payoutUsd ?? 0)}</Stamp> : <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>}
+        </Link>
+      </div>
+      {trade.note ? <p className="leading-relaxed text-pretty">{trade.note}</p> : null}
+      <Line
+        items={[
+          "Size " + usd(trade.sizeUsd),
+          "Entry " + price(trade.entryPrice),
+          open ? "Now " + price(trade.lastPrice) : "Exit " + price(trade.exitPrice),
+          pct(tradeReturnPct(trade)),
+          open ? "Stop " + price(trade.stop) : "Profit " + usd(trade.pnlUsd, true),
+          open ? "Target " + price(trade.target) : null,
+        ]}
+      />
+    </Paper>
+  )
+}
+
+/** The bot's running totals, printed like the foot of a receipt. */
+export function StatBoard({ stats, loading }: { stats: Stats | null | undefined; loading: boolean }) {
+  const cells: [string, string][] = [
+    ["Fund", usd(stats?.fundUsd)],
+    ["Realised profit", usd(stats?.realisedUsd, true)],
+    ["Paid to callers", usd(stats?.paidUsd)],
+    ["Calls judged", stats?.calls == null ? "-" : String(stats.calls)],
+  ]
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-dashed border-input py-5 sm:grid-cols-4">
+      {cells.map(([label, value]) => (
+        <div key={label}>
+          <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">{label}</div>
+          {loading ? <Skeleton className="mt-1 h-8 w-20" /> : <div className="mt-0.5 font-mono text-2xl font-medium tabular-nums">{value}</div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function ReceiptSkeletons({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="grid gap-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-28 w-full rounded-md" />
+      ))}
+    </div>
+  )
+}
+
+export function Blank({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-md border border-dashed border-input px-5 py-8 text-center">
+      <p className="font-medium">{title}</p>
+      {children ? <div className="mx-auto mt-1 max-w-prose text-sm text-muted-foreground">{children}</div> : null}
+    </div>
+  )
+}
+
+export function LoadError() {
+  return (
+    <div className="rounded-md border border-dashed border-input px-5 py-6 text-center text-sm text-muted-foreground">
+      This did not load. Check your connection and reload the page.
+    </div>
+  )
+}
