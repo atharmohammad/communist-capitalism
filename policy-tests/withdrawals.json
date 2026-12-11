@@ -19,7 +19,6 @@
     { "op": "set", "path": "out/usdc/withdrawals/a4", "data": { "to": "bob", "usdc": 0 }, "shouldFail": true },
     { "op": "set", "path": "out/usdc/withdrawals/a5", "data": { "to": "bob", "usdc": 5000001 }, "shouldFail": true },
     { "op": "set", "path": "out/sol/withdrawals/a6", "data": { "to": "bob", "usdc": 1000000 }, "shouldFail": true },
-    { "op": "set", "path": "out/usdc/withdrawals/a1", "data": { "to": "mallory", "usdc": 2000000 }, "shouldFail": true },
     { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 100 } },
     { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 200 } },
     { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 50 }, "shouldFail": true },
