@@ -392,17 +392,18 @@
     }
   },
   "pot/$potId": {
-    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it paid to callers by share, and paidUsdc counts what has been paid from it. Only hooks change it.",
+    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it paid to callers by share, and paidUsdc counts what has been paid from it. halfUsdc is left from the rule before 2026-12-12, when half was paid: it is 0 and nothing reads or writes it. Only hooks change it.",
     "onchain": true,
     "fields": {
       "points": "UInt",
       "reachedUsdc": "UInt",
-      "payUsdc": "UInt",
+      "payUsdc": "UInt?",
+      "halfUsdc": "UInt?",
       "paidUsdc": "UInt"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && $potId == 'official' && @newData.points == 0 && @newData.reachedUsdc == 0 && @newData.payUsdc == 0 && @newData.paidUsdc == 0",
+      "create": "@user.address == @const.AGENT_ADDRESS && $potId == 'official' && @newData.points == 0 && @newData.reachedUsdc == 0 && (@newData.payUsdc == null || @newData.payUsdc == 0) && (@newData.halfUsdc == null || @newData.halfUsdc == 0) && @newData.paidUsdc == 0",
       "update": "false",
       "delete": "false"
     }
