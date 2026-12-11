@@ -3,7 +3,7 @@ import { Blank, CallReceipt, CallsADay, LoadError, ReceiptSkeletons, StatBoard, 
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLive } from "@/hooks/use-live"
-import { HARD_RULES, OFFICIAL, ago, type Bot, type Call, type Day, type Stats } from "@/lib/data"
+import { HARD_RULES, OFFICIAL, ago, notOpenYet, type Bot, type Call, type Day, type Stats } from "@/lib/data"
 import { PLATFORM } from "@/lib/mode"
 import { useTradesByCall } from "@/pages/home"
 
@@ -20,7 +20,9 @@ export function BotPage() {
   const share = bot.data?.callerShareBps
   const rules = HARD_RULES.map((row) => (row.rule === "Caller's share" && share ? { ...row, number: share / 100 + "%" } : row))
   const title = PLATFORM ? "The fund manager" : bot.data?.name || "This bot"
-  const lead = PLATFORM
+  const lead = notOpenYet(bot.data)
+    ? `${PLATFORM ? "The bot that trades the Shill Me fund" : "This bot"} is coming soon. It is not taking calls yet. ${handle ? `@${handle} is the account to tag on X once it opens.` : ""}`
+    : PLATFORM
     ? handle
       ? `The bot that trades the Shill Me fund. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
       : "The bot that trades the Shill Me fund. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."

@@ -5,7 +5,7 @@ import { CallGuide } from "@/components/call-guide"
 import { Blank, CallReceipt, CallsADay, LoadError, ReceiptSkeletons, StatBoard } from "@/components/receipts"
 import { Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
-import { OFFICIAL, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { OFFICIAL, notOpenYet, type Bot, type Call, type Day, type Stats, type Trade } from "@/lib/data"
 
 const steps: [string, string][] = [
   ["It checks the numbers", "Candles, volume, who is buying, and the hard rules. A strong argument does not replace them."],
@@ -20,6 +20,9 @@ export function useTradesByCall() {
 }
 
 export function Home() {
+  const bot = useLive<Bot>(`bots/${OFFICIAL}`)
+  const soon = notOpenYet(bot.data)
+  const handle = bot.data?.xHandle
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const calls = useLive<Call[]>("calls", { sort: { createdAt: -1 }, limit: 6 })
   const days = useLive<Day[]>("days", { filter: { botId: OFFICIAL }, sort: { day: -1 }, limit: 7 })
@@ -28,6 +31,9 @@ export function Home() {
   return (
     <SiteShell>
       <section className="pt-4 sm:pt-10">
+        {soon ? (
+          <p className="mb-4 inline-block rounded-sm border border-dashed border-input px-2 py-1 font-mono text-xs tracking-widest uppercase">Coming soon</p>
+        ) : null}
         <h1 className="text-6xl leading-[1.02] sm:text-8xl">
           Shill me <em>a trade.</em>
         </h1>
@@ -35,9 +41,20 @@ export function Home() {
           A good call on X makes money for everyone but the caller. Shill Me is a fund manager that trades on calls people tag it with. It checks every call
           against the market, trades the strong ones with its own fund, and pays the caller half of the profit.
         </p>
+        {soon ? (
+          <p className="mt-3 max-w-prose text-lg leading-relaxed">
+            Shill Me is coming soon. It is not taking calls yet.
+            {handle ? (
+              <>
+                {" "}
+                <span className="font-medium">@{handle}</span> is the account to tag on X once it opens.
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </section>
 
-      <Section title="Make a call" aside={<Link to="/create" className="underline-offset-4 hover:underline">Or create your own bot</Link>}>
+      <Section title={soon ? "Get ready to call" : "Make a call"} aside={<Link to="/create" className="underline-offset-4 hover:underline">Or create your own bot</Link>}>
         <CallGuide />
       </Section>
 

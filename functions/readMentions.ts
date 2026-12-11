@@ -13,7 +13,10 @@ export default async function (_args: unknown, ctx: any) {
   const read = (path: string) => db.get(path).catch(() => null)
   const state = await read("botstate/mentions")
   const bot = await read(`bots/${BOT_ID}`)
-  if (!bot || bot.status !== "live") return { ok: true, skipped: "bot_not_live" }
+  // `closed`: the X account is linked but the bot is not open to everyone yet. It reads its tags so its place
+  // in the feed keeps up, and acts only on handles in its list, whatever `listen` says. An empty list means nobody.
+  const closed = bot?.status === "closed"
+  if (!bot || (bot.status !== "live" && !closed)) return { ok: true, skipped: "bot_not_live" }
 
   let page: any
   try {
@@ -27,7 +30,8 @@ export default async function (_args: unknown, ctx: any) {
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
   const stats = await read(`stats/${BOT_ID}`)
   const own = String(bot.xHandle ?? "").toLowerCase()
-  const listed = String(bot.note ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean)
+  const listed = listedHandles(bot.note)
+  const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
   const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0 }
 
@@ -57,14 +61,15 @@ export default async function (_args: unknown, ctx: any) {
     const postId = String(post.id)
     const handle = String(post.authorUsername ?? "").toLowerCase()
     if (!handle || handle === own) return
+    // The list comes before anything else: a tag from a handle outside it costs no reply, no record and no further read.
+    if (listOnly && !listed.includes(handle)) {
+      counts.ignored++
+      return
+    }
     if (await read(`calls/${postId}`)) return
     const t = now()
     const caller = (await read(`callers/${handle}`)) ?? {}
     if ((caller.blockedUntil ?? 0) > t) {
-      counts.ignored++
-      return
-    }
-    if (bot.listen === "list" && !listed.includes(handle)) {
       counts.ignored++
       return
     }
@@ -191,6 +196,11 @@ export default async function (_args: unknown, ctx: any) {
     done = String(post.id)
   }
   return finish(db, state, passed, counts, page?.newestId ?? null)
+}
+
+/** The handles a bot listens to, from its list: lower case, without the @, split on spaces and commas. */
+export function listedHandles(note: unknown): string[] {
+  return String(note ?? "").toLowerCase().split(/[\s,]+/).map((h) => h.replace(/^@+/, "")).filter(Boolean)
 }
 
 /** The wallet a handle connected on Shill Me, null when it has none, "unreachable" when Shill Me gave no answer. */

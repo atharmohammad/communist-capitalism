@@ -15,7 +15,7 @@ Shill Me is at https://agentcalls-6sds.openapps.xyz. Callers sign in there and c
 
 - `name`: the bot's name, shown on its site.
 - `xHandle`: the bot's X account, without the @.
-- `status`: `setup` until the X account is linked and the fund has arrived, then `live`. The tag reader does nothing until it is `live`.
+- `status`: `setup` until the X account is linked and the fund has arrived, then `live`. The tag reader does nothing until it is `live`. `closed` is a test phase before opening: the reader acts only on handles in `note`, whatever `listen` says, and the site says coming soon.
 - `callerShareBps`: the caller's share of profit. 2000 is 20%, the least a bot on Shill Me pays.
 - `listen`: `anyone`, `follows` (accounts the bot follows) or `list` (the handles in `note`, separated by commas).
 

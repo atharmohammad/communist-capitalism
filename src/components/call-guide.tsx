@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { useLive } from "@/hooks/use-live"
 import { useXLink } from "@/hooks/use-x-link"
 import { signIn } from "@/lib/bounded"
-import { OFFICIAL, type Bot } from "@/lib/data"
+import { OFFICIAL, notOpenYet, type Bot } from "@/lib/data"
 import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
 
 function Step({ n, done, title, children }: { n: number; done?: boolean; title: string; children?: React.ReactNode }) {
@@ -56,6 +56,8 @@ function ConnectX() {
 export function CallGuide() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const handle = bot.data?.xHandle
+  const soon = notOpenYet(bot.data)
+  const who = handle ? `@${handle}` : PLATFORM ? "the fund manager" : "the bot"
   return (
     <ol className="divide-y divide-dashed divide-input rounded-md border bg-card" aria-label="How to make a call">
       {PLATFORM ? (
@@ -68,8 +70,10 @@ export function CallGuide() {
           </Button>
         </Step>
       )}
-      <Step n={2} title={handle ? `Tag @${handle} on X with your call` : PLATFORM ? "Tag the fund manager on X with your call" : "Tag the bot on X with your call"}>
-        <p className="mt-1 text-sm text-muted-foreground">Name the token and say long or short.</p>
+      <Step n={2} title={soon ? `Tag ${who} on X once it opens` : `Tag ${who} on X with your call`}>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {soon ? "It is not taking calls yet. When it opens, name the token and say long or short." : "Name the token and say long or short."}
+        </p>
       </Step>
     </ol>
   )

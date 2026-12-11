@@ -13,6 +13,9 @@ export type Bot = {
   note?: string | null
 }
 
+/** The X account is linked but the bot is not open yet: it acts on no tag from the public. */
+export const notOpenYet = (bot: Bot | null | undefined) => bot?.status === "closed"
+
 export type Call = {
   id: string
   botId: string

@@ -79,7 +79,7 @@ All offchain. Everyone can read everything except `botstate` and `doorbells`.
 ## Functions
 
 - `marketData({ mint, fundUsd })`: built. Returns the object described under CoinGecko calls. Only the agent may invoke it.
-- `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing until `bots/official.status` is `live` and an X account is linked.
+- `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing while `bots/official.status` is `setup`. On `closed` (not open yet) it acts only on handles in `bots/official.note` and ignores every other tag without a reply; on `live` it follows `listen`.
 - `watchTrades`: built. Every minute it reads the price of each open trade, saves it, and rings `doorbells` with kind `alarm` when a level or the time limit is reached. Once per level, again after 15 minutes if the trade still waits.
 
 Code writes as its own identity (`BOT` in the policy), never as the agent, so the record shows who decided.
