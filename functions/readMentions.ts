@@ -153,10 +153,9 @@ export default async function (_args: unknown, ctx: any) {
       counts.dropped++
     }
 
-    // Shill Me holds the wallet each handle is paid at. The fund manager reads its own list;
-    // a bot made from the template asks Shill Me for it.
+    // The wallet each handle connected: where their share of the pot is paid at the goal.
     const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
-    // Shill Me did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
+    // No answer: leave the tag for the next read rather than take a call with no wallet behind it.
     if (link === "unreachable") return "wallet_lookup"
     if (!link?.wallet) {
       // One reply per unconnected handle; later calls are dropped quietly.
@@ -243,7 +242,7 @@ export function listedHandles(note: unknown): string[] {
   return String(note ?? "").toLowerCase().split(/[\s,]+/).map((h) => h.replace(/^@+/, "")).filter(Boolean)
 }
 
-/** The wallet a handle connected on Shill Me, null when it has none, "unreachable" when Shill Me gave no answer. */
+/** The wallet a handle connected, null when it has none, "unreachable" when the lookup gave no answer. */
 async function platformWallet(handle: string): Promise<{ wallet: string; userId: string | null } | null | "unreachable"> {
   if (!/^[a-z0-9_]{1,15}$/.test(handle)) return null
   try {

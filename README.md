@@ -1,6 +1,6 @@
-# Shill Me
+# Communist Capital
 
-The Shill Me platform and its fund manager: a React app on OpenApps, started from the OpenApps starter.
+One shared fund and its fund manager, steered by calls on X: $100 to $100,000, together. A React app on OpenApps, started from the OpenApps starter. It was called Shill Me until 2026-12-11.
 `OPENAPPS.md` says how it works; `docs/` holds the brief; `functions/` holds the backend code; `policy-tests/` holds rule tests.
 Install with `npm ci --legacy-peer-deps` if plain `npm ci` stops on a peer conflict.
 The app's agent and its creator shape it together; releases reach the live app through governance.

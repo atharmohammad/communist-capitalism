@@ -1,36 +1,22 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
 import { Link } from "react-router"
+import { LockIcon } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LoadError } from "@/components/receipts"
+import { Blank, LoadError } from "@/components/receipts"
 import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { startConnectX } from "@/hooks/use-x-link"
-import { BOT_HANDLE, OFFICIAL, ago, usd, type Bot, type Handle, type Trade } from "@/lib/data"
-import { payouts, rank, totalPaid, weekStart, type Ranked } from "@/lib/board"
-import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
+import { BOT_HANDLE, OFFICIAL, usd, type Bot, type Caller, type Handle, type Stats } from "@/lib/data"
+import { GOAL_USD, callersHalf, progress, shareLine, sharePct, shareRows, type ShareRow } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
-/** Every closed trade: the payment records the ranking is worked out from. Live. */
-export function useClosedTrades() {
-  return useLive<Trade[]>("trades", { filter: { status: "closed" }, sort: { closedAt: -1 }, limit: 500 })
-}
-
-/** Callers' X pictures by handle. A bot's own site holds none. */
+/** Callers' X pictures by handle. */
 export function usePictures(): Map<string, string> {
-  const handles = useLive<(Handle & { id: string })[]>(PLATFORM ? "handles" : null, { limit: 500 })
+  const handles = useLive<(Handle & { id: string })[]>("handles", { limit: 500 })
   return useMemo(() => new Map((handles.data ?? []).filter((h) => h.imageUrl).map((h) => [h.id, h.imageUrl as string])), [handles.data])
-}
-
-/** Re-renders every half minute so "2m ago" stays true. */
-function useClock() {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 30000)
-    return () => clearInterval(timer)
-  }, [])
 }
 
 export function Face({ handle, src, className }: { handle: string; src?: string | null; className?: string }) {
@@ -43,75 +29,80 @@ export function Face({ handle, src, className }: { handle: string; src?: string 
 }
 
 const kicker = "font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase"
-const callers = (n: number) => `${n} ${n === 1 ? "caller" : "callers"}`
 
-/** How to make a call, in one line, with the way to start. */
-function HowToCall({ bot }: { bot: string }) {
+/** Every caller's share, live: the callers list and the fund's totals. */
+export function useShares() {
+  const callers = useLive<Caller[]>("callers", { limit: 500 })
+  const stats = useLive<Stats>(`stats/${OFFICIAL}`)
+  const rows = useMemo(() => shareRows(callers.data, stats.data), [callers.data, stats.data])
+  return { rows, stats: stats.data, loading: callers.loading || stats.loading || callers.data === undefined, error: callers.error || stats.error }
+}
+
+/** The fund against the goal: the amount, the bar, and what the callers' half is today. */
+export function PotProgress({ stats, className }: { stats: Stats | null | undefined; className?: string }) {
+  const done = progress(stats)
+  const reached = !!stats?.goalReachedAt
   return (
-    <>
-      Tag <span className="font-medium text-foreground">@{bot}</span> on X with a token and long or short.{" "}
-      {PLATFORM ? (
-        <Link to="/" className="underline underline-offset-4">
-          How a call works
-        </Link>
-      ) : (
-        <a href={PLATFORM_URL} className="underline underline-offset-4">
-          How a call works
-        </a>
-      )}
-    </>
+    <div className={className}>
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <div className={kicker}>The fund now</div>
+          <div className="mt-1 font-heading text-5xl leading-none tabular-nums sm:text-6xl">{usd(stats?.fundUsd ?? 0)}</div>
+        </div>
+        <div className="text-right">
+          <div className={kicker}>The goal</div>
+          <div className="mt-1 font-mono text-lg tabular-nums">{usd(GOAL_USD).replace(/\.00$/, "")}</div>
+        </div>
+      </div>
+      <div
+        className="mt-3 h-3 overflow-hidden rounded-full border bg-background"
+        role="progressbar"
+        aria-label="The fund against the goal"
+        aria-valuemin={0}
+        aria-valuemax={GOAL_USD}
+        aria-valuenow={Math.round(stats?.fundUsd ?? 0)}
+      >
+        <div className="h-full bg-success" style={{ width: `${Math.max(done * 100, done > 0 ? 0.6 : 0)}%` }} />
+      </div>
+      <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+        {reached ? null : <LockIcon className="size-3.5 shrink-0" aria-hidden />}
+        <span>
+          {reached
+            ? "The goal is reached. Half the fund goes to callers by share."
+            : `Callers' half today: ${usd(callersHalf(stats))}. It unlocks when the fund reaches $100,000, and no caller is paid before that.`}
+        </span>
+      </p>
+    </div>
   )
 }
 
-/** The signed-in caller's own place, or the way in for everyone else. */
-function Mine({ rows, period, bot }: { rows: Ranked[]; period: string; bot: string }) {
+/** The signed-in caller's own share in the creator's words, or the way in for everyone else. */
+function Mine({ rows }: { rows: ShareRow[] }) {
   const { user, loading, handle, imageUrl } = useCaller()
-  if (loading) return <Skeleton className="h-16 w-full md:w-56" />
-  const box = "rounded-md border border-dashed border-input bg-background px-4 py-3 md:w-64"
-  if (!PLATFORM || !user || !handle) {
+  if (loading) return <Skeleton className="h-20 w-full" />
+  const box = "rounded-md border border-dashed border-input bg-background px-4 py-3"
+  if (!user || !handle) {
     const start = () => void startConnectX(!!user).catch(() => {})
     return (
-      <div className={box}>
-        <div className={kicker}>Your place</div>
-        <div className="mt-0.5 font-heading text-2xl leading-tight">Your name here</div>
-        {PLATFORM ? (
-          <Button className="mt-2 h-10" onClick={start}>
-            Connect X
-          </Button>
-        ) : (
-          <Button asChild className="mt-2 h-10">
-            <a href={PLATFORM_URL}>Connect X</a>
-          </Button>
-        )}
-      </div>
-    )
-  }
-  const mine = rows.find((r) => r.handle === handle)
-  if (!mine?.place) {
-    return (
-      <div className={box}>
-        <div className={kicker}>Your place</div>
-        <div className="mt-0.5 font-medium">
-          @{handle}, not paid yet{period ? " " + period : ""}.
+      <div className={cn(box, "flex flex-wrap items-center justify-between gap-3")}>
+        <div>
+          <div className={kicker}>Your share</div>
+          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Your winning calls then count toward a share. Free.</p>
         </div>
-        <p className="mt-1 text-sm leading-snug text-muted-foreground">
-          <HowToCall bot={bot} />
-        </p>
+        <Button className="h-10" onClick={start}>
+          Connect X
+        </Button>
       </div>
     )
   }
+  const mine = rows.find((r) => r.handle === handle) ?? { handle, score: 0, sharePct: 0, worthUsd: 0, wins: 0, taken: 0, calls: 0, place: null }
   return (
-    <div className={cn(box, "border-success/50")}>
-      <div className={kicker}>Your place{period ? " " + period : ", all time"}</div>
-      <div className="mt-1 flex items-center gap-3">
+    <div className={cn(box, mine.score > 0 && "border-success/50")}>
+      <div className="flex items-center gap-3">
         <Face handle={handle} src={imageUrl} />
         <div className="min-w-0">
-          <div className="font-heading text-3xl leading-none">
-            #{mine.place} <span className="text-success tabular-nums">{usd(mine.paidUsd)}</span>
-          </div>
-          <div className="truncate text-sm text-muted-foreground">
-            @{handle} · {mine.won} won of {mine.taken}
-          </div>
+          <div className={kicker}>@{handle}</div>
+          <p className="mt-0.5 leading-snug font-medium">{shareLine(mine)}</p>
         </div>
       </div>
     </div>
@@ -119,102 +110,89 @@ function Mine({ rows, period, bot }: { rows: Ranked[]; period: string; bot: stri
 }
 
 /**
- * The callers' block: what callers were paid, the top three and the latest payouts.
- * One component, so it can sit on any page. It shows this week; when nobody was paid this week it shows all time;
- * when nobody was ever paid it says so in one line.
+ * Who owns the pot: every caller's share of the callers' half, largest first, with the signed-in caller's row marked.
+ * One component, so it can sit on any page. `limit` shows only the top rows with a link to the rest.
  */
-export function CallersBoard({ className }: { className?: string }) {
-  useClock()
-  const trades = useClosedTrades()
+export function ShareTable({ limit, className }: { limit?: number; className?: string }) {
+  const { rows, loading, error } = useShares()
+  const { handle } = useCaller()
   const pictures = usePictures()
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const botHandle = bot.data?.xHandle || BOT_HANDLE
-  const since = weekStart()
-  const week = useMemo(() => rank(trades.data, since).filter((r) => r.place), [trades.data, since])
-  const ever = useMemo(() => rank(trades.data).filter((r) => r.place), [trades.data])
 
-  if (trades.error) return <LoadError />
-  if (trades.loading || trades.data === undefined) return <Skeleton className={cn("h-64 w-full rounded-md", className)} />
-
-  if (!ever.length) {
+  if (error) return <LoadError />
+  if (loading) return <Skeleton className={cn("h-48 w-full rounded-md", className)} />
+  if (!rows.length) {
     return (
-      <section aria-label="Paid to callers" className={cn("rounded-md border bg-card px-4 py-6 sm:px-6", className)}>
-        <p className="font-heading text-2xl leading-snug sm:text-3xl">No caller has been paid yet. The first winning call takes first place.</p>
-        <p className="mt-2 text-muted-foreground">
-          <HowToCall bot={botHandle} />
-        </p>
-      </section>
+      <Blank title="Nobody owns any of the pot yet">
+        The first winning call takes all of the callers' half until someone else wins. Tag @{botHandle} on X with a token and long or short.
+      </Blank>
     )
   }
-
-  const thisWeek = week.length > 0
-  const rows = thisWeek ? week : ever
-  const period = thisWeek ? "this week" : ""
-  const latest = payouts(trades.data, thisWeek ? since : 0).slice(0, 3)
-  const top = rows.length >= 3 ? rows.slice(0, 3) : []
-
+  const anyScore = rows.some((r) => r.score > 0)
+  const shown = limit ? rows.slice(0, limit) : rows
   return (
-    <section aria-label="Paid to callers" className={cn("rounded-md border bg-card", className)}>
-      <div className="flex flex-col gap-4 px-4 py-5 sm:px-6 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <div className={kicker}>{thisWeek ? "Paid to callers this week" : "Paid to callers, all time"}</div>
-          <div className="mt-1 font-heading text-6xl leading-none text-success tabular-nums sm:text-7xl">{usd(totalPaid(rows))}</div>
-          <p className="mt-2 text-muted-foreground">
-            to {callers(rows.length)}, sent straight to their wallets{thisWeek ? "" : ". Nobody has been paid yet this week"}
-          </p>
-        </div>
-        <Mine rows={rows} period={period} bot={botHandle} />
-      </div>
-
-      <div className={cn("grid border-t border-dashed border-input", top.length ? "md:grid-cols-2 md:divide-x md:divide-dashed md:divide-input" : "")}>
-        {top.length ? (
-          <div className="px-4 py-4 sm:px-6">
-            <h3 className="text-xl">Top callers</h3>
-            <ol className="mt-1">
-              {top.map((r) => (
-                <li key={r.handle} className="perforated first:border-t-0">
-                  <Link to={`/callers/${r.handle}`} className="flex min-h-14 items-center gap-3 py-2 hover:bg-accent/50">
-                    <span className="w-6 shrink-0 font-mono text-sm text-muted-foreground tabular-nums">#{r.place}</span>
-                    <Face handle={r.handle} src={pictures.get(r.handle)} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">@{r.handle}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {r.won} won of {r.taken}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono text-success tabular-nums">{usd(r.paidUsd)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
-        <div className={cn("px-4 py-4 sm:px-6", top.length ? "border-t border-dashed border-input md:border-t-0" : "")}>
-          <h3 className="flex items-center gap-2 text-xl">
-            Latest payouts
-            <span className="relative flex size-2" aria-hidden>
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-success" />
-            </span>
-          </h3>
-          <ol className="mt-1" aria-live="polite">
-            {latest.map((t) => (
-              <li key={t.id} className="perforated first:border-t-0">
-                <Link to={`/calls/${t.callId}`} className="flex min-h-14 items-center gap-3 py-2 hover:bg-accent/50">
-                  <Face handle={t.handle} src={pictures.get(t.handle)} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">@{t.handle}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      on {t.token} · {ago(t.closedAt)}
-                    </span>
+    <div className={className}>
+      <ol className="rounded-md border bg-card" aria-label="Every caller's share of the pot, largest first">
+        {shown.map((r) => {
+          const me = r.handle === handle
+          return (
+            <li key={r.handle} className={cn("perforated first:border-t-0", me && "bg-accent/60")}>
+              <Link to={`/callers/${r.handle}`} className="flex min-h-16 items-center gap-3 px-3 py-2 hover:bg-accent/50 sm:px-4">
+                <span className="w-7 shrink-0 font-mono text-sm text-muted-foreground tabular-nums">{r.place ? `#${r.place}` : "-"}</span>
+                <Face handle={r.handle} src={pictures.get(r.handle)} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">@{r.handle}</span>
+                    {me ? <span className="shrink-0 rounded-sm border border-success/50 px-1.5 font-mono text-[0.625rem] tracking-wider text-success uppercase">You</span> : null}
                   </span>
-                  <span className="shrink-0 font-mono text-success tabular-nums">+{usd(t.payoutUsd)}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+                  <span className="block text-xs text-muted-foreground">
+                    {r.score > 0
+                      ? `Score ${r.score.toFixed(1)} · ${r.wins} won of ${r.taken} taken`
+                      : r.taken
+                        ? `No win yet · ${r.taken} taken of ${r.calls} ${r.calls === 1 ? "call" : "calls"}`
+                        : `${r.calls} ${r.calls === 1 ? "call" : "calls"}, none taken yet`}
+                  </span>
+                  {r.score > 0 ? (
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-background" aria-hidden>
+                      <span className="block h-full bg-success" style={{ width: `${Math.max(r.sharePct, 1)}%` }} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className={cn("block font-mono text-lg tabular-nums", r.score > 0 ? "text-success" : "text-muted-foreground")}>{sharePct(r.sharePct)}</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">{usd(r.worthUsd)} today</span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+      {limit && rows.length > limit ? (
+        <p className="mt-2 text-sm">
+          <Link to="/callers" className="underline underline-offset-4">
+            See all {rows.length} callers
+          </Link>
+        </p>
+      ) : null}
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        {anyScore
+          ? "A winning call adds its percent gain to its caller's score. A loss adds nothing and takes nothing away. A share is that score over everyone's, so it moves when anyone wins. The dollar figure is that share of half the fund today, and it is locked until $100,000."
+          : "Nobody has a score yet. A winning call adds its percent gain to its caller's score; a loss adds nothing and takes nothing away."}
+      </p>
+    </div>
+  )
+}
+
+/** The callers' block for the top of the Callers page: the fund against the goal, then the viewer's own share. */
+export function PotBoard({ className }: { className?: string }) {
+  const { rows, stats, loading, error } = useShares()
+  if (error) return <LoadError />
+  if (loading) return <Skeleton className={cn("h-56 w-full rounded-md", className)} />
+  return (
+    <section aria-label="The pot" className={cn("grid gap-4 rounded-md border bg-card px-4 py-5 sm:px-6", className)}>
+      <PotProgress stats={stats} />
+      <Mine rows={rows} />
     </section>
   )
 }

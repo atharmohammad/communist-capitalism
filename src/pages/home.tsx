@@ -4,7 +4,6 @@ import { Link } from "react-router"
 import { pickLiveTrades } from "@/components/live-trade"
 import { CallsFeed, Rail, Scoreboard, TradeTicket, openPnl } from "@/components/home-board"
 import { CallGuide } from "@/components/call-guide"
-import { WinBanner } from "@/components/win-banner"
 import { Blank, LoadError } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Section, SiteShell } from "@/components/site-shell"
@@ -13,9 +12,9 @@ import { useSold } from "@/hooks/use-sold"
 import { BOT_HANDLE, OFFICIAL, notOpenYet, pct, type Bot, type Stats, type Trade } from "@/lib/data"
 
 const steps: [string, string][] = [
-  ["It checks the numbers", "Candles, volume, who is buying, and the hard rules. A strong argument does not replace them."],
-  ["It replies in public", "Take or drop, with what it judged on. A call it takes becomes a trade from its own fund."],
-  ["Profit pays the caller", "When a trade closes in profit, half goes to the caller's wallet. A loss pays nothing and costs the caller nothing."],
+  ["It checks the market", "Candles, volume, who is buying, and the hard rules. A strong argument does not replace them."],
+  ["It says yes or no", "A short reply on X. The full reasons and numbers are on the call's page here. A yes becomes a trade from the shared fund."],
+  ["A win grows your share", "A winning call adds its percent gain to your score. A loss adds nothing and takes nothing away. At $100,000, half the fund pays out by share."],
 ]
 
 export function useTradesByCall() {
@@ -58,24 +57,24 @@ export function Home() {
 
   return (
     <SiteShell>
-      <WinBanner />
       <section className="grid items-start gap-6 sm:pt-6 md:grid-cols-[minmax(0,1fr)_27rem] md:gap-8">
         <div>
           {soon ? (
             <p className="mb-3 inline-block rounded-sm border border-dashed border-input px-2 py-1 font-mono text-xs tracking-widest uppercase">Coming soon</p>
           ) : null}
           <h1 className="text-5xl leading-[1.02] sm:text-7xl md:text-6xl lg:text-7xl">
-            Shill me <em>a trade.</em>
+            $100 to $100,000. <em>Together.</em>
           </h1>
           <p className="mt-3 max-w-prose text-lg leading-snug text-muted-foreground">
-            Tag <span className="font-medium text-foreground">@{handle}</span> on X with a call. If the trade profits, half is yours.
+            One shared fund, and anyone can steer it. Tag <span className="font-medium text-foreground">@{handle}</span> on X with a trade. A win grows your
+            share of the pot. It costs you nothing.
           </p>
           <LiveLine open={live.open} />
         </div>
         <CallGuide />
       </section>
 
-      <Section title="Scoreboard" aside={<Link to="/bot" className="underline-offset-4 hover:underline">Rules and full record</Link>}>
+      <Section title="The fund's profit and loss" aside={<Link to="/bot" className="underline-offset-4 hover:underline">Rules and full record</Link>}>
         {stats.error ? <LoadError /> : <Scoreboard stats={stats.data} open={live.open} loading={stats.loading} />}
       </Section>
 
@@ -100,7 +99,7 @@ export function Home() {
         )}
       </Section>
 
-      <Section title="All calls">
+      <Section title="All calls and the fund manager's replies">
         <CallsFeed byCall={byCall} />
       </Section>
 

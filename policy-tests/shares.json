@@ -1,0 +1,607 @@
+{
+ "version": "1",
+ "name": "no caller is paid before the goal; at the goal at most half the fund, split by the recorded scores; a win adds at most its gain; fund money otherwise goes only to the treasury",
+ "constants": {
+  "AGENT_ADDRESS": "agent"
+ },
+ "actors": {
+  "Agent": "agent",
+  "Mallory": "mallory"
+ },
+ "steps": [
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 10000000
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.transfer",
+   "returns": true
+  },
+  {
+   "op": "mock",
+   "function": "@DeFiPlugin.swap",
+   "returns": true
+  },
+  {
+   "op": "mock",
+   "function": "@AccountPlugin.createAccount",
+   "returns": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "fundpays/m1",
+   "data": {
+    "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+    "usdc": 1000000,
+    "why": "x"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 0,
+    "reachedUsdc": 0,
+    "halfUsdc": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "shares/mallory",
+   "data": {
+    "wallet": "mallory",
+    "points": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "fundpays/p1",
+   "data": {
+    "to": "mallory",
+    "usdc": 1000000,
+    "why": "not the treasury"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "fundpays/p2",
+   "data": {
+    "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+    "usdc": 20000000,
+    "why": "more than the fund holds"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "fundpays/p3",
+   "data": {
+    "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+    "usdc": 1000000,
+    "why": "back to treasury"
+   }
+  },
+  {
+   "op": "set",
+   "path": "pot/other",
+   "data": {
+    "points": 0,
+    "reachedUsdc": 0,
+    "halfUsdc": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 5,
+    "reachedUsdc": 0,
+    "halfUsdc": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 0,
+    "reachedUsdc": 1,
+    "halfUsdc": 1,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 0,
+    "reachedUsdc": 0,
+    "halfUsdc": 0,
+    "paidUsdc": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 900,
+    "reachedUsdc": 0,
+    "halfUsdc": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "shares/xavi",
+   "data": {
+    "wallet": "xavi",
+    "points": 100,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "shares/xavi",
+   "data": {
+    "wallet": "yara",
+    "points": 0,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "shares/xavi",
+   "data": {
+    "wallet": "xavi",
+    "points": 0,
+    "paidUsdc": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/yara",
+   "data": {
+    "wallet": "yara",
+    "points": 0,
+    "paidUsdc": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/xavi",
+   "data": {
+    "wallet": "xavi",
+    "points": 999,
+    "paidUsdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t1",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 5000000,
+    "slippageBps": 100,
+    "tradeId": "t1",
+    "wallet": "xavi"
+   }
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t2",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 4000000,
+    "slippageBps": 100,
+    "tradeId": "t2",
+    "wallet": "yara"
+   }
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t3",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 5000000,
+    "slippageBps": 100,
+    "tradeId": "t3",
+    "wallet": "xavi"
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/t9",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "yara",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 1000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 531
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 11000000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 4900000,
+    "points": 1
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "zed",
+    "venue": "perp",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/t1",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t2",
+   "data": {
+    "wallet": "yara",
+    "venue": "spot",
+    "stakeUsdc": 4000000,
+    "backUsdc": 4400000,
+    "points": 1000
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "yara",
+    "venue": "perp",
+    "stakeUsdc": 3000000,
+    "backUsdc": 3300000,
+    "points": 1001
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "yara",
+    "venue": "perp",
+    "stakeUsdc": 3000000,
+    "backUsdc": 3300000,
+    "points": 470
+   }
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/xavi).points == 530"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/yara).points == 1470"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).points == 2000"
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 1
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 100000000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 20000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 60000000000
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 99999999999
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 120000000001
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "goal/other",
+   "data": {
+    "fundUsdc": 100000000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 100000000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 1
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 100000000000
+   }
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 100000000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).halfUsdc == 50000000000"
+  },
+  {
+   "op": "set",
+   "path": "wins/t3",
+   "data": {
+    "wallet": "xavi",
+    "venue": "spot",
+    "stakeUsdc": 5000000,
+    "backUsdc": 5265000,
+    "points": 530
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 13250000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "sharepays/zed",
+   "data": {
+    "usdc": 1000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 13250000001
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 13250000000
+   }
+  },
+  {
+   "op": "set",
+   "path": "sharepays/xavi",
+   "data": {
+    "usdc": 1
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharepays/yara",
+   "data": {
+    "usdc": 36750000001
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharepays/yara",
+   "data": {
+    "usdc": 36750000000
+   }
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).paidUsdc == 50000000000"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/xavi).paidUsdc == 13250000000"
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 // The receipt picture a shared call shows on X.
-// GET /card/<callId>.png draws that call as a receipt: who called what, and what it paid.
-// GET /card/shillme.png is the plain one for a call with nothing to show yet.
+// GET /card/<callId>.png draws that call as a receipt: who called what, how it went, and the caller's share of the pot.
+// GET /card/pot.png is the plain one for a call with nothing to show yet.
 // It reads only records anyone can already read on the site, and writes nothing.
-// Every number on it comes from the trade's own record: the paid amount is `payoutUsd`, never a guess.
+// Every number on it comes from the records: the gain is the trade's own, the share is the caller's score over everyone's.
 
 import { Canvas, type Rgb } from "./lib/png"
 
@@ -41,19 +41,35 @@ function moved(trade: any): string | null {
 
 type Lines = { over: string; head: string; label: string; big: string; bigColour: number; under: string }
 
-function linesFor(call: any, trade: any, bot: string): Lines {
+/** What a closed trade returned on its stake, in percent: the number a win adds to its caller's score. */
+function gainPct(trade: any): number | null {
+  if (typeof trade?.gainPct === "number") return trade.gainPct
+  const stake = Number(trade?.marginUsd ?? trade?.sizeUsd)
+  const pnl = Number(trade?.pnlUsd)
+  return stake > 0 && Number.isFinite(pnl) ? (pnl / stake) * 100 : null
+}
+
+/** "@X OWNS 12.4% OF THE POT", or nothing while the caller has no score. */
+function owns(handle: string, score: unknown, total: unknown): string {
+  const mine = Number(score)
+  const all = Number(total)
+  if (!(mine > 0) || !(all > 0)) return ""
+  return `@${handle} OWNS ${Math.min(100, (mine / all) * 100).toFixed(1)}% OF THE POT`
+}
+
+function linesFor(call: any, trade: any, bot: string, share: string): Lines {
   const token = "$" + String(call.token ?? "").replace(/^\$/, "")
   const direction = call.direction === "short" ? "SHORT" : "LONG"
   const over = `@${call.handle} TOLD @${bot} TO`
   const head = `${direction} ${token}`
-  if (trade?.status === "closed" && Number(trade.payoutUsd) > 0) {
-    return { over, head, label: "IT DID. PAID THE CALLER", big: money(Number(trade.payoutUsd)), bigColour: GREEN, under: moved(trade) ?? "" }
-  }
   if (trade?.status === "closed") {
-    const pnl = Number(trade.pnlUsd ?? 0)
-    return { over, head, label: "IT DID. THE TRADE CLOSED", big: (pnl < 0 ? "-" : "+") + money(pnl), bigColour: pnl < 0 ? RED : GREEN, under: moved(trade) ?? "" }
+    const gain = gainPct(trade)
+    const won = Number(trade.pnlUsd ?? 0) > 0
+    const big = gain == null ? (won ? "WON" : "LOST") : (gain < 0 ? "-" : "+") + Math.abs(gain).toFixed(1) + "%"
+    if (won) return { over, head, label: "IT DID. THE TRADE WON", big, bigColour: GREEN, under: share || moved(trade) || "" }
+    return { over, head, label: "IT DID. THE TRADE LOST", big, bigColour: RED, under: "A LOSS COSTS THE CALLER NOTHING" }
   }
-  if (trade?.status === "open") return { over, head, label: "IT DID.", big: "TRADE OPEN", bigColour: GREEN, under: "PROFIT PAYS THE CALLER HALF" }
+  if (trade?.status === "open") return { over, head, label: "IT DID.", big: "TRADE OPEN", bigColour: GREEN, under: "A WIN GROWS THE CALLER'S SHARE OF THE POT" }
   if (call.status === "dropped") return { over, head, label: "IT LOOKED AT THE NUMBERS", big: "PASSED", bigColour: RED, under: "" }
   return { over, head, label: "THE FUND MANAGER IS", big: "CHECKING", bigColour: PRINT, under: "" }
 }
@@ -68,7 +84,7 @@ function draw(lines: Lines): Canvas {
   c.teeth(left, 34, width, 10, INK, false)
   c.teeth(left, H - 44, width, 10, INK, true)
 
-  c.text("SHILL ME", mid, 68, 5, PRINT, "center")
+  c.text("COMMUNIST CAPITAL", mid, 68, 5, PRINT, "center")
   c.dashes(left + 50, 122, width - 100, 3, 14, 10, PERF)
 
   c.text(lines.over, mid, 146, Canvas.fit(lines.over, inner, 4), FADED, "center")
@@ -82,11 +98,11 @@ function draw(lines: Lines): Canvas {
   if (lines.under) c.text(lines.under, mid, 492, Canvas.fit(lines.under, inner, 4), PRINT, "center")
 
   c.dashes(left + 50, 538, width - 100, 3, 14, 10, PERF)
-  c.text("SHILLME.OPENAPPS.XYZ", mid, 554, 3, FADED, "center")
+  c.text("$100 TO $100,000. TOGETHER.", mid, 554, 3, FADED, "center")
   return c
 }
 
-const PLAIN: Lines = { over: "TAG THE FUND MANAGER ON X WITH A CALL", head: "SHILL ME A TRADE", label: "IF THE TRADE PROFITS", big: "HALF IS YOURS", bigColour: GREEN, under: "" }
+const PLAIN: Lines = { over: "ONE SHARED FUND. ANYONE CAN STEER IT.", head: "$100 TO $100,000", label: "TAG THE FUND MANAGER ON X WITH A TRADE", big: "TOGETHER", bigColour: GREEN, under: "A WIN GROWS YOUR SHARE OF THE POT" }
 
 async function picture(lines: Lines, cache: string): Promise<Response> {
   const png = await draw(lines).png()
@@ -99,12 +115,20 @@ export default async function card(req: Request, ctx: any) {
   const rest = parts[0] === "card" ? parts.slice(1) : parts
   const id = String(rest[0] ?? "").replace(/\.png$/i, "")
   if (rest.length !== 1 || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return new Response("not found", { status: 404 })
-  if (id === "shillme") return picture(PLAIN, "public, max-age=86400")
+  // "shillme" is the plain card's old name, kept for links shared before the rename.
+  if (id === "pot" || id === "shillme") return picture(PLAIN, "public, max-age=86400")
 
   const get = (path: string) => ctx.bounded.get(path).catch(() => null)
   const call: any = await get(`calls/${id}`)
   if (!call?.handle || !call?.token) return picture(PLAIN, "public, max-age=300")
-  const [trade, bot]: any[] = await Promise.all([call.tradeId ? get(`trades/${call.tradeId}`) : null, get("bots/official")])
-  const settled = trade?.status === "closed" || call.status === "dropped"
-  return picture(linesFor(call, trade, String(bot?.xHandle || "shillmebot")), settled ? "public, max-age=86400" : "public, max-age=60")
+  const [trade, bot, caller, stats]: any[] = await Promise.all([
+    call.tradeId ? get(`trades/${call.tradeId}`) : null,
+    get("bots/official"),
+    get(`callers/${call.handle}`),
+    get("stats/official"),
+  ])
+  // A share moves with every win anyone makes, so a card that shows one is kept for minutes, not a day.
+  const share = owns(String(call.handle), caller?.score, stats?.score)
+  const settled = (trade?.status === "closed" && !share) || call.status === "dropped"
+  return picture(linesFor(call, trade, String(bot?.xHandle || "trycommunist"), share), settled ? "public, max-age=86400" : share ? "public, max-age=300" : "public, max-age=60")
 }

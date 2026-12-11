@@ -3,6 +3,7 @@ import { Link } from "react-router"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { ago, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { callersHalf, gainPct } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 /** A rubber stamp: the verdict on a call or the result of a trade. Always a word, never color alone. */
@@ -60,9 +61,7 @@ export function callStamp(call: Call, trade?: Trade | null) {
   if (trade?.status === "closing") return <Stamp tone="quiet">Closing</Stamp>
   if (trade?.status === "closed") {
     const pnl = trade.pnlUsd ?? 0
-    // The result is written at the sale; the caller's share follows a moment later.
-    if (pnl > 0 && trade.payoutUsd == null) return <Stamp tone="good">Win</Stamp>
-    if (pnl > 0) return <Stamp tone="good">Paid {usd(trade.payoutUsd ?? 0)}</Stamp>
+    if (pnl > 0) return <Stamp tone="good">Won {pct(gainPct(trade))}</Stamp>
     return <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>
   }
   if (call.status === "taken") return <Stamp tone="live">Taken</Stamp>
@@ -108,7 +107,7 @@ export function TradeReceipt({ trade }: { trade: Trade }) {
       <div className="flex items-start justify-between gap-3">
         <Who handle={trade.handle} token={trade.token} direction={trade.direction} when={closing ? "Sold " + (ago(trade.soldAt) || "just now") : open ? "Opened " + ago(trade.openedAt) : "Closed " + ago(trade.closedAt)} />
         <Link to={`/calls/${trade.callId}`} aria-label="Open this call">
-          {closing ? <Stamp tone="quiet">Closing</Stamp> : open ? <Stamp tone="live">Open</Stamp> : pnl > 0 ? <Stamp tone="good">{trade.payoutUsd == null ? "Win" : "Paid " + usd(trade.payoutUsd)}</Stamp> : <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>}
+          {closing ? <Stamp tone="quiet">Closing</Stamp> : open ? <Stamp tone="live">Open</Stamp> : pnl > 0 ? <Stamp tone="good">Won {pct(gainPct(trade))}</Stamp> : <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>}
         </Link>
       </div>
       {trade.note ? <p className="leading-relaxed text-pretty">{trade.note}</p> : null}
@@ -131,7 +130,7 @@ export function StatBoard({ stats, loading }: { stats: Stats | null | undefined;
   const cells: [string, string][] = [
     ["Fund", usd(stats?.fundUsd)],
     ["Realised profit", usd(stats?.realisedUsd, true)],
-    ["Paid to callers", usd(stats?.paidUsd)],
+    ["Callers' half today", usd(callersHalf(stats))],
     ["Calls judged", stats?.calls == null ? "-" : String(stats.calls)],
   ]
   return (

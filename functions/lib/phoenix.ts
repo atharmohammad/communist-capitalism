@@ -102,12 +102,25 @@ export async function phoenixVenue(coinGeckoId: string | null, spotUsd: number |
   }
 }
 
-/** How many lots a 1x position of this many dollars is: the lots and margin to open it with. */
-export function sizeAtOneX(venue: PhoenixVenue, sizeUsd: number): { lots: number; notionalUsd: number; marginUsd: number } {
-  const lots = venue?.lotUsd > 0 ? Math.floor(sizeUsd / venue.lotUsd) : 0
+export const MAX_LEVERAGE = 3
+
+/** A leverage as asked, held between 1x and the 3x cap. Anything unreadable is 1x. */
+export function clampLeverage(asked: unknown): number {
+  const n = Number(asked)
+  if (!Number.isFinite(n) || n <= 1) return 1
+  return Math.min(MAX_LEVERAGE, Math.round(n * 10) / 10)
+}
+
+/**
+ * The lots and margin a perp is opened with. `stakeUsd` is the money put up (the margin); the position is
+ * stake x leverage. At 1x the margin is the whole position, so a move under 100% cannot liquidate it.
+ * At 3x a move of about a third against the trade can, so the stop must sit far inside that.
+ */
+export function sizePerp(venue: PhoenixVenue, stakeUsd: number, leverage: unknown = 1): { lots: number; notionalUsd: number; marginUsd: number; leverage: number; wipedAtMovePct: number } {
+  const lev = clampLeverage(leverage)
+  const lots = venue?.lotUsd > 0 ? Math.floor((stakeUsd * lev) / venue.lotUsd) : 0
   const notionalUsd = Number((lots * (venue?.lotUsd ?? 0)).toFixed(2))
-  // 1x: the margin put up is the whole position, so it cannot be liquidated by a move under 100%.
-  return { lots, notionalUsd, marginUsd: Number(sizeUsd.toFixed(2)) }
+  return { lots, notionalUsd, marginUsd: Number(stakeUsd.toFixed(2)), leverage: lev, wipedAtMovePct: Number((100 / lev).toFixed(1)) }
 }
 
 /** The price of one token on each named Phoenix market, for the trade watcher. */

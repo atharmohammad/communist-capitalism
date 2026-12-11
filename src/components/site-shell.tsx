@@ -2,27 +2,14 @@ import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router"
 
 import { UserButton } from "@/components/user-button"
-import { useLive } from "@/hooks/use-live"
-import { CREATE_OPEN } from "@/lib/create-open"
-import { OFFICIAL, type Bot } from "@/lib/data"
-import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
+import { APP_NAME } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
-const CREATE_LABEL = CREATE_OPEN ? "Create a bot" : "Create a bot (soon)"
-
-// A bot's own site has two places of its own; calling and creating happen on Shill Me.
-const links = PLATFORM
-  ? [
-      { to: "/bot", label: "Fund manager" },
-      { to: "/callers", label: "Callers" },
-      { to: "/create", label: CREATE_LABEL },
-    ]
-  : [
-      { to: "/", label: "Record" },
-      { to: "/callers", label: "Callers" },
-      { to: PLATFORM_URL, label: "Connect X" },
-      { to: PLATFORM_URL + "/create", label: CREATE_LABEL },
-    ]
+// One shared fund and one bot: the fund manager's record, and who owns the pot.
+const links = [
+  { to: "/bot", label: "Fund manager" },
+  { to: "/callers", label: "Who owns the pot" },
+]
 
 function NavItem({ link, className }: { link: { to: string; label: string }; className: (active: boolean) => string }) {
   if (link.to.startsWith("http")) {
@@ -39,11 +26,6 @@ function NavItem({ link, className }: { link: { to: string; label: string }; cla
   )
 }
 
-function Wordmark() {
-  const bot = useLive<Bot>(PLATFORM ? null : `bots/${OFFICIAL}`)
-  return <>{PLATFORM ? "Shill Me" : bot.data?.name || "Bot"}</>
-}
-
 /** The site frame: wordmark, the main places, the account button, and a plain footer. */
 export function SiteShell({ children, width = "default" }: { children: ReactNode; width?: "default" | "narrow" }) {
   const column = cn("mx-auto w-full px-4 sm:px-6", width === "narrow" ? "max-w-2xl" : "max-w-4xl")
@@ -51,9 +33,9 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className={cn(column, "flex h-14 items-center justify-between gap-3")}>
-          <Link to="/" className="flex items-center gap-2 font-heading text-2xl leading-none">
-            {PLATFORM ? <img src="/favicon.svg" alt="" className="size-7" /> : null}
-            <Wordmark />
+          <Link to="/" className="flex min-w-0 items-center gap-2 font-heading text-xl leading-none sm:text-2xl">
+            <img src="/favicon.svg" alt="" className="size-7 shrink-0" />
+            <span className="truncate">{APP_NAME}</span>
           </Link>
           <div className="flex items-center gap-1">
             <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
@@ -67,11 +49,9 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
                 />
               ))}
             </nav>
-            {PLATFORM ? (
-              <div className="ml-2">
-                <UserButton />
-              </div>
-            ) : null}
+            <div className="ml-2 shrink-0">
+              <UserButton />
+            </div>
           </div>
         </div>
         <nav className={cn(column, "no-scrollbar flex gap-1 overflow-x-auto pb-2 sm:hidden")} aria-label="Main">
@@ -87,17 +67,8 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
       <main className={cn(column, "flex-1 py-8 sm:py-12")}>{children}</main>
       <footer className="perforated">
         <div className={cn(column, "space-y-1 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground")}>
-          <p>A bot can lose its fund. A call is not advice, and nothing here promises a return.</p>
-          <p>Each creator owns their bot and its fund. Shill Me holds no one's money.</p>
-          {PLATFORM ? null : (
-            <p>
-              This bot runs on{" "}
-              <a href={PLATFORM_URL} className="underline underline-offset-4">
-                Shill Me
-              </a>
-              . Sign in with Google there, then connect X, to be paid for a call.
-            </p>
-          )}
+          <p>The fund is real money and it can be lost. A call is not advice, and nothing here promises a return.</p>
+          <p>Calling is free: nobody but the creator puts money in. No caller is paid before the fund reaches $100,000, and a share is worth nothing if it never does.</p>
         </div>
       </footer>
     </div>

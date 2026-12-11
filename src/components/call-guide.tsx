@@ -20,9 +20,8 @@ function Num({ n, done }: { n: number; done?: boolean }) {
 }
 
 /**
- * The whole way to make a call as one compact card: step 1 Connect X, step 2 the call to post.
- * After connecting, step 1 shows the handle and the wallet that gets paid.
- * A bot's own site sends step one to Shill Me, which holds every caller's wallet.
+ * The whole way to make a call as one compact card: step 1 sign in with Google and connect X, step 2 the call to post.
+ * After connecting, step 1 shows the handle and the wallet their share is paid to at the goal.
  */
 export function CallGuide({ className }: { className?: string }) {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
@@ -49,7 +48,7 @@ export function CallGuide({ className }: { className?: string }) {
               <Button asChild className="h-10 shrink-0 px-4">
                 <a href={PLATFORM_URL}>Connect X</a>
               </Button>
-              <p className="text-sm leading-snug text-muted-foreground">On Shill Me: sign in with Google, then connect X. Free.</p>
+              <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free.</p>
             </div>
           ) : loading ? (
             <Skeleton className="h-10 flex-1" />
@@ -61,7 +60,7 @@ export function CallGuide({ className }: { className?: string }) {
               <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
                 {wallet ? (
                   <button type="button" onClick={() => void copy()} className="inline-flex min-h-7 items-center gap-1 font-mono text-foreground underline-offset-4 hover:underline" aria-label="Copy wallet address">
-                    Paid to {short(wallet)} <CopyIcon className="size-3" />
+                    Your share is paid to {short(wallet)} <CopyIcon className="size-3" />
                   </button>
                 ) : null}
                 <button type="button" onClick={() => void disconnect()} className="min-h-7 underline underline-offset-4">
@@ -74,7 +73,7 @@ export function CallGuide({ className }: { className?: string }) {
               <Button className="h-10 shrink-0 px-4" onClick={() => void connect()}>
                 Connect X
               </Button>
-              <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free.</p>
+              <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free: the payout needs a wallet, and signing in makes yours.</p>
             </div>
           )}
         </li>

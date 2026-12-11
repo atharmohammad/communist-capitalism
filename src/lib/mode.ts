@@ -1,7 +1,6 @@
-// Which site this source builds.
-// true: Shill Me itself, the platform and its fund manager.
-// false: one creator's own bot, made from the template. The template ships this file with false.
+// This source builds one site: Communist Capital, the shared fund and its fund manager.
+// (The create-a-bot template that built a second kind of site from it is parked: see docs/build-spec.md.)
 export const PLATFORM = true
 
-/** Where a bot's site sends people to connect X, make a call or create a bot. */
+/** The site's own address: what a shared call links to. The address still carries the app's first name. */
 export const PLATFORM_URL = "https://shillme.openapps.xyz"

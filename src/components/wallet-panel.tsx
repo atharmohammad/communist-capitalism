@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
-import { CopyIcon, LogOutIcon } from "lucide-react"
+import { CopyIcon, LockIcon, LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { WithdrawSheet } from "@/components/withdraw-sheet"
@@ -12,38 +12,55 @@ import { useBalance } from "@/hooks/use-balance"
 import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { signOut } from "@/lib/bounded"
-import { OFFICIAL, ago, usd, type Bot } from "@/lib/data"
+import { OFFICIAL, ago, type Bot } from "@/lib/data"
+import { gainPct, points, shareLine, sharePct } from "@/lib/shares"
 import { microUsd, shareLink, winLine } from "@/lib/wins"
 
 const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`
 
-/** Lets any part of the page open the withdraw sheet that lives in the header. */
-const WITHDRAW_EVENT = "shillme:withdraw"
+/** Lets any part of the page open the withdraw sheet that lives in the header. It opens only once the goal is reached. */
+const WITHDRAW_EVENT = "pot:withdraw"
 export const openWithdraw = () => window.dispatchEvent(new Event(WITHDRAW_EVENT))
 
+/** After the goal: the USDC in the person's wallet, with Withdraw. Before it this is never shown. */
+function Unlocked({ onWithdraw }: { onWithdraw: () => void }) {
+  const { micro, failed } = useBalance()
+  const amount = micro !== undefined ? microUsd(micro) : failed ? "$-" : null
+  return (
+    <div className="perforated mt-5 pt-4">
+      <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">USDC in your wallet</div>
+      <div className="mt-1 font-heading text-4xl leading-none tabular-nums">{amount ?? <Skeleton className="h-10 w-28" />}</div>
+      {failed ? <p className="mt-2 text-sm text-destructive">Your balance could not be read. It will try again.</p> : null}
+      <Button className="mt-3 h-11 w-full" onClick={onWithdraw}>
+        Withdraw
+      </Button>
+    </div>
+  )
+}
+
 /**
- * The signed-in person's corner of the header: the USDC in their wallet next to their picture.
- * Pressing it opens their panel: balance, Withdraw, Share on X and their last paid wins.
+ * The signed-in person's corner of the header: their share of the pot next to their picture.
+ * Pressing it opens their panel: the share, what it is worth today, when it unlocks, and their winning calls.
+ * Withdraw and the wallet balance stay hidden until the goal is reached.
  */
 export function WalletPanel() {
-  const { user, handle, imageUrl, wins } = useCaller()
-  const { micro, failed } = useBalance()
+  const { user, handle, imageUrl, wins, share, unlocked } = useCaller()
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const [open, setOpen] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
 
   useEffect(() => {
-    const show = () => setWithdrawing(true)
+    const show = () => unlocked && setWithdrawing(true)
     window.addEventListener(WITHDRAW_EVENT, show)
     return () => window.removeEventListener(WITHDRAW_EVENT, show)
-  }, [])
+  }, [unlocked])
 
   if (!user) return null
   const name = handle ? `@${handle}` : user.email || "Your account"
   const initial = (handle || user.email || "?").slice(0, 1).toUpperCase()
   const latest = wins[0] ?? null
   const botHandle = bot.data?.xHandle
-  const amount = micro !== undefined ? microUsd(micro) : failed ? "$-" : null
+  const figure = !handle ? "Connect X" : share ? sharePct(share.sharePct) : null
   const copy = () =>
     user.address &&
     navigator.clipboard.writeText(user.address).then(
@@ -60,10 +77,17 @@ export function WalletPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Your wallet: ${amount ?? "loading"} USDC. Open your panel.`}
+        aria-label={handle ? `Your share of the pot: ${figure ?? "loading"}. Open your panel.` : "Your account. Open your panel."}
         className="flex h-10 items-center gap-2 rounded-full border bg-card py-1 pr-1 pl-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        {amount ? <span className="font-mono tabular-nums">{amount}</span> : <Skeleton className="h-4 w-12" />}
+        {figure ? (
+          <span className="whitespace-nowrap">
+            {handle ? <span className="hidden text-muted-foreground sm:inline">Your share </span> : null}
+            <span className="font-mono tabular-nums">{figure}</span>
+          </span>
+        ) : (
+          <Skeleton className="h-4 w-12" />
+        )}
         <Avatar className="size-8">
           {imageUrl ? <AvatarImage src={imageUrl} alt="" /> : null}
           <AvatarFallback>{initial}</AvatarFallback>
@@ -74,39 +98,54 @@ export function WalletPanel() {
         <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-sm">
           <SheetHeader className="pr-12">
             <SheetTitle className="truncate text-2xl">{name}</SheetTitle>
-            <SheetDescription>{handle ? "Your share of every call that profits lands here." : "You are signed in with Google. Connect X on the home page to be paid for calls."}</SheetDescription>
+            <SheetDescription>
+              {handle
+                ? "Every winning call of yours grows your share of the pot."
+                : "You are signed in with Google. Connect X on the home page so your calls count toward a share."}
+            </SheetDescription>
           </SheetHeader>
 
           <div className="px-4">
-            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">USDC in your wallet</div>
-            <div className="mt-1 font-heading text-5xl leading-none tabular-nums">{amount ?? <Skeleton className="h-12 w-32" />}</div>
-            {failed ? <p className="mt-2 text-sm text-destructive">Your balance could not be read. It will try again.</p> : null}
+            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Your share of the callers' half</div>
+            <div className="mt-1 font-heading text-5xl leading-none tabular-nums">{!handle ? "0%" : share ? sharePct(share.sharePct) : <Skeleton className="h-12 w-32" />}</div>
+            {handle && share ? (
+              <p className="mt-3 flex items-start gap-2 text-sm leading-snug">
+                {unlocked ? null : <LockIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+                <span>{unlocked ? "The goal is reached. Your part of the callers' half is paid to the wallet below." : shareLine(share)}</span>
+              </p>
+            ) : null}
+            {handle && share && share.score > 0 ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Score {share.score.toFixed(1)} from {share.wins} winning {share.wins === 1 ? "call" : "calls"}. A share moves as other callers win.
+              </p>
+            ) : handle && share ? (
+              <p className="mt-1 text-xs text-muted-foreground">No score yet. A call of yours that closes in profit adds its percent gain. A loss takes nothing away.</p>
+            ) : null}
             {user.address ? (
-              <button type="button" onClick={() => void copy()} className="mt-2 inline-flex min-h-8 items-center gap-1.5 font-mono text-xs text-muted-foreground underline-offset-4 hover:underline">
-                {short(user.address)} <CopyIcon className="size-3" aria-hidden />
+              <button type="button" onClick={() => void copy()} className="mt-3 inline-flex min-h-8 items-center gap-1.5 font-mono text-xs text-muted-foreground underline-offset-4 hover:underline">
+                Paid to {short(user.address)} at the goal <CopyIcon className="size-3" aria-hidden />
                 <span className="sr-only">Copy wallet address</span>
               </button>
             ) : null}
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button className="h-11" onClick={startWithdraw}>
-                Withdraw
-              </Button>
+            <div className="mt-3 grid gap-2">
               {latest ? (
                 <Button asChild variant="outline" className="h-11">
-                  <a href={shareLink(latest, botHandle)} target="_blank" rel="noreferrer">
-                    Share on X
+                  <a href={shareLink(latest, botHandle, share?.sharePct)} target="_blank" rel="noreferrer">
+                    Share your last win on X
                   </a>
                 </Button>
-              ) : (
-                <Button variant="outline" className="h-11" disabled>
-                  Share on X
-                </Button>
-              )}
+              ) : null}
+              <Button asChild variant="ghost" className="h-10">
+                <Link to="/callers" onClick={() => setOpen(false)}>
+                  See who owns the pot
+                </Link>
+              </Button>
             </div>
+            {unlocked ? <Unlocked onWithdraw={startWithdraw} /> : null}
           </div>
 
           <div className="mt-6 px-4 pb-4">
-            <h3 className="text-xl">Last paid wins</h3>
+            <h3 className="text-xl">Your winning calls</h3>
             {wins.length ? (
               <ul className="mt-2">
                 {wins.slice(0, 5).map((t) => (
@@ -120,8 +159,8 @@ export function WalletPanel() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="font-mono text-success tabular-nums">+{usd(t.payoutUsd)}</div>
-                      <a href={shareLink(t, botHandle)} target="_blank" rel="noreferrer" className="text-xs underline underline-offset-4">
+                      <div className="font-mono text-success tabular-nums">{points(gainPct(t))} score</div>
+                      <a href={shareLink(t, botHandle, share?.sharePct)} target="_blank" rel="noreferrer" className="text-xs underline underline-offset-4">
                         Share
                       </a>
                     </div>
@@ -129,7 +168,7 @@ export function WalletPanel() {
                 ))}
               </ul>
             ) : (
-              <p className="perforated mt-2 pt-3 text-sm text-muted-foreground">No paid wins yet. When a call of yours closes in profit, your half shows here.</p>
+              <p className="perforated mt-2 pt-3 text-sm text-muted-foreground">None yet. When a call of yours closes in profit, it shows here with what it added to your score.</p>
             )}
           </div>
 
@@ -141,7 +180,7 @@ export function WalletPanel() {
         </SheetContent>
       </Sheet>
 
-      <WithdrawSheet open={withdrawing} onOpenChange={setWithdrawing} win={latest} bot={botHandle} />
+      {unlocked ? <WithdrawSheet open={withdrawing} onOpenChange={setWithdrawing} win={latest} bot={botHandle} /> : null}
     </>
   )
 }

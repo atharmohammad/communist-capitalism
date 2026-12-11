@@ -1,17 +1,16 @@
-import { useCallback, useMemo } from "react"
+import { useMemo } from "react"
 
 import { useLive } from "@/hooks/use-live"
 import { useUser } from "@/hooks/use-user"
-import { boot } from "@/lib/bounded"
-import type { Handle, Trade } from "@/lib/data"
-import { paidWins } from "@/lib/wins"
+import { OFFICIAL, type Caller, type Handle, type Stats, type Trade } from "@/lib/data"
+import { shareRows, type ShareRow } from "@/lib/shares"
+import { wonTrades } from "@/lib/wins"
 
 type Profile = { xHandle?: string | null; wallet?: string | null }
-type Seen = { winsSeenAt?: number | null }
 
 /**
- * The signed-in person as a caller: the X handle they connected, their picture, and the wins that paid them.
- * The handle counts only while its saved link still names this account, so nobody is shown another caller's wins.
+ * The signed-in person as a caller: the X handle they connected, their picture, their winning calls and their share of the pot.
+ * The handle counts only while its saved link still names this account, so nobody is shown another caller's share.
  */
 export function useCaller() {
   const { user, loading: userLoading } = useUser()
@@ -20,21 +19,15 @@ export function useCaller() {
   const link = useLive<Handle>(claimed ? `handles/${claimed}` : null)
   const handle = user && claimed && link.data?.userId === user.id ? claimed : null
   const trades = useLive<Trade[]>(handle ? "trades" : null, { filter: { handle, status: "closed" }, sort: { closedAt: -1 }, limit: 50 })
-  const seen = useLive<Seen>(user ? `seen/${user.id}` : null)
+  const callers = useLive<Caller[]>(handle ? "callers" : null, { limit: 500 })
+  const stats = useLive<Stats>(`stats/${OFFICIAL}`)
 
-  const wins = useMemo(() => (handle ? paidWins(trades.data).filter((t) => t.handle === handle) : []), [handle, trades.data])
-  const seenAt = seen.data?.winsSeenAt ?? 0
-  // Until both lists have arrived nothing counts as new, so an old win never flashes up as a banner.
-  const ready = !!handle && trades.data !== undefined && !seen.loading && !seen.error
-  const newWins = useMemo(() => (ready ? wins.filter((t) => (t.closedAt ?? 0) > seenAt) : []), [ready, wins, seenAt])
-
-  /** Remember that these wins were shown, so their banner does not come back on any device. */
-  const markSeen = useCallback(async () => {
-    if (!user || !newWins.length) return
-    const newest = Math.max(...newWins.map((t) => t.closedAt ?? 0))
-    const sdk = await boot()
-    await sdk.set(`seen/${user.id}`, { winsSeenAt: newest, updatedAt: sdk.serverTimestamp() })
-  }, [user, newWins])
+  const wins = useMemo(() => (handle ? wonTrades(trades.data).filter((t) => t.handle === handle) : []), [handle, trades.data])
+  const share = useMemo<ShareRow | null>(() => {
+    if (!handle || callers.data === undefined || callers.data === null) return null
+    const mine = shareRows(callers.data, stats.data).find((row) => row.handle === handle)
+    return mine ?? { handle, score: 0, sharePct: 0, worthUsd: 0, wins: 0, taken: 0, calls: 0, place: null }
+  }, [handle, callers.data, stats.data])
 
   return {
     user,
@@ -42,7 +35,9 @@ export function useCaller() {
     handle,
     imageUrl: handle ? (link.data?.imageUrl ?? null) : null,
     wins,
-    newWins,
-    markSeen,
+    /** Null while it loads or when no X handle is connected. */
+    share,
+    /** True once the goal is reached and written: shares unlock and the wallet shows. */
+    unlocked: !!stats.data?.goalReachedAt,
   }
 }

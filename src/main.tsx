@@ -11,9 +11,9 @@ import { boot } from "./lib/bounded"
 // A release replaces the page's files. A tab that loaded the old page can then fail to load a piece of it:
 // reload once to pick up the new page instead of showing empty sections.
 window.addEventListener("vite:preloadError", () => {
-  const last = Number(sessionStorage.getItem("shillme.reloadedAt") || 0)
+  const last = Number(sessionStorage.getItem("pot.reloadedAt") || 0)
   if (Date.now() - last > 30000) {
-    sessionStorage.setItem("shillme.reloadedAt", String(Date.now()))
+    sessionStorage.setItem("pot.reloadedAt", String(Date.now()))
     location.reload()
   }
 })

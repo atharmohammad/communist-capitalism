@@ -1,5 +1,5 @@
-// The public lookup a bot uses to learn which wallet a caller is paid at.
-// GET /wallet/<handle> answers the wallet that handle connected on Shill Me, or 404.
+// The public lookup a bot uses to learn which wallet a caller connected.
+// GET /wallet/<handle> answers the wallet that handle connected on Communist Capital, or 404.
 // It reads only `handles/<handle>`, which anyone can already read on the site, and writes nothing.
 
 const json = (status: number, body: unknown, cache = "no-store") =>

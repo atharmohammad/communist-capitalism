@@ -6,7 +6,8 @@ import { CallerFace, PriceChart, TimeLeft } from "@/components/live-trade"
 import { Stamp } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
-import { BOT_HANDLE, ago, callsADay, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { BOT_HANDLE, ago, callsADay, leverageLabel, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { callersHalf, gainPct, points } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 const label = "font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase"
@@ -243,7 +244,7 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
         <Small name="Realised profit" tone={liveMode ? tone(realised) : undefined}>
           {usd(realised, realised !== 0)}
         </Small>
-        <Small name="Paid to callers">{usd(stats?.paidUsd ?? 0)}</Small>
+        <Small name="Callers' half today">{usd(callersHalf(stats))}</Small>
         <Small name="Trades won">{decided ? `${wins} of ${decided}` : "-"}</Small>
         <Small name="Calls today">{today}</Small>
       </div>
@@ -309,14 +310,15 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
   const move = tradeReturnPct(trade)
   const pnl = open || closing ? openPnl(trade) : (trade.pnlUsd ?? 0)
   const tone = pnl == null || pnl === 0 ? "text-muted-foreground" : pnl > 0 ? "text-success" : "text-destructive"
-  const paid = trade.payoutUsd ?? 0
+  const added = Math.max(0, gainPct(trade) ?? 0)
+  const lev = leverageLabel(trade)
   const line = replyLine(call.data)
   return (
     <article className={cn("torn grid shrink-0 snap-start content-start gap-3 rounded-t-md border border-b-0 bg-card px-4 pt-4 pb-7", single ? "w-full sm:w-[26rem]" : "w-[min(86vw,24rem)]")}>
       <div className="flex items-center justify-between font-mono text-[0.625rem] tracking-widest text-muted-foreground uppercase">
         <span className="flex items-center gap-1.5">
           <img src="/favicon.svg" alt="" className="size-4" />
-          Shill Me receipt
+          Communist Capital receipt
         </span>
         <span>{open ? "Opened " + ago(trade.openedAt) : closing ? "Sold " + (ago(trade.soldAt) || "just now") : "Closed " + ago(trade.closedAt)}</span>
       </div>
@@ -329,7 +331,10 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
           </a>
           <div className="font-mono text-sm">
             <span className="font-semibold uppercase">{trade.direction}</span> <span className="font-semibold">{trade.token}</span>{" "}
-            <span className="text-muted-foreground">· {usd(trade.sizeUsd)}</span>
+            <span className="text-muted-foreground">
+              · {usd(trade.sizeUsd)}
+              {lev ? ` at ${lev}` : ""}
+            </span>
           </div>
         </div>
         <Link to={`/calls/${trade.callId}`} aria-label="Open this call" className="shrink-0">
@@ -359,8 +364,8 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
             <TimeLeft deadline={trade.deadline} />
           </Fact>
         ) : (
-          <Fact name="Caller paid" tone={paid > 0 ? "text-success" : undefined}>
-            {(trade.pnlUsd ?? 0) > 0 && trade.payoutUsd == null ? "On its way" : usd(paid)}
+          <Fact name="Caller's score" tone={added > 0 ? "text-success" : undefined}>
+            {added > 0 ? points(added) : "+0"}
           </Fact>
         )}
       </div>

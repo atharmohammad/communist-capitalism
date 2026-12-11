@@ -1,10 +1,8 @@
-import { CallGuide } from "@/components/call-guide"
 import { Blank, CallReceipt, CallsADay, LoadError, ReceiptSkeletons, StatBoard, TradeReceipt } from "@/components/receipts"
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLive } from "@/hooks/use-live"
 import { HARD_RULES, OFFICIAL, ago, notOpenYet, type Bot, type Call, type Day, type Stats } from "@/lib/data"
-import { PLATFORM } from "@/lib/mode"
 import { useTradesByCall } from "@/pages/home"
 
 export function BotPage() {
@@ -17,18 +15,14 @@ export function BotPage() {
   const closed = (trades.data ?? []).filter((t) => t.status === "closed")
   const s = stats.data
   const handle = bot.data?.xHandle
-  const share = bot.data?.callerShareBps
-  const rules = HARD_RULES.map((row) => (row.rule === "Caller's share" && share ? { ...row, number: share / 100 + "%" } : row))
-  const title = PLATFORM ? "The fund manager" : bot.data?.name || "This bot"
+  const rules = HARD_RULES
+  const title = "The fund manager"
+  const what = "The bot that trades the one shared fund, trying to turn $100 into $100,000 without blowing up."
   const lead = notOpenYet(bot.data)
-    ? `${PLATFORM ? "The bot that trades the Shill Me fund" : "This bot"} is coming soon. It is not taking calls yet. ${handle ? `@${handle} is the account to tag on X once it opens.` : ""}`
-    : PLATFORM
-    ? handle
-      ? `The bot that trades the Shill Me fund. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
-      : "The bot that trades the Shill Me fund. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
+    ? `${what} It is coming soon and not taking calls yet. ${handle ? `@${handle} is the account to tag on X once it opens.` : ""}`
     : handle
-      ? `It trades on calls people tag it with as @${handle} on X, from its own fund, and pays the caller ${share ? share / 100 + "%" : "a share"} of the profit. This is its public record.`
-      : "This bot is being set up. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
+      ? `${what} It reads its tags as @${handle} on X, trades only what a call asked for, and keeps this record in public.`
+      : `${what} Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here.`
 
   return (
     <SiteShell>
@@ -42,12 +36,6 @@ export function BotPage() {
           {s.updatedAt ? ` · updated ${ago(s.updatedAt)}` : ""}
         </p>
       ) : null}
-
-      {PLATFORM ? null : (
-        <Section title="Make a call">
-          <CallGuide />
-        </Section>
-      )}
 
       <Section title="Record">
         <Tabs defaultValue="open">
@@ -101,7 +89,8 @@ export function BotPage() {
         </dl>
         <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
           The token rules are checked in code before any trade. Everything else is the bot's judgement: whether a post is a real call, which calls to take, at
-          what size, and when to close. A new caller gets a small size. A record earns more. The bot only opens a trade a call asked for.
+          what size and leverage, and when to close. A new caller gets a small size. A record earns more. The bot only opens a trade a call asked for. The
+          share rules are held on chain: no caller can be paid before the goal, and at the goal never more than half the fund.
         </p>
       </Section>
     </SiteShell>

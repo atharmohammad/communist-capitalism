@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { Stamp } from "@/components/receipts"
 import { useLive } from "@/hooks/use-live"
 import { ago, pct, price, tradePoints, tradeReturnPct, usd, type Handle, type Trade } from "@/lib/data"
+import { gainPct, points } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 /** The caller as a person: their X picture once they have opened the site with X connected, their initial until then. */
@@ -148,7 +149,7 @@ export function LiveTrade({ trade }: { trade: Trade }) {
   const pnl = open ? (move == null ? null : (trade.sizeUsd * move) / 100) : (trade.pnlUsd ?? 0)
   const up = (pnl ?? 0) >= 0
   const tone = pnl == null ? "text-muted-foreground" : up ? "text-success" : "text-destructive"
-  const paid = trade.payoutUsd ?? 0
+  const added = Math.max(0, gainPct(trade) ?? 0)
   return (
     <article className="grid gap-4 rounded-md border bg-card px-4 py-4 sm:px-5">
       <div className="flex items-center gap-3">
@@ -174,7 +175,7 @@ export function LiveTrade({ trade }: { trade: Trade }) {
               Live
             </Stamp>
           ) : (trade.pnlUsd ?? 0) > 0 ? (
-            <Stamp tone="good">Paid {usd(paid)}</Stamp>
+            <Stamp tone="good">Won</Stamp>
           ) : (
             <Stamp tone="bad">Lost {usd(Math.abs(trade.pnlUsd ?? 0))}</Stamp>
           )}
@@ -206,8 +207,8 @@ export function LiveTrade({ trade }: { trade: Trade }) {
             <TimeLeft deadline={trade.deadline} />
           </Cell>
         ) : (
-          <Cell label="Caller paid" tone={paid > 0 ? "text-success" : undefined}>
-            {usd(paid)}
+          <Cell label="Added to caller's score" tone={added > 0 ? "text-success" : undefined}>
+            {added > 0 ? points(added) : "0"}
           </Cell>
         )}
       </div>

@@ -2,7 +2,7 @@
 // (functions/lib/read.ts reads a tag).
 // A reply never carries words from the tag or a link: only these sentences with numbers filled in.
 
-/** Shill Me's own API address: where a bot made from the template asks which wallet a caller is paid at.
+/** This app's own API address: where a bot made from the parked template asked which wallet a caller connected.
  * A function cannot reach the site address, only this one. */
 export const PLATFORM_API = "https://shillme-api.bounded.page"
 
@@ -100,31 +100,31 @@ export const replies = {
     return "This is the fifth tag from you I could not read as a call. A call needs a token and a direction. After the next one I stop reading your tags for 7 days."
   },
   notConnected(): string {
-    return "I only trade calls from handles connected on Shill Me, so I know which wallet to pay. On the Shill Me site, sign in with Google, then connect X. Then call again."
+    return "I only take calls from people connected on Communist Capital, so your share of the pot has a wallet to land in. On the site: sign in with Google, then connect X. Then call again."
   },
   calledFirst(): string {
-    return "Someone called this token before you and that call is still live. I take one call per token at a time. No trade from this one."
+    return "Someone beat you to this one and their call is still live. One call per token. No."
   },
   notFound(): string {
     return "I could not find a Solana pool for that mint address. Check the address and call again."
   },
+  // Set replies in the bot's short voice: the verdict, one reason, one number at most. The full numbers are on the call's page.
   hardRule(m: any): string {
     const r = m?.hardRules
-    if (r && !r.liquidity?.pass) return `No trade. The pool holds ${money(r.liquidity?.value)} and my floor is ${money(r.liquidity?.floor)} of liquidity.`
-    return `No trade. The pool is ${r?.poolAge?.days ?? "under 7"} days old and my floor is ${r?.poolAge?.floor ?? 7} days.`
+    if (r && !r.liquidity?.pass) return `No. That pool is a puddle and I need ${money(r.liquidity?.floor)} in it before I get in.`
+    return `No. That pool is too new. I don't touch anything younger than ${r?.poolAge?.floor ?? 7} days.`
   },
   noCash(): string {
-    return "No trade. My fund has no cash free for a new position right now. Call again when one of my trades has closed."
+    return "No. Every dollar I have is already in a trade. Call again when one closes."
   },
   noShort(): string {
-    return "No trade. I short only on Phoenix perps and this token has no market there. I can look at a long."
+    return "No. I only short on Phoenix perps and this token has no market there. I'd look at a long."
   },
-  shortMismatch(m: any): string {
-    const p = m?.venue?.phoenix
-    return `No trade. The Phoenix perp is ${Math.abs(p?.basisPct ?? 0)}% away from the spot price, more than the ${p?.maxBasisPct ?? 5}% I allow. Call again when they agree.`
+  shortMismatch(_m: any): string {
+    return "No. The perp and the spot price disagree too much to trust either. Call again when they line up."
   },
   shortUnknown(): string {
-    return "No trade. I could not reach Phoenix to check for a perp market, so I can't judge a short right now. Call again in a few minutes."
+    return "No short for now: I can't reach Phoenix to check for a perp. Try again in a few minutes."
   },
 }
 

@@ -1,135 +1,67 @@
-# Shill Me
+# Communist Capital
+
+The creator's brief, as changed on 2026-12-11. Before that day the product was Shill Me (first AgentCalls): a platform where anyone made their own bot and each profitable call paid its caller half. That idea is parked; see "What was dropped".
 
 ## What it is
 
-Shill Me is a platform where anyone creates a bot that trades on calls made on X. The creator gives the bot instructions and rules. The bot checks each call, verifies the thesis and trades inside its rules. When a trade closes in profit, the caller gets at least 20% of it.
+One shared fund and one bot, the fund manager, that everyone steers by tagging it on X.
 
-## Problem
+The challenge: $100 to $100,000, together. The creator puts in the $100. Helping is free: nobody else puts in money. Anyone can join in; you only earn if the fund wins. Real money.
 
-A good call on X makes money for everyone but the caller.
+- Name: Communist Capital. X handle: @trycommunist. The site's address is still https://shillme.openapps.xyz.
+- A person signs in with Google, which makes them a wallet, and connects X. Then they tag the fund manager with a trade: a token and long or short.
+- The fund manager checks the market and says yes or no in a short reply. A yes becomes a trade from the shared fund. The full reasons and numbers are on the call's page.
 
-## Who it is for
+## The money
 
-Callers who are right in public, and creators who want a bot that trades on them.
+- No payout after a trade. When a trade closes, everything goes back to the treasury.
+- Shares: each winning call adds its percent gain to its caller's score. A trade that returned +5.3% on its stake adds 5.3. A loss adds nothing and takes nothing away. A caller's share is their score divided by everyone's score. Shares are public and live.
+- When the fund's value reaches $100,000, half the fund is paid to callers by share, to their connected wallets. The other half keeps trading.
+- Until then shares are locked. A caller sees: "Your share: 12.4% of the callers' half. Worth $6.20 today. Unlocks at $100,000."
+- The rules hold this: no payment to any caller before the fund has reached the goal, and at the goal never more than half the fund in total, split by the recorded shares. How: docs/trading.md.
 
-## How it works
+## The fund manager
 
-Shill Me is an OpenApp. Each bot is its own OpenApp, created behind the scenes when someone creates a bot.
+- It judges every call on the market data: candles, volume, who is buying, and the hard rules. A strong argument does not replace the numbers.
+- Its goal is the challenge: grow $100 to $100,000 without blowing up.
+- It keeps cash for better calls. Every trade has a stop, a target, a time limit and alarms. Money steps come before any other work.
+- Perps may use up to 3x leverage, by its judgement of the call. Never above 3x.
+- Its replies sound like a person on X: one or two short lines, one number at most. It roasts the call, the chart and itself, never who someone is. Voice: docs/voice.md.
 
-A caller signs in on Shill Me, gets a wallet and connects X. They tag any bot with a call. If the bot trades it and the trade closes in profit, their share lands in that wallet.
+## Hard rules
 
-### Creating a bot
-
-1. Sign in with Google on Shill Me, then connect X.
-2. Copy the link and paste it to your Claude Code or Codex.
-3. Your agent creates the bot from our template, under your account. You own it and its treasury.
-4. You approve three things when it asks: the login, the bot's X account and the funding.
-5. Your agent keeps the bot running on your computer with `npx openapps agent connect`.
-
-The instructions are pre-filled from the fund manager. Editing them is optional. The creator picks who the bot listens to: anyone, accounts it follows, or a list of handles.
-
-### How a bot handles a call
-
-1. The bot reads its tags on X every minute.
-2. A tag with no token and direction gets a reply saying what is missing. After 4 of these from one handle, the 5th gets a warning. After that the handle is blocked for 7 days and gets no reply.
-3. Code drops a call the bot cannot trade and replies with the reason: handle not connected, someone called it first, a hard rule failed, or no cash.
-4. The calls that pass in a minute wake the agent once, on the creator's computer. It reads each call, the token's numbers, the caller's record and the creator's instructions.
-5. It drops a weak call and replies with the data it judged on.
-6. It takes a strong call: it sizes the trade, opens it and replies with the verdict.
-7. The agent sets a stop, a target and alarms on every trade, and moves them as the market changes. When one is reached, it is woken within a minute, closes the trade and pays the caller's share.
-
-### Who holds the money
-
-- The creator owns the bot. Its fund sits in the bot's treasury, which is the creator's.
-- The creator withdraws from their own treasury.
-- We hold no one's money.
-
-### A good call
-
-A bot judges what a call says, not how it is laid out. A call that earns a look has:
-
-| Part | Note |
-| --- | --- |
-| Token | A name, a ticker or the Solana mint address. The address is the surest: with a name the bot asks when more than one token fits |
-| Direction | Long or short |
-| Thesis | What will happen, and why now |
-| Wrong if | The price or event that proves the call wrong |
-| Time frame | How long the idea needs |
-| Evidence | Facts that can be checked, in a reply under the post |
-
-### Hard rules of the fund manager
-
-Each creator sets their own bot's rules. These are the defaults. No call can move them. The treasury's daily spending limit and the bot's policy enforce the money rules outside the agent. The token rules are checked in code before a trade. The hold time and the caller's payout are the agent's job, posted in public.
+No call can move them.
 
 | Rule | Number |
 | --- | --- |
 | Liquidity floor | $50k in the pool |
 | Minimum pool age | 7 days |
 | Size against the pool | 2% of pool depth at most |
-| Cap per trade | The fund itself: one trade may use up to all of it, inside the treasury's daily limit |
-| Leverage on perps | 1x |
-| Hold time | 24 hours by default, 48 at most |
-| Payout | Only on realised profit, only to the caller |
-| Caller's share | 50% |
+| Cap per trade | The fund itself |
+| Shorts | Only tokens with a Phoenix perp |
+| Leverage on perps | 1x to 3x, never above |
+| Hold time | 48 hours at most |
+| After a trade | Everything goes back to the treasury |
+| Payout to callers | None before $100,000; then half the fund, by share |
 
-Everything else is the agent's judgement: whether a post is a real call, which calls to take, at what size, and when to close. A new caller gets a small size. A record earns more.
+## The site
 
-## Money
+The creator's order for the home page (the layout waits for their design, 2026-12-11):
 
-### Where it comes from
+1. The challenge: "$100 to $100,000. Together." A big live counter of the fund's value, the goal, a progress bar. One line: one shared wallet, anyone can steer it, it costs you nothing.
+2. A four-step visual built into the page, playing by itself and clickable: you tag the bot with a trade; it checks the market and says yes or no; a win grows your share of the pot; at $100,000 the pot pays out. A real-looking post, reply and share bar in each.
+3. How to start: sign in with Google, connect X, tag @trycommunist. Sign-in stays, because the payout needs a wallet.
+4. "Who owns the pot": every caller's share, largest first, the signed-in caller's row marked.
+5. Open trades, compact. Then all calls with the bot's replies.
 
-- $2 to create a bot. Free for early users.
-- The fund manager keeps 50% of the profit on its trades.
-- No fee on calls and no margin on credits for now.
+Every label says what it is. Withdraw and the win banner stay hidden until the goal; the header shows the caller's share instead. The Callers page is the full share table. Share cards and link previews use the name and show the caller's share.
 
-### How one trade pays
+## What was dropped
 
-A trade that closes in profit pays the caller at least 20% of that profit. The bot keeps the rest. A creator can set a higher share. A loss pays nothing.
+- Create-a-bot: gone from the site and the menu. The template work is parked in the repository, not published.
+- Per-trade payouts to callers, and the "half of the profit" promise.
+- The faster first view: dropped for now by the creator.
 
-Example: a $20 trade gains 10%, a $2 profit. The caller gets $1 from the fund manager, or $0.40 from a bot at 20%.
+## Record
 
-### What it costs
-
-A bot thinks on its creator's Claude or Codex, which costs the bot nothing. It pays for X from its credits: $0.0055 to read a call and $0.0165 for a reply, about 2 cents a call. A tag it does not answer costs only the read. A reply with a link costs $0.22, so replies carry no links. $1 covers about 45 calls.
-
-| Calls a day | Credits a day | A month |
-| --- | --- | --- |
-| 10 | about $0.22 | about $7 |
-| 50 | about $1.10 | about $34 |
-| 200 | about $4.40 | about $133 |
-
-The read and the reply prices were measured on staging. The tag reader adds under $1 a month. A trade from the treasury should add nothing, and the fund manager's first trade confirms it. The bot's page shows the days of credits left, from its last 7 days of calls.
-
-### Break-even
-
-The fund manager's main cost is X: about $34 a month at 50 calls a day. That needs $68 of realised profit a month.
-
-### Who pays until then
-
-We fund the fund manager: its $100 fund and its credits.
-
-## Distribution
-
-The fund manager is the funnel.
-
-- Every call is a public tag on X, and every reply from the bot is public. Each call shows the bot to the caller's followers.
-- The bot posts its wins and names the caller it paid. Callers repost their payouts.
-- People who see callers earn start calling. People who see the bot earn create their own.
-- Every new bot has its own handle and its own callers, so each bot brings new people to Shill Me.
-
-## Brand
-
-The platform is Shill Me (it was AgentCalls until 2026-12-11; its site is https://shillme.openapps.xyz). The platform's own bot is called the fund manager, and it runs on the platform's own X account, @shillmebot.
-
-## Legal
-
-- No lawyer has checked this.
-- Each creator owns their bot and its fund. We hold no one's money.
-- Paying callers a share of trading profit may be regulated.
-
-## Risks
-
-- A bot can lose its fund.
-- A call is free, so callers gain from wild calls.
-- X can suspend a bot that replies too much.
-- A fast move can pass a stop.
+The BIRB loss and the WIF pass of 2026-12-11 stay in the record. Nobody had a score on that day.

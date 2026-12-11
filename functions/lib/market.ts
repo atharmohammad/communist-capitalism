@@ -1,7 +1,7 @@
 // Market numbers for one Solana token, from CoinGecko's onchain API.
 // One object per token: what the bot stores with a call and reads again before a trade.
 
-import { phoenixVenue, sizeAtOneX, type PhoenixVenue } from "./phoenix"
+import { MAX_LEVERAGE, phoenixVenue, sizePerp, type PhoenixVenue } from "./phoenix"
 
 export const RULES = {
   liquidityFloorUsd: 50_000,
@@ -9,7 +9,8 @@ export const RULES = {
   poolDepthShare: 0.02,
   // The cap on one trade is the fund itself (the creator removed the 20% cap on 2026-12-11).
   fundSharePerTrade: 1,
-  leverage: 1,
+  // Perps only, by the fund manager's judgement of the call. Spot is always 1x.
+  maxLeverage: MAX_LEVERAGE,
 }
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112"
@@ -199,7 +200,7 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
   // A short has to fit the pool rule, the fund rule and 2% of the perp's own bids.
   const shortOk = phoenix?.listed === true && phoenix.priceAgrees === true
   const maxShortUsd = !shortOk || maxSizeUsd == null || phoenix?.maxShortUsd == null ? null : Math.min(maxSizeUsd, phoenix.maxShortUsd)
-  if (phoenix?.listed && maxShortUsd != null) phoenix.atMaxSize = sizeAtOneX(phoenix, maxShortUsd)
+  if (phoenix?.listed && maxShortUsd != null) phoenix.atMaxSize = sizePerp(phoenix, maxShortUsd)
 
   return {
     mint,
@@ -229,9 +230,10 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
       maxSizeUsd,
       maxSizeByPoolUsd: maxByPool,
       maxSizeByFundUsd: maxByFund,
-      leverage: RULES.leverage,
+      maxLeverage: RULES.maxLeverage,
       pass: liqOk && ageOk,
-      // Phoenix first: a token with a perp there whose price agrees with spot is traded as a 1x perp, long or short.
+      // Phoenix first: a token with a perp there whose price agrees with spot is traded as a perp, long or short, at 1x to 3x.
+      // The size caps are on the position (stake x leverage), so a leveraged stake is at most the cap divided by the leverage.
       // Without one a long is a spot swap and a short cannot be taken.
       long: { venue: shortOk ? "phoenix" : "spot", maxSizeUsd: !shortOk ? maxSizeUsd : maxSizeUsd == null || phoenix?.maxLongUsd == null ? null : Math.min(maxSizeUsd, phoenix.maxLongUsd) },
       short: { pass: liqOk && ageOk && shortOk && (maxShortUsd ?? 0) > 0, venue: shortOk ? "phoenix" : null, maxSizeUsd: maxShortUsd, maxSizeByPerpBookUsd: phoenix?.maxShortUsd ?? null },

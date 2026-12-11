@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && NODE_ENV=production vite build && node scripts/pack-template.mjs",
+    "build": "tsc -b && NODE_ENV=production vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview --host 0.0.0.0"
   },

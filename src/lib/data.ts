@@ -3,7 +3,10 @@
 export const OFFICIAL = "official"
 
 /** The fund manager's X handle, used while its record loads. */
-export const BOT_HANDLE = "shillmebot"
+export const BOT_HANDLE = "trycommunist"
+
+/** The name people read. */
+export const APP_NAME = "Communist Capital"
 
 export type Bot = {
   id: string
@@ -52,7 +55,10 @@ export type Trade = {
   mint: string
   direction: string
   venue: string
+  /** The money put in: the stake. A leveraged perp's position is this times `leverage`. */
   sizeUsd: number
+  /** Perps only, 1 to 3. Missing means 1. */
+  leverage?: number | null
   entryPrice: number
   stop: number
   target: number
@@ -63,9 +69,8 @@ export type Trade = {
   soldAt?: number | null
   exitPrice?: number | null
   pnlUsd?: number | null
-  shareBps?: number | null
-  payoutUsd?: number | null
-  payoutRef?: string | null
+  /** What the trade returned on its stake, in percent. A win adds this to its caller's score. */
+  gainPct?: number | null
   note?: string | null
   lastPrice?: number | null
   lastCheckedAt?: number | null
@@ -89,7 +94,8 @@ export type Caller = {
   wins?: number | null
   losses?: number | null
   pnlUsd?: number | null
-  paidUsd?: number | null
+  /** Every winning call's percent gain, added up. Their share of the pot is this over everyone's. */
+  score?: number | null
   lastCallAt?: number | null
 }
 
@@ -105,6 +111,10 @@ export type Stats = {
   wins?: number | null
   losses?: number | null
   creditDays?: number | null
+  /** Every caller's score added up. */
+  score?: number | null
+  /** Set when the goal is reached and written on chain. Until then shares are locked. */
+  goalReachedAt?: number | null
   updatedAt?: number | null
 }
 
@@ -136,10 +146,11 @@ export const HARD_RULES: { rule: string; number: string }[] = [
   { rule: "Size against the pool", number: "2% of pool depth at most" },
   { rule: "Cap per trade", number: "The fund itself" },
   { rule: "Shorts", number: "Only tokens with a Phoenix perp" },
-  { rule: "Leverage on perps", number: "1x" },
-  { rule: "Hold time", number: "24 hours by default, 48 at most" },
-  { rule: "Payout", number: "Only on realised profit, only to the caller" },
-  { rule: "Caller's share", number: "50%" },
+  { rule: "Leverage on perps", number: "1x to 3x, never above" },
+  { rule: "Hold time", number: "48 hours at most" },
+  { rule: "After a trade", number: "Everything goes back to the fund" },
+  { rule: "Payout to callers", number: "None before $100,000" },
+  { rule: "At $100,000", number: "Half the fund, split by share" },
 ]
 
 export function usd(value: number | null | undefined, signed = false): string {
@@ -177,7 +188,14 @@ export function tradeReturnPct(t: Trade, at?: number | null): number | null {
   const exit = at ?? t.exitPrice ?? t.lastPrice
   if (!exit || !t.entryPrice) return null
   const move = ((exit - t.entryPrice) / t.entryPrice) * 100
-  return t.direction === "short" ? -move : move
+  // On the stake: a leveraged perp moves its stake by the price move times the leverage.
+  const leverage = t.leverage && t.leverage > 1 ? t.leverage : 1
+  return (t.direction === "short" ? -move : move) * leverage
+}
+
+/** A trade's leverage as people read it: "3x", or nothing for a plain 1x trade. */
+export function leverageLabel(t: Pick<Trade, "leverage">): string | null {
+  return t.leverage && t.leverage > 1 ? `${Number(t.leverage.toFixed(1))}x` : null
 }
 
 /** A trade's price since entry, oldest first: the entry, every price the watcher saved, and the exit once closed. */

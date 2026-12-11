@@ -1,13 +1,12 @@
-// A caller's paid wins, and the words to share one. Every amount is what the trade's record says was paid.
+// A caller's winning calls, and the words to share one. Every number is the trade's own record.
 
-import { BOT_HANDLE, tradeReturnPct, usd, type Trade } from "@/lib/data"
+import { BOT_HANDLE, tradeReturnPct, type Trade } from "@/lib/data"
 import { PLATFORM_URL } from "@/lib/mode"
+import { gainPct, sharePct } from "@/lib/shares"
 
-/** Closed trades that paid their caller, newest first. */
-export function paidWins(trades: Trade[] | null | undefined): Trade[] {
-  return (trades ?? [])
-    .filter((t) => t.status === "closed" && (t.payoutUsd ?? 0) > 0)
-    .sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))
+/** Closed trades that won, newest first. */
+export function wonTrades(trades: Trade[] | null | undefined): Trade[] {
+  return (trades ?? []).filter((t) => t.status === "closed" && (t.pnlUsd ?? 0) > 0).sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))
 }
 
 function span(seconds: number): string {
@@ -31,15 +30,18 @@ export function callUrl(callId: string): string {
   return `${PLATFORM_URL}/calls/${callId}`
 }
 
-/** The words of the post, which the person can still edit on X. */
-export function shareWords(t: Trade, bot?: string | null): string {
+/** The words of the post, which the person can still edit on X. `share` is the caller's share of the pot now, in percent. */
+export function shareWords(t: Trade, bot?: string | null, share?: number | null): string {
   const verb = t.direction === "short" ? "short" : "long"
-  return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. It did. I got paid ${usd(t.payoutUsd)}.`
+  const gain = gainPct(t)
+  const won = gain == null ? "It won." : `It won, +${gain.toFixed(1)}%.`
+  const own = share && share > 0 ? ` I own ${sharePct(share)} of the pot now.` : ""
+  return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. ${won}${own}`
 }
 
 /** Opens X with the post written and the call's page attached. X shows the page as its receipt picture. */
-export function shareLink(t: Trade, bot?: string | null): string {
-  return `https://x.com/intent/post?text=${encodeURIComponent(shareWords(t, bot))}&url=${encodeURIComponent(callUrl(t.callId))}`
+export function shareLink(t: Trade, bot?: string | null, share?: number | null): string {
+  return `https://x.com/intent/post?text=${encodeURIComponent(shareWords(t, bot, share))}&url=${encodeURIComponent(callUrl(t.callId))}`
 }
 
 /** USDC amounts travel as whole millionths of a dollar. */

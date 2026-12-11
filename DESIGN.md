@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Shill Me
+name: Communist Capital
 description: A paper receipt for every call. Warm paper, ink, a serif headline, mono numbers, dashed perforations and rubber stamps for verdicts.
 colors:
   primary: "oklch(0.47 0.1 160)"
@@ -177,12 +177,14 @@ components:
     backgroundColor: "{colors.chart-5}"
 ---
 
-# Shill Me design system
+# Communist Capital design system
+
+(The app was Shill Me when this look was picked. Since 2026-12-11 no call is paid at its close: a win's stamp says "Won" with its gain, and the home page's new layout waits for the creator's design.)
 
 ## The look: Receipt
 
-Three words: honest, exact, paid.
-Every call is printed as a receipt: who called what, what the bot decided, the numbers it decided on, and a rubber stamp for the result (Taken, Dropped, Paid, Lost).
+Three words: honest, exact, shared.
+Every call is printed as a receipt: who called what, what the bot decided, the numbers it decided on, and a rubber stamp for the result (Taken, Dropped, Won, Lost).
 
 Three designs were made for the site. The samples are at `/designs/1.html`, `/designs/2.html` and `/designs/3.html`.
 

@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later",
+  "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later; a perp above 3x is refused and its leverage never changes",
   "constants": {
     "AGENT_ADDRESS": "agent"
   },
@@ -304,6 +304,82 @@
       "path": "trades/t1",
       "data": {
         "stakeUsdc": 1
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "trades/t4",
+      "data": {
+        "botId": "official",
+        "callId": "4",
+        "handle": "xavi",
+        "wallet": "xavi",
+        "token": "SOL",
+        "mint": "So11111111111111111111111111111111111111112",
+        "direction": "long",
+        "venue": "phoenix",
+        "sizeUsd": 5,
+        "entryPrice": 100,
+        "stop": 95,
+        "target": 110,
+        "deadline": 1800003600,
+        "status": "open",
+        "openedAt": 1800000000,
+        "leverage": 3.5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "trades/t4",
+      "data": {
+        "botId": "official",
+        "callId": "4",
+        "handle": "xavi",
+        "wallet": "xavi",
+        "token": "SOL",
+        "mint": "So11111111111111111111111111111111111111112",
+        "direction": "long",
+        "venue": "phoenix",
+        "sizeUsd": 5,
+        "entryPrice": 100,
+        "stop": 95,
+        "target": 110,
+        "deadline": 1800003600,
+        "status": "open",
+        "openedAt": 1800000000,
+        "leverage": 0.5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "trades/t4",
+      "data": {
+        "botId": "official",
+        "callId": "4",
+        "handle": "xavi",
+        "wallet": "xavi",
+        "token": "SOL",
+        "mint": "So11111111111111111111111111111111111111112",
+        "direction": "long",
+        "venue": "phoenix",
+        "sizeUsd": 5,
+        "entryPrice": 100,
+        "stop": 95,
+        "target": 110,
+        "deadline": 1800003600,
+        "status": "open",
+        "openedAt": 1800000000,
+        "leverage": 3
+      }
+    },
+    {
+      "op": "set",
+      "path": "trades/t4",
+      "data": {
+        "leverage": 2
       },
       "shouldFail": true
     }

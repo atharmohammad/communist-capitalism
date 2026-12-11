@@ -4,7 +4,8 @@ import { Blank, callStamp, LoadError, ReceiptSkeletons } from "@/components/rece
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { ago, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { ago, leverageLabel, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { gainPct, points } from "@/lib/shares"
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -22,7 +23,7 @@ export function CallDetailPage() {
   const trades = useLive<Trade[]>(callId ? "trades" : null, { filter: { callId }, limit: 1 })
   const c = call.data
   const t = useSold(trades.data)?.[0] ?? null
-  const share = t?.shareBps != null ? t.shareBps / 100 + "%" : "50%"
+  const added = t ? Math.max(0, gainPct(t) ?? 0) : 0
 
   return (
     <SiteShell width="narrow">
@@ -53,10 +54,18 @@ export function CallDetailPage() {
             <blockquote className="mt-5 border-l-2 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.text}</blockquote>
           ) : null}
 
+          {c.replyText ? (
+            <div className="mt-5">
+              <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">What it replied on X</div>
+              <p className="mt-1 leading-relaxed text-pretty">{c.replyText}</p>
+              {c.closeReplyText ? <p className="mt-2 leading-relaxed text-pretty">{c.closeReplyText}</p> : null}
+            </div>
+          ) : null}
+
           {c.verdict || c.reason ? (
             <div className="mt-5">
-              <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">The bot's verdict</div>
-              <p className="mt-1 leading-relaxed text-pretty">{c.verdict || c.reason}</p>
+              <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">The fund manager's full reasons</div>
+              <p className="mt-1 leading-relaxed text-pretty whitespace-pre-line">{c.verdict || c.reason}</p>
             </div>
           ) : null}
 
@@ -67,8 +76,10 @@ export function CallDetailPage() {
             })}
             {t ? (
               <>
-                <Row label="Size" value={usd(t.sizeUsd)} />
-                <Row label="Venue" value={t.venue === "phoenix" ? "Phoenix perp, 1x" : t.venue} />
+                <Row label="Money put in" value={usd(t.sizeUsd)} />
+                <Row label="Where" value={t.venue === "phoenix" ? "Phoenix perp" : "Spot swap"} />
+                <Row label="Leverage" value={t.venue === "phoenix" ? (leverageLabel(t) ?? "1x") : "None (1x)"} />
+                {leverageLabel(t) ? <Row label="Position" value={usd(t.sizeUsd * (t.leverage ?? 1))} /> : null}
                 <Row label="Entry" value={price(t.entryPrice)} />
                 {t.status === "closing" ? (
                   <>
@@ -85,15 +96,14 @@ export function CallDetailPage() {
                 ) : (
                   <>
                     <Row label="Exit" value={price(t.exitPrice)} />
-                    <Row label="Return" value={pct(tradeReturnPct(t))} />
-                    <Row label="Profit" value={usd(t.pnlUsd, true)} />
-                    <Row label={`Caller's share (${share})`} value={(t.pnlUsd ?? 0) > 0 && t.payoutUsd == null ? "On its way" : usd(t.payoutUsd ?? 0)} />
+                    <Row label="Return on the money put in" value={pct(gainPct(t) ?? tradeReturnPct(t))} />
+                    <Row label="Profit, back in the fund" value={usd(t.pnlUsd, true)} />
+                    <Row label="Added to the caller's score" value={added > 0 ? points(added) : "0 (a loss takes nothing away)"} />
                   </>
                 )}
               </>
             ) : null}
           </dl>
-          {t?.payoutRef ? <p className="mt-3 font-mono text-xs break-all text-muted-foreground">Payout: {t.payoutRef}</p> : null}
           {c.mint ? <p className="mt-3 font-mono text-xs break-all text-muted-foreground">Mint: {c.mint}</p> : null}
         </article>
       )}
