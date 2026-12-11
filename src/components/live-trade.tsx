@@ -50,7 +50,7 @@ export function Fresh({ at }: { at?: number | null }) {
  * The part of the move that is profit is tinted green, the part that is loss red, and the dot is the price now.
  */
 export function PriceChart({ trade, className }: { trade: Trade; className?: string }) {
-  const open = trade.status === "open"
+  const open = trade.status !== "closed"
   const long = trade.direction !== "short"
   const points = tradePoints(trade)
   const last = points[points.length - 1]
@@ -216,9 +216,11 @@ export function LiveTrade({ trade }: { trade: Trade }) {
 }
 
 /** The trades open right now, or the last closed one when none is, so the section is never empty once there is history. */
-export function pickLiveTrades(trades: Trade[] | null | undefined): { open: Trade[]; last: Trade | null } {
+export function pickLiveTrades(trades: Trade[] | null | undefined): { open: Trade[]; closing: Trade[]; last: Trade | null } {
   const all = trades ?? []
   const open = all.filter((t) => t.status === "open")
+  // Sold, result not written yet: no longer open, not yet a result.
+  const closing = all.filter((t) => t.status === "closing")
   const closed = all.filter((t) => t.status === "closed").sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))
-  return { open, last: open.length ? null : (closed[0] ?? null) }
+  return { open, closing, last: open.length || closing.length ? null : (closed[0] ?? null) }
 }

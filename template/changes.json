@@ -7,6 +7,14 @@
       "urgent": false,
       "approve": false,
       "summary": "First version: each bot has its own treasury and code identity, the caller's share its creator picked, the trading and voice rules, and updates."
+    },
+    {
+      "version": 2,
+      "date": "2026-12-11",
+      "urgent": false,
+      "approve": true,
+      "approveLine": "The rules now check each payout against the trade: the buy record stays on chain with the caller's wallet and the stake, and the trade record and the close record are refused when they differ from it.",
+      "summary": "Money steps come before build work and are retried until they land. Buyer and seller counts are the pool's full counts for the hour and the day; the newest candle is marked unfinished. A trade is written closed the moment its sale is on chain. The rules check the wallet and the stake of every payout against the trade."
     }
   ]
 }

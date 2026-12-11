@@ -304,8 +304,10 @@ function Fact({ name, children, tone }: { name: string; children: ReactNode; ton
 export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean }) {
   const call = useLive<Call>(`calls/${trade.callId}`)
   const open = trade.status === "open"
+  // Sold on chain, result not written yet: no stop, no clock, no live figure. The last price seen stands until the result lands.
+  const closing = trade.status === "closing"
   const move = tradeReturnPct(trade)
-  const pnl = open ? openPnl(trade) : (trade.pnlUsd ?? 0)
+  const pnl = open || closing ? openPnl(trade) : (trade.pnlUsd ?? 0)
   const tone = pnl == null || pnl === 0 ? "text-muted-foreground" : pnl > 0 ? "text-success" : "text-destructive"
   const paid = trade.payoutUsd ?? 0
   const line = replyLine(call.data)
@@ -316,7 +318,7 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
           <img src="/favicon.svg" alt="" className="size-4" />
           Shill Me receipt
         </span>
-        <span>{open ? "Opened " + ago(trade.openedAt) : "Closed " + ago(trade.closedAt)}</span>
+        <span>{open ? "Opened " + ago(trade.openedAt) : closing ? "Sold " + (ago(trade.soldAt) || "just now") : "Closed " + ago(trade.closedAt)}</span>
       </div>
 
       <div className="perforated flex items-center gap-3 pt-3">
@@ -331,7 +333,7 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
           </div>
         </div>
         <Link to={`/calls/${trade.callId}`} aria-label="Open this call" className="shrink-0">
-          {open ? <Stamp tone="live">Open</Stamp> : (trade.pnlUsd ?? 0) > 0 ? <Stamp tone="good">Win</Stamp> : <Stamp tone="bad">Loss</Stamp>}
+          {open ? <Stamp tone="live">Open</Stamp> : closing ? <Stamp tone="quiet">Closing</Stamp> : (trade.pnlUsd ?? 0) > 0 ? <Stamp tone="good">Win</Stamp> : <Stamp tone="bad">Loss</Stamp>}
         </Link>
       </div>
 
@@ -339,7 +341,7 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
 
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className={label}>{open ? "So far" : (trade.pnlUsd ?? 0) >= 0 ? "Profit" : "Loss"}</div>
+          <div className={label}>{open ? "So far" : closing ? "Sold. At the last price seen" : (trade.pnlUsd ?? 0) >= 0 ? "Profit" : "Loss"}</div>
           <div key={String(pnl)} className={cn("font-mono text-3xl leading-none font-medium tabular-nums motion-safe:animate-[tick_0.7s_ease-out]", tone)}>
             {usd(pnl, true)}
           </div>
@@ -349,14 +351,16 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
 
       <div className="perforated grid grid-cols-3 gap-x-3 gap-y-3 pt-3">
         <Fact name="Entry">{price(trade.entryPrice)}</Fact>
-        {open ? <Fact name="Stop">{price(trade.stop)}</Fact> : <Fact name="Exit">{price(trade.exitPrice)}</Fact>}
-        {open ? (
+        {open ? <Fact name="Stop">{price(trade.stop)}</Fact> : closing ? <Fact name="Exit">Counting</Fact> : <Fact name="Exit">{price(trade.exitPrice)}</Fact>}
+        {closing ? (
+          <Fact name="Result">In a moment</Fact>
+        ) : open ? (
           <Fact name="Time left">
             <TimeLeft deadline={trade.deadline} />
           </Fact>
         ) : (
           <Fact name="Caller paid" tone={paid > 0 ? "text-success" : undefined}>
-            {usd(paid)}
+            {(trade.pnlUsd ?? 0) > 0 && trade.payoutUsd == null ? "On its way" : usd(paid)}
           </Fact>
         )}
       </div>
@@ -385,6 +389,7 @@ const PAGE = 20
 
 function rowStamp(call: Call | null, trade: Trade | null | undefined) {
   if (trade?.status === "closed") return (trade.pnlUsd ?? 0) > 0 ? <Stamp tone="good">Win</Stamp> : <Stamp tone="bad">Loss</Stamp>
+  if (trade?.status === "closing") return <Stamp tone="quiet">Closing</Stamp>
   if (trade?.status === "open" || call?.status === "taken") return <Stamp tone="live">Open</Stamp>
   if (call?.status === "dropped") return <Stamp tone="quiet">Passed</Stamp>
   if (call?.status === "closed") return <Stamp tone="quiet">Closed</Stamp>

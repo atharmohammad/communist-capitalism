@@ -51,14 +51,74 @@ const num = (v: unknown): number | null => {
 const round = (n: number | null, d = 2) => (n == null ? null : Number(n.toFixed(d)))
 const sig = (n: number | null) => (n == null ? null : Number(n.toPrecision(6)))
 
-type Candle = { t: number; o: number; h: number; l: number; c: number; v: number }
+// `unfinished` marks the candle still being built: its volume and range cover only `secondsIn` of the period,
+// so half a candle is never read as falling volume.
+type Candle = { t: number; o: number; h: number; l: number; c: number; v: number; unfinished?: true; secondsIn?: number }
 
-function candles(raw: any, keep: number): Candle[] {
+export function candles(raw: any, keep: number, periodSeconds: number, nowSeconds = Math.floor(Date.now() / 1000)): Candle[] {
   const list: number[][] = raw?.data?.attributes?.ohlcv_list ?? []
   return list
     .slice(0, keep)
-    .map(([t, o, h, l, c, v]) => ({ t, o: sig(o)!, h: sig(h)!, l: sig(l)!, c: sig(c)!, v: round(v, 0)! }))
+    .map(([t, o, h, l, c, v]) => {
+      const candle: Candle = { t, o: sig(o)!, h: sig(h)!, l: sig(l)!, c: sig(c)!, v: round(v, 0)! }
+      if (t + periodSeconds > nowSeconds) Object.assign(candle, { unfinished: true, secondsIn: Math.max(0, nowSeconds - t) })
+      return candle
+    })
     .reverse()
+}
+
+type Window = { buys: number | null; sells: number | null; buyers: number | null; sellers: number | null; traders: number | null; volumeUsd: number | null }
+
+/** The pool's own full counts for one window (`transactions.h1`, `.h24`): every trade in it, however busy the token. */
+function windowCounts(tx: any, volume: unknown): Window | null {
+  if (!tx) return null
+  return { buys: num(tx.buys), sells: num(tx.sells), buyers: num(tx.buyers), sellers: num(tx.sellers), traders: num(tx.unique_traders), volumeUsd: round(num(volume), 0) }
+}
+
+/**
+ * Who is trading. The hour and the day are the pool's full counts. The pool's latest 300 trades are kept only for
+ * what the counts cannot say: the largest trades and the dollar split between buys and sells, with the minutes they cover.
+ */
+export function tradeFlow(a: any, list: any[], nowMs = Date.now()) {
+  const hour = windowCounts(a?.transactions?.h1, a?.volume_usd?.h1)
+  const day = windowCounts(a?.transactions?.h24, a?.volume_usd?.h24)
+  let sample: any = null
+  if (list.length) {
+    const usd = (t: any) => num(t.volume_in_usd) ?? 0
+    const all = list.map((t) => t.attributes ?? t)
+    const oldest = Math.min(...all.map((t) => Date.parse(t.block_timestamp)).filter(Number.isFinite))
+    const from = Math.max(oldest, nowMs - 3_600_000)
+    const recent = all.filter((t) => Date.parse(t.block_timestamp) >= from)
+    const buys = recent.filter((t) => t.kind === "buy")
+    const sells = recent.filter((t) => t.kind === "sell")
+    sample = {
+      trades: recent.length,
+      minutes: round((nowMs - from) / 60_000, 0),
+      wholeHour: list.length < 300 || oldest <= nowMs - 3_600_000,
+      buys: buys.length,
+      sells: sells.length,
+      buyUsd: round(buys.reduce((sum, t) => sum + usd(t), 0), 0),
+      sellUsd: round(sells.reduce((sum, t) => sum + usd(t), 0), 0),
+      largest: [...recent]
+        .sort((x, y) => usd(y) - usd(x))
+        .slice(0, 5)
+        .map((t) => ({ kind: t.kind, usd: round(usd(t), 0), at: t.block_timestamp })),
+    }
+  }
+  if (!hour && !day && !sample) return null
+  return {
+    // The hour's full counts, also under the names older records used.
+    buys: hour?.buys ?? null,
+    sells: hour?.sells ?? null,
+    distinctBuyers: hour?.buyers ?? null,
+    distinctSellers: hour?.sellers ?? null,
+    hour,
+    day,
+    sample,
+    note: sample
+      ? `hour and day are the pool's full counts. sample is the pool's latest ${sample.trades} trades, covering ${sample.minutes} minutes${sample.wholeHour ? "" : ", less than the hour"}: use it for the largest trades and the dollar split, never as the count of buyers.`
+      : "hour and day are the pool's full counts. The latest trades could not be read.",
+  }
 }
 
 function rangePos(cs: Candle[], price: number): number | null {
@@ -98,8 +158,8 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
     mint === SOL_MINT ? Promise.resolve(null) : soft(get(`/networks/solana/tokens/${SOL_MINT}/pools?page=1`, key), "context"),
   ])
 
-  const c5 = candles(c5raw, 24)
-  const c15all = candles(c15raw, 96)
+  const c5 = candles(c5raw, 24, 300)
+  const c15all = candles(c15raw, 96, 900)
   const c15 = c15all.slice(-32)
   const pc = a.price_change_percentage ?? {}
   const liquidityUsd = num(a.reserve_in_usd)
@@ -109,33 +169,11 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
   const vol1 = num(a.volume_usd?.h1)
   const depth2 = liquidityUsd == null ? null : round(liquidityUsd * RULES.poolDepthShare, 0)
 
-  const moves = c5.map((c) => ({ t: c.t, pct: c.o ? round(((c.c - c.o) / c.o) * 100, 2)! : 0 }))
+  const moves = c5.filter((c) => !c.unfinished).map((c) => ({ t: c.t, pct: c.o ? round(((c.c - c.o) / c.o) * 100, 2)! : 0 }))
   const largest = moves.sort((x, y) => Math.abs(y.pct) - Math.abs(x.pct))[0] ?? null
 
-  let trades: any = null
-  const list: any[] = tradesRaw?.data ?? []
-  if (list.length) {
-    const hourAgo = Date.now() - 3_600_000
-    const recent = list
-      .map((t) => t.attributes)
-      .filter((t) => Date.parse(t.block_timestamp) >= hourAgo)
-    const buys = recent.filter((t) => t.kind === "buy")
-    const sells = recent.filter((t) => t.kind === "sell")
-    const usd = (t: any) => num(t.volume_in_usd) ?? 0
-    trades = {
-      buys: buys.length,
-      sells: sells.length,
-      buyUsd: round(buys.reduce((s, t) => s + usd(t), 0), 0),
-      sellUsd: round(sells.reduce((s, t) => s + usd(t), 0), 0),
-      distinctBuyers: new Set(buys.map((t) => t.tx_from_address)).size,
-      largest: recent
-        .sort((x, y) => usd(y) - usd(x))
-        .slice(0, 5)
-        .map((t) => ({ kind: t.kind, usd: round(usd(t), 0), at: t.block_timestamp })),
-      sample: list.length >= 300 ? "the pool's latest 300 trades; a busy hour can hold more" : "all trades in the hour",
-    }
-  }
-  const tx1 = a.transactions?.h1
+  const trades = tradeFlow(a, tradesRaw?.data ?? [])
+  if (!a.transactions?.h1) missing.push("trades.hour")
   const holders = infoRaw?.data?.attributes?.holders ?? null
   const top10 = num(holders?.distribution_percentage?.top_10)
   if (infoRaw && top10 == null) missing.push("token.top10Share")
@@ -180,7 +218,7 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
       volumeHourVsDayAvg: vol1 != null && vol24 ? round(vol1 / (vol24 / 24), 2) : null,
       largestCandleMove5m: largest,
     },
-    trades: trades ?? (tx1 ? { buys: tx1.buys, sells: tx1.sells, distinctBuyers: tx1.buyers ?? null } : null),
+    trades,
     pool: { address: poolAddress, name: a.name ?? null, liquidityUsd: round(liquidityUsd, 0), ageDays, volume24hUsd: round(vol24, 0), depth2PctUsd: depth2 },
     token: { top10Share: top10, holders: num(holders?.count) },
     context: solAttr ? { solChange: { h1: num(solAttr.price_change_percentage?.h1), h24: num(solAttr.price_change_percentage?.h24) } } : null,

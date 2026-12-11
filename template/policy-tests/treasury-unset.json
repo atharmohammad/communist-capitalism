@@ -12,7 +12,7 @@
     { "op": "set", "path": "fundpays/p1", "data": { "to": "UNSET", "usdc": 1000000, "why": "the placeholder itself" }, "shouldFail": true },
     { "op": "set", "path": "fundpays/p2", "data": { "to": "agent", "usdc": 1000000, "why": "to the agent" }, "shouldFail": true },
     { "op": "set", "path": "fundpays/p3", "data": { "to": "mallory", "usdc": 1000000, "why": "to anyone" }, "shouldFail": true },
-    { "op": "set", "path": "fundbuys/b1", "data": { "mint": "So11111111111111111111111111111111111111112", "usdcIn": 1000000, "slippageBps": 100, "tradeId": "t1" }, "shouldFail": true },
+    { "op": "set", "path": "fundbuys/t1", "data": { "mint": "So11111111111111111111111111111111111111112", "usdcIn": 5000000, "slippageBps": 100, "tradeId": "t1", "wallet": "caller" }, "shouldFail": true },
     { "op": "as", "who": "Mallory" },
     { "op": "set", "path": "fundpays/p4", "data": { "to": "mallory", "usdc": 1000000, "why": "x" }, "shouldFail": true }
   ]

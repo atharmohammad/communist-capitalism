@@ -9,6 +9,7 @@ import { Blank, LoadError } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
+import { useSold } from "@/hooks/use-sold"
 import { BOT_HANDLE, OFFICIAL, notOpenYet, pct, type Bot, type Stats, type Trade } from "@/lib/data"
 
 const steps: [string, string][] = [
@@ -19,8 +20,10 @@ const steps: [string, string][] = [
 
 export function useTradesByCall() {
   const trades = useLive<Trade[]>("trades", { sort: { openedAt: -1 }, limit: 200 })
-  const byCall = useMemo(() => new Map((trades.data ?? []).map((t) => [t.callId, t])), [trades.data])
-  return { ...trades, byCall }
+  // A trade whose sale is on chain shows as closing at once, before its result is written.
+  const data = useSold(trades.data)
+  const byCall = useMemo(() => new Map((data ?? []).map((t) => [t.callId, t])), [data])
+  return { ...trades, data, byCall }
 }
 
 /** "1 trade open · $5 in · -0.7%": what the fund has in open trades now, with a pulsing dot. Nothing when nothing is open. */
@@ -51,6 +54,7 @@ export function Home() {
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const { byCall, data: trades, loading: tradesLoading, error: tradesError } = useTradesByCall()
   const live = useMemo(() => pickLiveTrades(trades), [trades])
+  const shown = useMemo(() => [...live.closing, ...live.open], [live])
 
   return (
     <SiteShell>
@@ -75,11 +79,14 @@ export function Home() {
         {stats.error ? <LoadError /> : <Scoreboard stats={stats.data} open={live.open} loading={stats.loading} />}
       </Section>
 
-      <Section title={live.open.length ? "Open trades" : "Last trade"} aside={live.open.length ? `${live.open.length} open` : live.last ? "Nothing open right now" : undefined}>
-        {live.open.length ? (
-          <Rail count={live.open.length}>
-            {live.open.map((trade) => (
-              <TradeTicket key={trade.id} trade={trade} single={live.open.length === 1} />
+      <Section
+        title={live.open.length ? "Open trades" : live.closing.length ? "Closing" : "Last trade"}
+        aside={[live.open.length ? `${live.open.length} open` : null, live.closing.length ? `${live.closing.length} closing` : null].filter(Boolean).join(" · ") || (live.last ? "Nothing open right now" : undefined)}
+      >
+        {shown.length ? (
+          <Rail count={shown.length}>
+            {shown.map((trade) => (
+              <TradeTicket key={trade.id} trade={trade} single={shown.length === 1} />
             ))}
           </Rail>
         ) : live.last ? (

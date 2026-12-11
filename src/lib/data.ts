@@ -57,7 +57,10 @@ export type Trade = {
   stop: number
   target: number
   deadline: number
-  status: "open" | "closed" | string
+  /** "closing": the sale is on chain (or the agent said so) and the result is not written yet. */
+  status: "open" | "closing" | "closed" | string
+  /** When the sale landed, for a trade shown as closing. */
+  soldAt?: number | null
   exitPrice?: number | null
   pnlUsd?: number | null
   shareBps?: number | null

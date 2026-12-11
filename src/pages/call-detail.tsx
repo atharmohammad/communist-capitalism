@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router"
 import { Blank, callStamp, LoadError, ReceiptSkeletons } from "@/components/receipts"
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
+import { useSold } from "@/hooks/use-sold"
 import { ago, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -20,7 +21,7 @@ export function CallDetailPage() {
   const call = useLive<Call>(callId ? `calls/${callId}` : null)
   const trades = useLive<Trade[]>(callId ? "trades" : null, { filter: { callId }, limit: 1 })
   const c = call.data
-  const t = trades.data?.[0] ?? null
+  const t = useSold(trades.data)?.[0] ?? null
   const share = t?.shareBps != null ? t.shareBps / 100 + "%" : "50%"
 
   return (
@@ -69,7 +70,12 @@ export function CallDetailPage() {
                 <Row label="Size" value={usd(t.sizeUsd)} />
                 <Row label="Venue" value={t.venue === "phoenix" ? "Phoenix perp, 1x" : t.venue} />
                 <Row label="Entry" value={price(t.entryPrice)} />
-                {t.status === "open" ? (
+                {t.status === "closing" ? (
+                  <>
+                    <Row label="Last price seen" value={price(t.lastPrice)} />
+                    <Row label="Sold" value="Result in a moment" />
+                  </>
+                ) : t.status === "open" ? (
                   <>
                     <Row label="Last price" value={price(t.lastPrice)} />
                     <Row label="Stop" value={price(t.stop)} />
@@ -81,7 +87,7 @@ export function CallDetailPage() {
                     <Row label="Exit" value={price(t.exitPrice)} />
                     <Row label="Return" value={pct(tradeReturnPct(t))} />
                     <Row label="Profit" value={usd(t.pnlUsd, true)} />
-                    <Row label={`Caller's share (${share})`} value={usd(t.payoutUsd ?? 0)} />
+                    <Row label={`Caller's share (${share})`} value={(t.pnlUsd ?? 0) > 0 && t.payoutUsd == null ? "On its way" : usd(t.payoutUsd ?? 0)} />
                   </>
                 )}
               </>

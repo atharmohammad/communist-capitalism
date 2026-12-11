@@ -13,7 +13,7 @@ export function BotPage() {
   const calls = useLive<Call[]>("calls", { sort: { createdAt: -1 }, limit: 100 })
   const days = useLive<Day[]>("days", { filter: { botId: OFFICIAL }, sort: { day: -1 }, limit: 7 })
   const trades = useTradesByCall()
-  const open = (trades.data ?? []).filter((t) => t.status === "open")
+  const open = (trades.data ?? []).filter((t) => t.status === "open" || t.status === "closing")
   const closed = (trades.data ?? []).filter((t) => t.status === "closed")
   const s = stats.data
   const handle = bot.data?.xHandle

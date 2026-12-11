@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "fund money goes only to the treasury, or once to the caller on a close record for at most half the profit",
+  "name": "fund money goes only to the treasury, or once to the caller on a close record that matches the trade's buy record, for at most half the profit",
   "constants": {
     "AGENT_ADDRESS": "agent"
   },
@@ -48,6 +48,50 @@
     {
       "op": "as",
       "who": "Agent"
+    },
+    {
+      "op": "mock",
+      "function": "@DeFiPlugin.swap",
+      "returns": true
+    },
+    {
+      "op": "mock",
+      "function": "@AccountPlugin.createAccount",
+      "returns": true
+    },
+    {
+      "op": "set",
+      "path": "fundbuys/t1",
+      "data": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "usdcIn": 5000000,
+        "slippageBps": 100,
+        "tradeId": "t1",
+        "wallet": "xavi"
+      }
+    },
+    {
+      "op": "set",
+      "path": "fundbuys/t1",
+      "data": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "usdcIn": 1,
+        "slippageBps": 100,
+        "tradeId": "t1",
+        "wallet": "mallory"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "fundbuys/t2",
+      "data": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "usdcIn": 5000000,
+        "slippageBps": 100,
+        "tradeId": "t2",
+        "wallet": "xavi"
+      }
     },
     {
       "op": "set",
@@ -137,6 +181,42 @@
       "data": {
         "usdc": 1000000,
         "why": "no close record yet"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "mallory",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 4000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t9",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
       },
       "shouldFail": true
     },

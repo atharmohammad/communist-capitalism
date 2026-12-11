@@ -145,6 +145,7 @@
     }
   },
   "trades/$tradeId": {
+    "description": "A trade the fund manager opened on a call. The rule refuses one whose wallet is not the wallet its caller connected, and a spot trade whose wallet or stake differs from its buy record on chain. The wallet and the caller never change afterwards.",
     "fields": {
       "botId": "String!",
       "callId": "String!",
@@ -161,6 +162,7 @@
       "lots": "UInt?",
       "marginUsd": "Float?",
       "sizeUsd": "Float!",
+      "stakeUsdc": "UInt?",
       "entryPrice": "Float!",
       "stop": "Float",
       "target": "Float",
@@ -186,8 +188,8 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.id != null && @user.id == @const.AGENT_ADDRESS",
-      "update": "@user.id != null && (@user.id == @const.AGENT_ADDRESS || (@user.address == @const.BOT && @newData.status == @data.status && @newData.stop == @data.stop && @newData.target == @data.target && @newData.sizeUsd == @data.sizeUsd && @newData.exitPrice == @data.exitPrice && @newData.pnlUsd == @data.pnlUsd && @newData.payoutUsd == @data.payoutUsd && @newData.payoutRef == @data.payoutRef && @newData.deadline == @data.deadline))",
+      "create": "@user.id != null && @user.id == @const.AGENT_ADDRESS && @newData.wallet != null && @newData.wallet == get(/handles/@newData.handle).wallet && (@newData.venue != 'spot' || (get(/fundbuys/$tradeId) != null && get(/fundbuys/$tradeId).wallet == @newData.wallet && get(/fundbuys/$tradeId).usdcIn == @newData.stakeUsdc))",
+      "update": "@user.id != null && @newData.wallet == @data.wallet && @newData.handle == @data.handle && @newData.stakeUsdc == @data.stakeUsdc && (@user.id == @const.AGENT_ADDRESS || (@user.address == @const.BOT && @newData.status == @data.status && @newData.stop == @data.stop && @newData.target == @data.target && @newData.sizeUsd == @data.sizeUsd && @newData.exitPrice == @data.exitPrice && @newData.pnlUsd == @data.pnlUsd && @newData.payoutUsd == @data.payoutUsd && @newData.payoutRef == @data.payoutRef && @newData.deadline == @data.deadline))",
       "delete": "@user.id != null && @user.id == @const.AGENT_ADDRESS"
     },
     "schedule": {
@@ -295,14 +297,14 @@
     ]
   },
   "fundbuys/$id": {
-    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only.",
+    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only. Kept on chain, written once: it holds what the trade put in and the wallet its caller connected, and the close rule checks the close record against it.",
     "onchain": true,
-    "isPassthrough": true,
     "fields": {
       "mint": "Address!",
       "usdcIn": "UInt!",
       "slippageBps": "UInt!",
-      "tradeId": "String!"
+      "tradeId": "String!",
+      "wallet": "Address!"
     },
     "rules": {
       "read": "true",
@@ -368,7 +370,7 @@
     }
   },
   "closes/$tradeId": {
-    "description": "A spot trade's close, on chain, so the payout rule can read it: the caller's wallet, what the trade put in, what the sale brought back, and the caller's share of the profit. Agent only, written once after the sale; the payout hook marks it paid.",
+    "description": "A spot trade's close, on chain, so the payout rule can read it: the caller's wallet, what the trade put in, what the sale brought back, and the caller's share of the profit. The rule refuses a wallet or a stake that differs from the trade's buy record. Agent only, written once after the sale; the payout hook marks it paid.",
     "onchain": true,
     "fields": {
       "wallet": "Address!",
@@ -379,7 +381,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && @newData.paidUsdc == 0 && @newData.stakeUsdc > 0 && @newData.proceedsUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) && ((@newData.proceedsUsdc > @newData.stakeUsdc && @newData.payoutUsdc <= (@newData.proceedsUsdc - @newData.stakeUsdc) * @const.CALLER_SHARE_BPS // 10000) || (@newData.proceedsUsdc <= @newData.stakeUsdc && @newData.payoutUsdc == 0))",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/fundbuys/$tradeId) != null && @newData.wallet == get(/fundbuys/$tradeId).wallet && @newData.stakeUsdc == get(/fundbuys/$tradeId).usdcIn && @newData.paidUsdc == 0 && @newData.stakeUsdc > 0 && @newData.proceedsUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) && ((@newData.proceedsUsdc > @newData.stakeUsdc && @newData.payoutUsdc <= (@newData.proceedsUsdc - @newData.stakeUsdc) * @const.CALLER_SHARE_BPS // 10000) || (@newData.proceedsUsdc <= @newData.stakeUsdc && @newData.payoutUsdc == 0))",
       "update": "false",
       "delete": "false"
     }

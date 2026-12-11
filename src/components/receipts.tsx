@@ -57,8 +57,11 @@ function Who({ handle, token, direction, when }: { handle: string; token?: strin
 }
 
 export function callStamp(call: Call, trade?: Trade | null) {
+  if (trade?.status === "closing") return <Stamp tone="quiet">Closing</Stamp>
   if (trade?.status === "closed") {
     const pnl = trade.pnlUsd ?? 0
+    // The result is written at the sale; the caller's share follows a moment later.
+    if (pnl > 0 && trade.payoutUsd == null) return <Stamp tone="good">Win</Stamp>
     if (pnl > 0) return <Stamp tone="good">Paid {usd(trade.payoutUsd ?? 0)}</Stamp>
     return <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>
   }
@@ -97,14 +100,15 @@ export function CallReceipt({ call, trade }: { call: Call; trade?: Trade | null 
 }
 
 export function TradeReceipt({ trade }: { trade: Trade }) {
-  const open = trade.status === "open"
+  const closing = trade.status === "closing"
+  const open = trade.status === "open" || closing
   const pnl = trade.pnlUsd ?? 0
   return (
     <Paper>
       <div className="flex items-start justify-between gap-3">
-        <Who handle={trade.handle} token={trade.token} direction={trade.direction} when={open ? "Opened " + ago(trade.openedAt) : "Closed " + ago(trade.closedAt)} />
+        <Who handle={trade.handle} token={trade.token} direction={trade.direction} when={closing ? "Sold " + (ago(trade.soldAt) || "just now") : open ? "Opened " + ago(trade.openedAt) : "Closed " + ago(trade.closedAt)} />
         <Link to={`/calls/${trade.callId}`} aria-label="Open this call">
-          {open ? <Stamp tone="live">Open</Stamp> : pnl > 0 ? <Stamp tone="good">Paid {usd(trade.payoutUsd ?? 0)}</Stamp> : <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>}
+          {closing ? <Stamp tone="quiet">Closing</Stamp> : open ? <Stamp tone="live">Open</Stamp> : pnl > 0 ? <Stamp tone="good">{trade.payoutUsd == null ? "Win" : "Paid " + usd(trade.payoutUsd)}</Stamp> : <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>}
         </Link>
       </div>
       {trade.note ? <p className="leading-relaxed text-pretty">{trade.note}</p> : null}
@@ -114,8 +118,8 @@ export function TradeReceipt({ trade }: { trade: Trade }) {
           "Entry " + price(trade.entryPrice),
           open ? "Now " + price(trade.lastPrice) : "Exit " + price(trade.exitPrice),
           pct(tradeReturnPct(trade)),
-          open ? "Stop " + price(trade.stop) : "Profit " + usd(trade.pnlUsd, true),
-          open ? "Target " + price(trade.target) : null,
+          closing ? "Sold, result in a moment" : open ? "Stop " + price(trade.stop) : "Profit " + usd(trade.pnlUsd, true),
+          open && !closing ? "Target " + price(trade.target) : null,
         ]}
       />
     </Paper>

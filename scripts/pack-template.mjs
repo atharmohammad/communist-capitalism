@@ -110,6 +110,15 @@ const lock = (path, needle) => {
 lock("fundpays/$id", "@newData.to == @const.TREASURY")
 lock("fundbuys/$id", "@newData.usdcIn > 0")
 must(policy["closes/$tradeId"].rules.create.includes("@const.CALLER_SHARE_BPS // 10000"), "the closes rule no longer uses CALLER_SHARE_BPS")
+must(policy["closes/$tradeId"].rules.create.includes("get(/fundbuys/$tradeId).wallet"), "the closes rule no longer checks the buy record")
+// A bot keeps no list of connected handles: the wallet a caller connected on Shill Me is saved on the call by the tag reader.
+{
+  const rules = policy["trades/$tradeId"].rules
+  const ours = "get(/handles/@newData.handle).wallet"
+  must(rules.create.includes(ours), "the trades rule no longer checks the caller's connected wallet")
+  rules.create = rules.create.split(ours).join("get(/calls/@newData.callId).wallet")
+  must(!JSON.stringify(policy).includes("get(/handles/"), "a rule still reads the handles list a bot does not have")
+}
 text("policy.template.json", JSON.stringify(policy, null, 2) + "\n")
 
 // The template builds only its site: the packer is not part of it.
