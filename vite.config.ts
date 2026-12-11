@@ -26,8 +26,11 @@ function preloadSdk(): Plugin {
           files.add(file)
           chunk.imports.forEach(add)
         }
-        for (const chunk of chunks) {
-          if (!chunk.isEntry && chunk.moduleIds.some((id) => id.includes("/@bounded-sh/client/"))) add(chunk.fileName)
+        // Only the chunk the app imports the SDK from, and what that chunk imports statically; its own lazy parts stay lazy.
+        for (const entry of chunks.filter((c) => c.isEntry)) {
+          for (const file of entry.dynamicImports) {
+            if (byFile.get(file)?.moduleIds.some((id) => id.includes("/@bounded-sh/client/"))) add(file)
+          }
         }
         return [...files].map((file) => ({ tag: "link", attrs: { rel: "modulepreload", crossorigin: true, href: "/" + file }, injectTo: "head" as const }))
       },
