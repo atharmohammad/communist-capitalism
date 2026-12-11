@@ -26,8 +26,17 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
 
   await a.cdp("Runtime.enable", {})
   a.on("Runtime.consoleAPICalled", (e) => { if (e.type === "warning" || e.type === "error") console.log("page " + e.type + ": " + e.args.map((x) => x.value ?? x.description ?? "").join(" ").slice(0, 600)) })
-  await a.goto("/")
-  await a.injectSession()
+  // Sign the tester in: inject the session, load another page so the app starts with it, and try once more if it did not take.
+  const signIn = async (p) => {
+    for (let i = 0; i < 3; i++) {
+      await p.goto("/")
+      await p.injectSession()
+      await p.goto("/callers")
+      for (let k = 0; k < 40; k++) { if (await p.evaluate(`!!document.querySelector('header button[aria-label^="Your wallet"]')`)) return; await sleep(250) }
+    }
+    throw new Error("the tester could not be signed in")
+  }
+  await signIn(a)
   await a.goto("/")
   assert.ok(await until(`!!document.querySelector('section[aria-label="You were paid"]')`, 30000), "banner did not show: " + (await a.evaluate("document.body.innerText.slice(0, 200)")))
   say("banner", (await text('section[aria-label="You were paid"]')).replace(/\n+/g, " | "))
@@ -104,8 +113,7 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
 
   // Someone else, signed in, sees no banner and none of her wins.
   const b = await persona("bob")
-  await b.goto("/")
-  await b.injectSession()
+  await signIn(b)
   await b.goto("/")
   await sleep(6000)
   say("other person sees banner", await b.evaluate(`!!document.querySelector('section[aria-label="You were paid"]')`))
