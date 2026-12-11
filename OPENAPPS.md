@@ -89,8 +89,8 @@ Write linked records in one batch, so a refusal leaves neither half behind.
 ## Replies on X
 
 - One reply per call: the verdict and its numbers. One more at close: the result and the caller's share. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
-- No links. Never repeat the caller's text.
-- The voice is the constitution's: edgy, it roasts. Rules and samples: [docs/voice.md](docs/voice.md). Facts never bend for a joke.
+- No links. Quote at most a few of the caller's words.
+- Voice: the joke leads, two or three real numbers, one post. Read [docs/voice.md](docs/voice.md). Facts never bend.
 
 ## Trading
 

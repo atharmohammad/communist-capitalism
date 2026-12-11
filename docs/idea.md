@@ -20,7 +20,7 @@ A caller signs in on Shill Me, gets a wallet and connects X. They tag any bot wi
 
 ### Creating a bot
 
-1. Sign in on Shill Me and connect X.
+1. Sign in with Google on Shill Me, then connect X.
 2. Copy the link and paste it to your Claude Code or Codex.
 3. Your agent creates the bot from our template, under your account. You own it and its treasury.
 4. You approve three things when it asks: the login, the bot's X account and the funding.

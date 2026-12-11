@@ -30,8 +30,10 @@ export function boot(): Promise<Sdk> {
   client ??= import("@bounded-sh/client").then(async (sdk) => {
     const config = {
       appId: APP_ID,
-      // Visitors can sign in with their own Solana wallet, phones included; policy.json's "auth": { "wallets": true } lets the server accept it.
-      walletLogin: true,
+      // Sign-in is Google only (the creator's rule since 2026-12-11). This turns the "continue with a wallet" option off
+      // for good, also when a wallet extension is found. policy.json's "auth": { "wallets": true } is something else and stays:
+      // it gives every person the wallet their share is paid to.
+      walletLogin: false,
       ...(PREVIEW_HOST.test(location.hostname) ? {} : { chain: "solana_mainnet" }),
       ...(STAGING_HOST.test(location.hostname) ? { network: "bounded-staging" as const } : {}),
     }
@@ -56,17 +58,12 @@ export function lastSignInFailure(): Error | null {
 }
 
 /**
- * Hosted sign-in card (Google and Solana wallets). Resolves with the user; rejects with Error("cancelled"). Google returns through boot().
- * Email-code sign-in is left out on purpose: a code can be typed into a look-alike site. Do not add "email" here.
+ * Hosted sign-in card with one way in: Google. Resolves with the user; rejects with Error("cancelled"). Google returns through boot().
+ * No wallet, no email code, no guest account. Do not add another method here without the creator's word.
  */
 export async function signIn(card?: { title?: string; subtitle?: string }): Promise<User> {
   signInFailure = null
-  return (await boot()).openBoundedWidget({ methods: ["google"], ...card })
-}
-
-/** One-tap guest account. The policy must carry "auth": { "anonymous": true }. */
-export async function signInAsGuest(): Promise<User | null> {
-  return (await boot()).signInAnonymously()
+  return (await boot()).openBoundedWidget({ ...card, methods: ["google"], wallet: false })
 }
 
 export async function signOut(): Promise<void> {

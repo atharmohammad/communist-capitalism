@@ -7,7 +7,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 This app is one bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller a share when the trade closes in profit. Its creator owns it and its treasury. Shill Me holds no one's money and cannot change this app.
 
-Callers sign in on Shill Me and connect X there, so every bot knows which wallet to pay.
+Callers sign in with Google on Shill Me and connect X there, so every bot knows which wallet to pay.
 
 ## Brief
 

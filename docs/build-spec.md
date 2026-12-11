@@ -181,7 +181,7 @@ Not yet done with real money: opening and closing a perp from the treasury. The 
 
 ## Connecting and identity
 
-- A person signs in with Google or a Solana wallet and gets a wallet.
+- A person signs in with Google and gets a wallet. Google is the only way in (the creator's rule since 2026-12-11): no wallet sign-in, no email code, no guest account. The steps card, the sign-in dialog and the bot's reply to an unconnected handle all say "sign in with Google, then connect X".
 - Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Shill Me account.
 - The site then saves `handles/<handle>` with the person's wallet. The rules refuse any handle X did not confirm for that person.
 

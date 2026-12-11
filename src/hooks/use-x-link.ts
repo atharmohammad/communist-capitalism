@@ -117,11 +117,11 @@ async function unlink(sdk: Awaited<ReturnType<typeof boot>>, userId: string | un
 }
 
 /**
- * The one button's whole job: sign the visitor in when they are not, then leave for X's consent screen.
+ * The one button's whole job: sign the visitor in with Google when they are not, then leave for X's consent screen.
  * Someone whose account already has X connected is only signed in. Rejects with Error("cancelled") when they back out.
  */
 export async function startConnectX(signedIn: boolean): Promise<void> {
-  if (!signedIn) await signIn({ title: "Connect X", subtitle: "Sign in first. X then asks you to confirm, and you are done." })
+  if (!signedIn) await signIn({ title: "Connect X", subtitle: "Sign in with Google, then connect X. X asks you to confirm, and you are done." })
   const sdk = await boot()
   const connections = await sdk.getConnections().catch(() => null)
   if (connections?.x) return

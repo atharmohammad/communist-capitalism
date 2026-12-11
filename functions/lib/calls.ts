@@ -100,7 +100,7 @@ export const replies = {
     return "This is the fifth tag from you I could not read as a call. A call needs a token and a direction. After the next one I stop reading your tags for 7 days."
   },
   notConnected(): string {
-    return "I only trade calls from handles connected on Shill Me, so I know which wallet to pay. Sign in on the Shill Me site, connect X, then call again."
+    return "I only trade calls from handles connected on Shill Me, so I know which wallet to pay. On the Shill Me site, sign in with Google, then connect X. Then call again."
   },
   calledFirst(): string {
     return "Someone called this token before you and that call is still live. I take one call per token at a time. No trade from this one."

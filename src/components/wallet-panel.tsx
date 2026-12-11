@@ -74,7 +74,7 @@ export function WalletPanel() {
         <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-sm">
           <SheetHeader className="pr-12">
             <SheetTitle className="truncate text-2xl">{name}</SheetTitle>
-            <SheetDescription>{handle ? "Your share of every call that profits lands here." : "Connect X on the home page to be paid for calls."}</SheetDescription>
+            <SheetDescription>{handle ? "Your share of every call that profits lands here." : "You are signed in with Google. Connect X on the home page to be paid for calls."}</SheetDescription>
           </SheetHeader>
 
           <div className="px-4">

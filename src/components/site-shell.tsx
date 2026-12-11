@@ -95,7 +95,7 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
               <a href={PLATFORM_URL} className="underline underline-offset-4">
                 Shill Me
               </a>
-              . Connect X there to be paid for a call.
+              . Sign in with Google there, then connect X, to be paid for a call.
             </p>
           )}
         </div>
