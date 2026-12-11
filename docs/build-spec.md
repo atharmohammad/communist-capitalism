@@ -63,7 +63,7 @@ A call is `new` (passed the filter, waiting for the agent), `taken` (a trade is 
 
 ### Profit and payout
 
-Profit is exit value minus entry value, after what the swap cost. The caller's share is `shareBps` of a profit, 50% for the fund manager, paid in USDC to `handles/<handle>.wallet` by a treasury transfer. A loss or a flat trade pays nothing.
+Profit is exit value minus entry value, after what the swap cost. The caller's share is `shareBps` of a profit, 50% for the fund manager, paid in USDC to `handles/<handle>.wallet`: from the `fund` account for a spot trade, by a treasury transfer for a perp. A loss or a flat trade pays nothing.
 
 ### Edge cases
 
@@ -134,7 +134,7 @@ Closing:
 ### What to know
 
 - Phoenix perps first, spot second. A token Phoenix lists is traded there as a perp at 1x, long or short: one market order from the treasury, with margin equal to the whole size.
-- A token Phoenix does not list: a long is a spot swap from the treasury, USDC into the token at open and back at close. A short is dropped.
+- A token Phoenix does not list: a long is a spot swap from the app's `fund` account, USDC into the token at open and back at close, with no review on either (docs/trading.md). A short is dropped.
 - Stops and targets are watched, not resting orders, so a close happens within a minute or two of the level, at the market. The treasury's perp path takes one market order to open and one to close, and no resting orders, so this holds for perps too. A perp trade is watched at the perp's own price.
 - A perp is closed by the action that opened it. Its collateral returns to the treasury.
 

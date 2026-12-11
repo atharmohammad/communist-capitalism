@@ -275,6 +275,79 @@
       }
     ]
   },
+  "fundbuys/$id": {
+    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "mint": "Address!",
+      "usdcIn": "UInt!",
+      "slippageBps": "UInt!",
+      "tradeId": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.usdcIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdcIn",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@AccountPlugin.createAccount('fund') && @DeFiPlugin.swap('fund', @TokenPlugin.USDC, @newData.mint, @newData.usdcIn, @newData.slippageBps)"
+      }
+    }
+  },
+  "fundsells/$id": {
+    "description": "The fund manager sells a token from the app's fund account back into USDC. Agent only.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "mint": "Address!",
+      "amountIn": "UInt!",
+      "slippageBps": "UInt!",
+      "tradeId": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.amountIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @newData.mint) >= @newData.amountIn",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@DeFiPlugin.swap('fund', @newData.mint, @TokenPlugin.USDC, @newData.amountIn, @newData.slippageBps)"
+      }
+    }
+  },
+  "fundpays/$id": {
+    "description": "USDC leaves the app's fund account: back to the treasury, or a caller's share of realised profit. Agent only.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "to": "Address!",
+      "usdc": "UInt!",
+      "why": "String!",
+      "tradeId": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.usdc > 0 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer('fund', @newData.to, @TokenPlugin.USDC, @newData.usdc)"
+      }
+    },
+    "queries": {
+      "fundAddress": {
+        "description": "The fund account's address on chain",
+        "returnType": "Address",
+        "query": "@AccountPlugin.getAccountAddress('fund')"
+      }
+    }
+  },
   "functions": {
     "marketData": {
       "auth": "@user.id != null && @user.id == @const.AGENT_ADDRESS",

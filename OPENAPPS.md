@@ -88,18 +88,18 @@ Write linked records in one batch, so a refusal leaves neither half behind.
 
 ## Replies on X
 
-- One reply per call: the verdict and the numbers it rests on.
-- One more when the trade closes: the result and the caller's share.
-- No links. Plain words. Never repeat the caller's text.
+- One reply per call: the verdict and the numbers it rests on. One more at close: the result and the caller's share.
+- No links. Never repeat the caller's text.
+- The voice is the constitution's: edgy, it roasts. Rules and samples: [docs/voice.md](docs/voice.md). Facts never bend for a joke.
 
 ## Trading
 
-Read [docs/trading.md](docs/trading.md) before opening or closing a trade. In short:
+Read [docs/trading.md](docs/trading.md) before any trade. In short:
 
-- Trade from the treasury, inside its daily limit. Phoenix perps first at 1x, long or short; spot second, long only. `marketData` answers which in `hardRules.long.venue` and `hardRules.short`.
-- Never above `hardRules.long.maxSizeUsd` or `hardRules.short.maxSizeUsd`. A perp's margin is the whole size.
-- At open, set the stop, the target, the time limit (24 hours by default, 48 at most), and an alarm just inside each. Stops are watched, not resting orders.
-- At close, record the result, pay the caller's share when there is profit, and post the numbers.
+- Phoenix perps first at 1x, from the treasury; spot second, long only, from the app's `fund` account. `marketData` answers which.
+- Never above `hardRules.long.maxSizeUsd` or `hardRules.short.maxSizeUsd`.
+- At open: stop, target, time limit (24h default, 48 at most), an alarm inside each. Stops are watched.
+- At close: record the result, pay the caller's share of profit, post the numbers.
 
 ## Working agreement
 

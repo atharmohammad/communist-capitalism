@@ -2,7 +2,7 @@
 
 How the fund manager opens, watches and closes a trade. OPENAPPS.md links here; read it before any trade.
 
-- Trade from the treasury, inside its daily limit. Phoenix perps first, spot second: `marketData` answers which in `hardRules.long.venue` and `hardRules.short`.
+- Perps trade from the treasury, inside its daily limit; spot trades from the app's `fund` account (below). Phoenix perps first, spot second: `marketData` answers which in `hardRules.long.venue` and `hardRules.short`.
 - A token with a Phoenix perp (`venue.phoenix.listed` and `priceAgrees`) is traded there at 1x, long or short. Without one, a long is a spot swap and a short is dropped: the tag reader already drops it and says so.
 - The perp is matched to the token by its CoinGecko id, never by its ticker. A perp priced more than 5% away from spot is not traded.
 - Size: never above `hardRules.long.maxSizeUsd` or `hardRules.short.maxSizeUsd`. For a perp these also hold the trade to 2% of the perp book's depth.
@@ -14,3 +14,17 @@ How the fund manager opens, watches and closes a trade. OPENAPPS.md links here; 
 - At open, set the stop, the target, the time limit (24 hours by default, 48 at most), and an alarm just inside each.
 - At close, record the result, pay the caller's share when there is profit, and post the numbers.
 
+
+## Spot trades: the fund account
+
+The creator's rule since 2026-12-11: a spot trade, buy and close, runs at once with no review, for any token that passes the hard rules. The hard rules still decide what may be bought; this only changes how fast.
+
+- `fund` is a named account of the app itself. Only the agent's wallet can move it, through three record types whose rules and hooks are in `policy.json`: `fundbuys`, `fundsells`, `fundpays`. Each is written with a data script (templates in `agent/scripts/`), which runs with no review.
+- Money in: an app funding of the trade's size into account `fund`, filed under the standing approval `fund_bridge`. It is approved on filing while it fits the approval's cap.
+- Buy: create `fundbuys/<tradeId>` with `mint`, `usdcIn` (micro-USDC), `slippageBps` (500 at most, ask 100 unless the market is moving), `tradeId`. The hook swaps that USDC from `fund` into the token. Read the record back: `_error_message` means it failed, and the token amount received is what the fund account now holds of that mint.
+- Close: create `fundsells/<tradeId>` with `mint`, `amountIn` (the whole token balance, in its base units), `slippageBps`, `tradeId`. The hook swaps it back into USDC.
+- Money out: create `fundpays/<id>` with `to`, `usdc`, `why`, `tradeId`. First the caller's share of realised profit to `handles/<handle>.wallet`, then everything left back to the treasury's address. Leave nothing in `fund` between trades.
+- Record on the trade: `venue` `spot`, the buy record's id in `openRef`, the sell's in `closeRef`, the payout's in `payoutRef`. Keep `stats/official.cashUsd` current.
+- Time each step (filed, done) on the first trades and report it to the creator.
+- If the fund account path fails, the fallback is a swap from the treasury: a close under the standing approval `close_to_usdc` runs at once; a buy waits for review.
+- First live use is unproven: the swap ran only in simulation before 2026-12-11. Until one real buy and close have gone through, say so when reporting.
