@@ -7,7 +7,8 @@ export const RULES = {
   liquidityFloorUsd: 50_000,
   minPoolAgeDays: 7,
   poolDepthShare: 0.02,
-  fundSharePerTrade: 0.2,
+  // The cap on one trade is the fund itself (the creator removed the 20% cap on 2026-12-11).
+  fundSharePerTrade: 1,
   leverage: 1,
 }
 

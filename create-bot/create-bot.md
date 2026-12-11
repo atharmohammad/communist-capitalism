@@ -88,7 +88,7 @@ npx openapps secret put COINGECKO_API_KEY --app-id <mainAppId>
 Ask for both, and wait:
 
 1. Link the bot's X account in the app's Settings on its OpenApps page. This is the account people tag. It should be an account made for the bot.
-2. Send the fund to the app's treasury, in USDC. The bot trades only from there, and never more than 20% of the fund on one trade.
+2. Send the fund to the app's treasury, in USDC. The bot trades only from there, and never more than the fund on one trade.
 
 ## 8. Start the bot
 

@@ -113,7 +113,7 @@ export const HARD_RULES: { rule: string; number: string }[] = [
   { rule: "Liquidity floor", number: "$50k in the pool" },
   { rule: "Minimum pool age", number: "7 days" },
   { rule: "Size against the pool", number: "2% of pool depth at most" },
-  { rule: "Cap per trade", number: "20% of the fund" },
+  { rule: "Cap per trade", number: "The fund itself" },
   { rule: "Shorts", number: "Only tokens with a Phoenix perp" },
   { rule: "Leverage on perps", number: "1x" },
   { rule: "Hold time", number: "24 hours by default, 48 at most" },

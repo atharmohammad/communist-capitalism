@@ -66,7 +66,7 @@ Each creator sets their own bot's rules. These are the defaults. No call can mov
 | Liquidity floor | $50k in the pool |
 | Minimum pool age | 7 days |
 | Size against the pool | 2% of pool depth at most |
-| Cap per trade | 20% of the fund, inside the treasury's daily limit |
+| Cap per trade | The fund itself: one trade may use up to all of it, inside the treasury's daily limit |
 | Leverage on perps | 1x |
 | Hold time | 24 hours by default, 48 at most |
 | Payout | Only on realised profit, only to the caller |

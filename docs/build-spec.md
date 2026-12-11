@@ -38,7 +38,7 @@ The direction is read from the words long, short, buy and sell (and longing, sho
 | Rule | Where it lives |
 | --- | --- |
 | Liquidity floor, pool age | Code: the tag reader drops the call, and `marketData` reports pass or fail |
-| 2% of pool depth, 20% of the fund | Code computes `hardRules.maxSizeUsd`; the agent must stay under it |
+| 2% of pool depth, no more than the fund | Code computes `hardRules.maxSizeUsd`; the agent must stay under it |
 | Daily spend | The treasury's daily limit, outside the agent |
 | Leverage 1x, hold time, payout only on profit, only to the caller | The agent, by the constitution, checked by the public record |
 | Who writes the record | The data rules: only the agent and the bot's code |

@@ -62,6 +62,7 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 - Read the call, the market data stored with it (`market`), the caller's record in `callers` and the hard rules. Invoke `marketData` again for fresh numbers before opening or closing a trade.
 - A new caller gets small size. A record earns more.
 - Never trade a token whose `hardRules.pass` is false, and never above `hardRules.maxSizeUsd`.
+- The cap on one trade is the fund itself (the creator's rule since 2026-12-11; it was 20% before). Up to 100% is allowed, not expected: size each trade by the call, the market data and the caller's record.
 
 ## Records the agent keeps
 
