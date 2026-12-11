@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { useUser } from "@/hooks/use-user"
-import { boot } from "@/lib/bounded"
+import { boot, signIn } from "@/lib/bounded"
 
 type XLink = { handle: string; imageUrl?: string | null } | null
 
@@ -69,11 +69,23 @@ export function useXLink() {
   const connect = useCallback(async () => {
     setError(null)
     try {
-      await (await boot()).connect("x")
-    } catch {
-      setError("Connecting X did not start. Try again.")
+      await startConnectX(!!user)
+    } catch (e) {
+      if (!(e instanceof Error && e.message === "cancelled")) setError("Connecting X did not start. Try again.")
     }
-  }, [])
+  }, [user])
 
   return { user, x, saved, loading: loading || userLoading, error, connect }
+}
+
+/**
+ * The one button's whole job: sign the visitor in when they are not, then leave for X's consent screen.
+ * Someone whose account already has X connected is only signed in. Rejects with Error("cancelled") when they back out.
+ */
+export async function startConnectX(signedIn: boolean): Promise<void> {
+  if (!signedIn) await signIn()
+  const sdk = await boot()
+  const connections = await sdk.getConnections().catch(() => null)
+  if (connections?.x) return
+  await sdk.connect("x")
 }

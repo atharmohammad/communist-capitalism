@@ -1,4 +1,3 @@
-import { CREATE_OPEN } from "@/lib/create-open"
 import { useMemo } from "react"
 import { Link } from "react-router"
 
@@ -31,33 +30,20 @@ export function Home() {
 
   return (
     <SiteShell>
-      <section className="pt-4 sm:pt-10">
+      <section className="sm:pt-6">
         {soon ? (
-          <p className="mb-4 inline-block rounded-sm border border-dashed border-input px-2 py-1 font-mono text-xs tracking-widest uppercase">Coming soon</p>
+          <p className="mb-3 inline-block rounded-sm border border-dashed border-input px-2 py-1 font-mono text-xs tracking-widest uppercase">Coming soon</p>
         ) : null}
-        <h1 className="text-6xl leading-[1.02] sm:text-8xl">
+        <h1 className="text-5xl leading-[1.02] sm:text-7xl">
           Shill me <em>a trade.</em>
         </h1>
-        <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
-          A good call on X makes money for everyone but the caller. Shill Me is a fund manager that trades on calls people tag it with. It checks every call
-          against the market, trades the strong ones with its own fund, and pays the caller half of the profit.
+        <p className="mt-3 max-w-prose text-lg leading-snug text-muted-foreground">
+          Tag {handle ? <span className="font-medium text-foreground">@{handle}</span> : "the fund manager"} on X with a call. If the trade profits, half is yours.
         </p>
-        {soon ? (
-          <p className="mt-3 max-w-prose text-lg leading-relaxed">
-            Shill Me is coming soon. It is not taking calls yet.
-            {handle ? (
-              <>
-                {" "}
-                <span className="font-medium">@{handle}</span> is the account to tag on X once it opens.
-              </>
-            ) : null}
-          </p>
-        ) : null}
+        <div className="mt-5">
+          <CallGuide />
+        </div>
       </section>
-
-      <Section title={soon ? "Get ready to call" : "Make a call"} aside={<Link to="/create" className="underline-offset-4 hover:underline">{CREATE_OPEN ? "Or create your own bot" : "Your own bot: coming soon"}</Link>}>
-        <CallGuide />
-      </Section>
 
       <Section title="The fund manager" aside={<Link to="/bot" className="underline-offset-4 hover:underline">Rules and full record</Link>}>
         {stats.error ? <LoadError /> : <StatBoard stats={stats.data} loading={stats.loading} />}
