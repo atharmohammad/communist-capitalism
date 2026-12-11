@@ -1,0 +1,32 @@
+{
+  "version": "1",
+  "name": "a person withdraws only their own USDC, to another address, for more than zero and no more than they hold; what they have seen is theirs alone",
+  "constants": {
+    "AGENT_ADDRESS": "agent"
+  },
+  "actors": {
+    "Agent": "agent",
+    "Alice": "alice",
+    "Mallory": "mallory"
+  },
+  "steps": [
+    { "op": "mock", "function": "@TokenPlugin.getBalance", "returns": 5000000 },
+    { "op": "mock", "function": "@TokenPlugin.transfer", "returns": true },
+    { "op": "as", "who": "Alice" },
+    { "op": "set", "path": "out/usdc/withdrawals/a1", "data": { "to": "bob", "usdc": 1000000 } },
+    { "op": "set", "path": "out/usdc/withdrawals/a2", "data": { "to": "bob", "usdc": 5000000 } },
+    { "op": "set", "path": "out/usdc/withdrawals/a3", "data": { "to": "alice", "usdc": 1000000 }, "shouldFail": true },
+    { "op": "set", "path": "out/usdc/withdrawals/a4", "data": { "to": "bob", "usdc": 0 }, "shouldFail": true },
+    { "op": "set", "path": "out/usdc/withdrawals/a5", "data": { "to": "bob", "usdc": 5000001 }, "shouldFail": true },
+    { "op": "set", "path": "out/sol/withdrawals/a6", "data": { "to": "bob", "usdc": 1000000 }, "shouldFail": true },
+    { "op": "set", "path": "out/usdc/withdrawals/a1", "data": { "to": "mallory", "usdc": 2000000 }, "shouldFail": true },
+    { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 100 } },
+    { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 200 } },
+    { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 50 }, "shouldFail": true },
+    { "op": "as", "who": "Mallory" },
+    { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 900 }, "shouldFail": true },
+    { "op": "set", "path": "seen/mallory", "data": { "winsSeenAt": 1 } },
+    { "op": "as", "who": "Agent" },
+    { "op": "set", "path": "seen/alice", "data": { "winsSeenAt": 900 }, "shouldFail": true }
+  ]
+}

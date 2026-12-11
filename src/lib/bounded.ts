@@ -16,6 +16,10 @@ const APP_ID = import.meta.env.VITE_APP_ID || document.querySelector<HTMLMetaEle
 // Staging apps, previews and local dev talk to the staging network; everything else is production.
 const STAGING_HOST = /(^|[-.])staging\.|^localhost$|^127\.0\.0\.1$/
 
+// A preview runs on simulated money with no chain. Everywhere else a person's own writes on chain
+// (a withdrawal from their wallet) go to Solana mainnet, and the client must be told which network to send on.
+const PREVIEW_HOST = /-preview(-staging)?\.openapps\.xyz$|^localhost$|^127\.0\.0\.1$/
+
 export type Sdk = typeof import("@bounded-sh/client")
 export type { User }
 
@@ -28,6 +32,7 @@ export function boot(): Promise<Sdk> {
       appId: APP_ID,
       // Visitors can sign in with their own Solana wallet, phones included; policy.json's "auth": { "wallets": true } lets the server accept it.
       walletLogin: true,
+      ...(PREVIEW_HOST.test(location.hostname) ? {} : { chain: "solana_mainnet" }),
       ...(STAGING_HOST.test(location.hostname) ? { network: "bounded-staging" as const } : {}),
     }
     await sdk.init(config)

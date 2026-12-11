@@ -36,11 +36,13 @@ const must = (ok, message) => {
   if (!ok) throw new Error(`pack-template: ${message}`)
 }
 
+// Functions only the platform runs: the wallet lookup, the shared receipt picture, and who pays for a caller's withdrawal.
+const PLATFORM_ONLY = ["wallet.ts", "card.ts", "sponsor.ts", join("lib", "png.ts")].map((name) => join("functions", name))
 // What a bot's app needs from this source. Anything not named here stays out.
 const TOP = [".gitignore", "DESIGN.md", "components.json", "index.html", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "vite.config.ts", "public/favicon.svg"]
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]))
-const files = [...TOP.filter((path) => existsSync(path)), ...walk("src"), ...walk("functions").filter((path) => path !== join("functions", "wallet.ts")), ...walk("agent")]
+const files = [...TOP.filter((path) => existsSync(path)), ...walk("src"), ...walk("functions").filter((path) => !PLATFORM_ONLY.includes(path)), ...walk("agent")]
 
 const stage = mkdtempSync(join(tmpdir(), "bot-template-"))
 const put = (from, to) => {
@@ -82,6 +84,14 @@ delete policy["profiles/$userId"]
 delete policy["handles/$handle"]
 delete policy.auth?.connections
 delete policy.functions.wallet
+// Callers hold their money on Shill Me, so a bot has no withdrawals, win banner or share picture of its own.
+delete policy.functions.card
+delete policy.functions.sponsor
+delete policy["seen/$userId"]
+delete policy["out/$coin/withdrawals/$id"]
+delete policy.ogRoutes
+delete policy.constants.FREE_SENDS_WALLET_DAY
+delete policy.constants.FREE_SENDS_APP_DAY
 // A bot's code calls Shill Me's wallet lookup, so its functions may reach that one address.
 for (const egress of policy.boundaries.egress) egress.allow.push(new URL(api).hostname)
 // setup-bot.mjs sets the first three. TREASURY stays unset until the bot's agent has checked it.

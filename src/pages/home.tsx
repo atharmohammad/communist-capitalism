@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { pickLiveTrades } from "@/components/live-trade"
 import { CallsFeed, Rail, Scoreboard, TradeTicket, openPnl } from "@/components/home-board"
 import { CallGuide } from "@/components/call-guide"
+import { WinBanner } from "@/components/win-banner"
 import { Blank, LoadError } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Section, SiteShell } from "@/components/site-shell"
@@ -53,6 +54,7 @@ export function Home() {
 
   return (
     <SiteShell>
+      <WinBanner />
       <section className="grid items-start gap-6 sm:pt-6 md:grid-cols-[minmax(0,1fr)_27rem] md:gap-8">
         <div>
           {soon ? (

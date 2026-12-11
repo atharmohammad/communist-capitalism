@@ -30,8 +30,22 @@
     "AGENT_ADDRESS_BOUND": true,
     "BOT": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
     "TREASURY": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
-    "CALLER_SHARE_BPS": 5000
+    "CALLER_SHARE_BPS": 5000,
+    "FREE_SENDS_WALLET_DAY": 3,
+    "FREE_SENDS_APP_DAY": 40
   },
+  "ogRoutes": [
+    {
+      "path": "/calls/:id",
+      "collection": "calls/:id",
+      "title": "$.shareTitle",
+      "description": "$.shareText",
+      "image": "$.shareImage",
+      "defaultTitle": "A call on Shill Me",
+      "defaultDescription": "Tag the Shill Me fund manager with a call on X. If the trade profits, half goes to the caller.",
+      "defaultImage": "https://shillme.openapps.xyz/card/shillme.png"
+    }
+  ],
   "build": {
     "defaultProfile": "standard",
     "profiles": {
@@ -118,6 +132,7 @@
       "sizeUsd": "Float?",
       "tradeId": "String?",
       "replyId": "String?", "replyText": "String?", "closeReplyId": "String?", "closeReplyText": "String?",
+      "shareTitle": "String?", "shareText": "String?", "shareImage": "String?",
       "postedAt": "UInt?",
       "createdAt": "UInt!",
       "judgedAt": "UInt?"
@@ -389,7 +404,62 @@
       }
     }
   },
+  "seen/$userId": {
+    "description": "What a caller has already been shown: the close time of the newest paid win whose banner they shared or closed. Theirs alone.",
+    "fields": {
+      "winsSeenAt": "UInt",
+      "updatedAt": "UInt?"
+    },
+    "rules": {
+      "read": "@user.id != null && (@user.id == $userId || @user.id == @const.AGENT_ADDRESS)",
+      "create": "@user.id != null && @user.id == $userId",
+      "update": "@user.id != null && @user.id == $userId && @newData.winsSeenAt >= @data.winsSeenAt",
+      "delete": "@user.id != null && @user.id == $userId"
+    }
+  },
+  "out/$coin/withdrawals/$id": {
+    "description": "A person sends USDC out of their own wallet to an address they typed. Their wallet signs it; no one else can write here for them, not the agent and not the app. Nothing is stored on chain.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "to": "Address!",
+      "usdc": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address != null && $coin == 'usdc' && @newData.to != @user.address && @newData.usdc > 0 && @TokenPlugin.getBalance(@user.address, @TokenPlugin.USDC) >= @newData.usdc",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer(@user.address, @newData.to, @TokenPlugin.USDC, @newData.usdc)"
+      }
+    },
+    "queries": {
+      "balance": {
+        "description": "The USDC in the signed-in person's own wallet, in millionths of a dollar",
+        "returnType": "UInt",
+        "query": "@TokenPlugin.getBalance(@user.address, @TokenPlugin.USDC)"
+      }
+    }
+  },
   "functions": {
+    "card": {
+      "auth": "true",
+      "entry": "functions/card.ts",
+      "public": true,
+      "methods": [
+        "GET"
+      ],
+      "site": true,
+      "timeout": 15
+    },
+    "sponsor": {
+      "auth": "false",
+      "entry": "functions/sponsor.ts",
+      "timeout": 5
+    },
     "marketData": {
       "auth": "@user.id != null && @user.id == @const.AGENT_ADDRESS",
       "entry": "functions/marketData.ts",

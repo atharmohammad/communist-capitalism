@@ -1,23 +1,13 @@
 import { useEffect } from "react"
-import { LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { WalletPanel } from "@/components/wallet-panel"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useUser } from "@/hooks/use-user"
 import { startConnectX } from "@/hooks/use-x-link"
-import { signOut } from "@/lib/bounded"
 
-/** "Connect X" when signed out; an avatar menu with the account and "Sign out" when signed in. */
+/** "Connect X" when signed out; the wallet balance and picture, which open the person's panel, when signed in. */
 export function UserButton() {
   const { user, loading, signInError } = useUser()
 
@@ -38,24 +28,5 @@ export function UserButton() {
     return <Button onClick={start}>Connect X</Button>
   }
 
-  const label = user.email || (user.isAnonymous ? "Guest" : "Your account")
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account">
-          <Avatar className="size-8">
-            <AvatarFallback>{label.slice(0, 1).toUpperCase()}</AvatarFallback>
-          </Avatar>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{label}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut().catch(() => toast.error("Sign-out did not finish. Try again."))}>
-          <LogOutIcon />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+  return <WalletPanel />
 }
