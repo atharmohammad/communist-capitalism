@@ -103,6 +103,5 @@ A caller can share a winning call's page on X from the site. X shows that page a
 - At the close of a winning trade, set on the call, in the same batch as the close:
   - `shareTitle`: "@<handle> told @<bot handle> to <long|short> $<TOKEN>. It won +<x.x>%."
   - `shareText`: "@<handle> owns <x.x>% of the pot now. $100 to $100,000, together."
-  - `shareImage`: `https://shillme.openapps.xyz/card/<callId>.png`
-- Every figure is the record's: the gain on the stake, the share after the score was written. Never rounded up or expected.
-- A call with none of these still shares, with a plain title and the plain picture (`/card/pot.png`). The picture itself is drawn from the records when it is asked for (`functions/card.ts`), and its share line is live.
+  - `shareImage`: the address the `card` function answers. Invoke `card` with `{ "callId": "<callId>" }` after the trade and caller records are written: it draws the picture, saves it as the public file `cards/<callId>` and answers `url`. Write that `url` here. After a win, run it again so the picture shows the new share.
+- A call with none of these still shares, with a plain title and the plain picture (`/card-pot.png`, built into the site; redraw it with `scripts/draw-plain-card.ts`). A function can only answer with text, so pictures are stored files, never served by a function.

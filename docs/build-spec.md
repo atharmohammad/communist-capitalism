@@ -14,7 +14,7 @@ Built:
 - The Callers page is "Who owns the pot": the fund against the goal, the viewer's own share, then every caller's share, largest first, own row marked (`src/components/callers-board.tsx`).
 - A call's page shows the replies as posted, then the full reasons (`verdict`), then the trade with the money put in, where, the leverage and what it added to the caller's score.
 - Perps up to 3x: `marketData` takes `leverage` and answers the lots, margin, position and `overCap`; the trade rule refuses leverage above 3. A trade's `sizeUsd` is the stake; the site's profit figures multiply the price move by the leverage.
-- Share pictures (`functions/card.ts`): the new name, the gain on a win and "@handle OWNS x% OF THE POT". The plain one is `/card/pot.png`.
+- Share pictures (`functions/card.ts`): the new name, the gain on a win and "@handle OWNS x% OF THE POT". Each is saved as the public file `cards/<callId>` and the call's `shareImage` points at it. The plain one is `/card-pot.png`, shipped with the site.
 - The tag reader's set replies are shorter, in the new voice.
 
 Not built yet:

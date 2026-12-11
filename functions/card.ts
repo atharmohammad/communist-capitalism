@@ -1,7 +1,7 @@
 // The receipt picture a shared call shows on X.
-// GET /card/<callId>.png draws that call as a receipt: who called what, how it went, and the caller's share of the pot.
-// GET /card/pot.png is the plain one for a call with nothing to show yet.
-// It reads only records anyone can already read on the site, and writes nothing.
+// card({ callId }) draws that call as a receipt (who called what, how it went, the caller's share of the pot)
+// and saves it as the public picture file cards/<callId>. The plain one, for a call with nothing to show yet,
+// ships with the site as /card-pot.png. It reads only records anyone can already read on the site.
 // Every number on it comes from the records: the gain is the trade's own, the share is the caller's score over everyone's.
 
 import { Canvas, type Rgb } from "./lib/png"
@@ -104,31 +104,28 @@ function draw(lines: Lines): Canvas {
 
 const PLAIN: Lines = { over: "ONE SHARED FUND. ANYONE CAN STEER IT.", head: "$100 TO $100,000", label: "TAG THE FUND MANAGER ON X WITH A TRADE", big: "TOGETHER", bigColour: GREEN, under: "A WIN GROWS YOUR SHARE OF THE POT" }
 
-async function picture(lines: Lines, cache: string): Promise<Response> {
-  const png = await draw(lines).png()
-  return new Response(png as any, { status: 200, headers: { "content-type": "image/png", "cache-control": cache } })
-}
+/** The plain picture's bytes: built into the site as /card-pot.png by scripts/draw-plain-card.ts. */
+export const plainCard = () => draw(PLAIN).png()
 
-export default async function card(req: Request, ctx: any) {
-  if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 })
-  const parts = new URL(req.url).pathname.split("/").filter(Boolean)
-  const rest = parts[0] === "card" ? parts.slice(1) : parts
-  const id = String(rest[0] ?? "").replace(/\.png$/i, "")
-  if (rest.length !== 1 || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return new Response("not found", { status: 404 })
-  // "shillme" is the plain card's old name, kept for links shared before the rename.
-  if (id === "pot" || id === "shillme") return picture(PLAIN, "public, max-age=86400")
-
+/**
+ * Draws one call's picture and saves it as the public file cards/<callId>. Answers its lasting address.
+ * A function can only answer with text, so the picture is a stored file and the call's shareImage points at it.
+ * Run it again after a win: the same path is replaced, so the share line on the picture is the one at that moment.
+ */
+export default async function card(args: { callId?: string }, ctx: any) {
+  const id = String(args?.callId ?? "")
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { ok: false, error: "bad_call_id" }
   const get = (path: string) => ctx.bounded.get(path).catch(() => null)
   const call: any = await get(`calls/${id}`)
-  if (!call?.handle || !call?.token) return picture(PLAIN, "public, max-age=300")
+  if (!call?.handle || !call?.token) return { ok: false, error: "no_such_call" }
   const [trade, bot, caller, stats]: any[] = await Promise.all([
     call.tradeId ? get(`trades/${call.tradeId}`) : null,
     get("bots/official"),
     get(`callers/${call.handle}`),
     get("stats/official"),
   ])
-  // A share moves with every win anyone makes, so a card that shows one is kept for minutes, not a day.
   const share = owns(String(call.handle), caller?.score, stats?.score)
-  const settled = (trade?.status === "closed" && !share) || call.status === "dropped"
-  return picture(linesFor(call, trade, String(bot?.xHandle || "trycommunist"), share), settled ? "public, max-age=86400" : share ? "public, max-age=300" : "public, max-age=60")
+  const png = await draw(linesFor(call, trade, String(bot?.xHandle || "trycommunist"), share)).png()
+  const saved = await ctx.bounded.setFile(`cards/${id}`, png, { contentType: "image/png" })
+  return { ok: true, filePath: saved.filePath, url: saved.url ?? null }
 }
