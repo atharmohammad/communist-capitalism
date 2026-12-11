@@ -1,10 +1,17 @@
-// Packs the bot template into dist/bot-template.tgz, so the live site serves it.
+// Publishes the create-a-bot files with the site: create-bot.md, oa.mjs and bot-template.tgz.
+// It does nothing while CREATE_OPEN in src/lib/create-open.ts is false, so the live site serves none of them.
 // The template is this app's own source with the platform-only parts left out and the
 // files under template/ laid over it. `npm run build` runs this after the site is built.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { gzipSync } from "node:zlib"
+
+if (!/CREATE_OPEN = true/.test(readFileSync("src/lib/create-open.ts", "utf8"))) {
+  for (const name of ["create-bot.md", "oa.mjs", "bot-template.tgz"]) rmSync(join("dist", name), { force: true })
+  console.log("create-a-bot is closed: steps and template not published")
+  process.exit(0)
+}
 
 // What a bot's app needs from this source. Anything not named here stays out.
 const TOP = [".gitignore", "DESIGN.md", "components.json", "index.html", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "vite.config.ts", "public/favicon.svg"]
@@ -63,6 +70,8 @@ for (const path of walk(stage).sort()) {
 blocks.push(Buffer.alloc(1024))
 const out = join("dist", "bot-template.tgz")
 if (!existsSync("dist")) mkdirSync("dist")
+cpSync("create-bot/create-bot.md", join("dist", "create-bot.md"))
+cpSync("create-bot/oa.mjs", join("dist", "oa.mjs"))
 writeFileSync(out, gzipSync(Buffer.concat(blocks), { level: 9 }))
 rmSync(stage, { recursive: true, force: true })
 console.log(`bot template: ${files.length + 3} files -> ${out}`)

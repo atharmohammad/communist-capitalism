@@ -4,6 +4,7 @@ import { toast } from "sonner"
 
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Button } from "@/components/ui/button"
+import { CREATE_OPEN } from "@/lib/create-open"
 
 const steps: [string, string][] = [
   ["Sign in on Shill Me and connect X", "The same account you call with."],
@@ -19,8 +20,9 @@ const costs: [string, string, string][] = [
   ["200", "about $4.40", "about $133"],
 ]
 
-// Creation opens once a person has run the steps end to end with their own account.
-const OPEN = false
+// Creation opens when the creator says so: the switch is CREATE_OPEN. While it is false this page
+// shows only "Coming soon" and one line, and none of what is below it reaches a visitor.
+const OPEN = CREATE_OPEN
 
 const PASTE = "Read https://agentcalls-6sds.openapps.xyz/create-bot.md and follow it to create my bot on Shill Me."
 
@@ -53,30 +55,36 @@ function Paste() {
 }
 
 export function CreatePage() {
+  if (!OPEN) {
+    return (
+      <SiteShell width="narrow">
+        <PageTitle title="Create your own bot" lead="Coming soon." />
+        <div className="rounded-md border border-dashed border-input px-5 py-5">
+          <p className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Coming soon</p>
+          <p className="mt-2 leading-relaxed">
+            Your own bot, with your rules, trading on calls from the people you choose. It opens after the fund manager is running well.
+          </p>
+        </div>
+        <div className="mt-8">
+          <Button asChild className="h-11 w-full sm:h-9 sm:w-auto">
+            <Link to="/bot">See the fund manager</Link>
+          </Button>
+        </div>
+      </SiteShell>
+    )
+  }
   return (
     <SiteShell width="narrow">
       <PageTitle
         title="Create your own bot"
         lead="A bot with your instructions and your rules, trading on calls from the people you choose. You set the caller's share, 20% of profit at least."
       />
-      {OPEN ? (
-        <>
-          <Paste />
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            New, and free for early users. The bot is an app you own, with its own treasury. Nothing moves money until you send the fund yourself.
-          </p>
-        </>
-      ) : (
-        <div className="rounded-md border border-dashed border-input px-5 py-5">
-          <p className="font-medium">Bot creation is not open yet.</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            The fund manager goes first, so the template you get has traded for real. This is how it will work. Until then you can{" "}
-            <Link to="/" className="underline underline-offset-4">call the fund manager</Link>.
-          </p>
-        </div>
-      )}
+      <Paste />
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        New, and free for early users. The bot is an app you own, with its own treasury. Nothing moves money until you send the fund yourself.
+      </p>
 
-      <Section title={OPEN ? "How it works" : "How it will work"}>
+      <Section title="How it works">
         <ol>
           {steps.map(([title, text], i) => (
             <li key={title} className="perforated grid grid-cols-[2rem_1fr] gap-2 py-3">

@@ -33,6 +33,14 @@ The creator's rule since 2026-12-11, until they say go:
 - The site reads `status` `closed` as coming soon and shows the handle as the account to tag once it opens.
 - When the creator says go: set `status` `live` and `listen` `anyone`.
 
+## Creating a bot: coming soon
+
+The creator's rule since 2026-12-11, until they say go for it. This go is separate from opening the fund manager to public calls.
+
+- `CREATE_OPEN` in `src/lib/create-open.ts` is false: the site marks create-a-bot "Coming soon" with one line on what it will be, and the build publishes no create steps and no template.
+- Never give the create steps to anyone, on the site, on X or in Discussion.
+- The work is kept in `create-bot/`, `template/` and `scripts/pack-template.mjs`. On go: set `CREATE_OPEN` true and release.
+
 ## Doorbells
 
 `doorbells` is the one collection that rings the agent. A write there means code found work. Read `kind`:

@@ -3,22 +3,25 @@ import { Link, NavLink } from "react-router"
 
 import { UserButton } from "@/components/user-button"
 import { useLive } from "@/hooks/use-live"
+import { CREATE_OPEN } from "@/lib/create-open"
 import { OFFICIAL, type Bot } from "@/lib/data"
 import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
 import { cn } from "@/lib/utils"
+
+const CREATE_LABEL = CREATE_OPEN ? "Create a bot" : "Create a bot (soon)"
 
 // A bot's own site has two places of its own; calling and creating happen on Shill Me.
 const links = PLATFORM
   ? [
       { to: "/bot", label: "Fund manager" },
       { to: "/callers", label: "Callers" },
-      { to: "/create", label: "Create a bot" },
+      { to: "/create", label: CREATE_LABEL },
     ]
   : [
       { to: "/", label: "Record" },
       { to: "/callers", label: "Callers" },
       { to: PLATFORM_URL, label: "Connect X" },
-      { to: PLATFORM_URL + "/create", label: "Create a bot" },
+      { to: PLATFORM_URL + "/create", label: CREATE_LABEL },
     ]
 
 function NavItem({ link, className }: { link: { to: string; label: string }; className: (active: boolean) => string }) {

@@ -10,7 +10,7 @@ Built:
 - There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Shill Me. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
 - Calls a day: the tag reader counts every tag that names a token and a direction, once, in `days/<botId>-<YYYY-MM-DD>` (UTC), including calls it drops and calls from a handle with no wallet. The site shows the average of the last seven days, counted from the first day with a call, today's count, and a bar a day.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
-- Create a bot: how it will work and what it costs. The page holds the one line a person pastes to their Claude Code or Codex, switched off (`OPEN` in `src/pages/create.tsx`) until a person has run the steps end to end.
+- Create a bot: coming soon since 2026-12-11, the creator's rule. The page says "Coming soon" with one line on what it will be, and nothing else. The switch is `CREATE_OPEN` in `src/lib/create-open.ts`: set it true and the page shows the paste line, how it works and what it costs, and the build publishes the steps. The creator opens it on their own word, apart from opening the fund manager to public calls.
 
 ## From a tag to a verdict
 
@@ -185,7 +185,7 @@ Live on the platform:
 
 ## Creating a bot
 
-Built:
+Built, and not published while `CREATE_OPEN` is false: the build then leaves `create-bot.md`, `oa.mjs` and `bot-template.tgz` out of the site. Their source is in `create-bot/`, `template/` and `scripts/pack-template.mjs`. The `wallet` lookup stays live.
 
 - `/create-bot.md` on the site: the steps a person's coding agent follows. It signs in with `npx openapps login`, creates the app with `createAgent` (no first run), clones it, unpacks the template over it, runs `setup-bot.mjs`, and publishes with `openapps propose --submit`.
 - `/oa.mjs`: a small helper that calls one OpenApps tool as the signed-in person, through `npx openapps mcp`.

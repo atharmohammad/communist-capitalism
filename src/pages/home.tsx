@@ -1,3 +1,4 @@
+import { CREATE_OPEN } from "@/lib/create-open"
 import { useMemo } from "react"
 import { Link } from "react-router"
 
@@ -54,7 +55,7 @@ export function Home() {
         ) : null}
       </section>
 
-      <Section title={soon ? "Get ready to call" : "Make a call"} aside={<Link to="/create" className="underline-offset-4 hover:underline">Or create your own bot</Link>}>
+      <Section title={soon ? "Get ready to call" : "Make a call"} aside={<Link to="/create" className="underline-offset-4 hover:underline">{CREATE_OPEN ? "Or create your own bot" : "Your own bot: coming soon"}</Link>}>
         <CallGuide />
       </Section>
 
