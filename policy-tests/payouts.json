@@ -1,0 +1,234 @@
+{
+  "version": "1",
+  "name": "fund money goes only to the treasury, or once to the caller on a close record for at most half the profit",
+  "constants": {
+    "AGENT_ADDRESS": "agent"
+  },
+  "actors": {
+    "Agent": "agent",
+    "Mallory": "mallory"
+  },
+  "steps": [
+    {
+      "op": "mock",
+      "function": "@TokenPlugin.getBalance",
+      "returns": 10000000
+    },
+    {
+      "op": "mock",
+      "function": "@TokenPlugin.transfer",
+      "returns": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "fundpays/m1",
+      "data": {
+        "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+        "usdc": 1000000,
+        "why": "x"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "mallory",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Agent"
+    },
+    {
+      "op": "set",
+      "path": "fundpays/p1",
+      "data": {
+        "to": "mallory",
+        "usdc": 1000000,
+        "why": "not the treasury"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "fundpays/p2",
+      "data": {
+        "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+        "usdc": 20000000,
+        "why": "more than the fund holds"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "fundpays/p3",
+      "data": {
+        "to": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+        "usdc": 6000000,
+        "why": "back to treasury",
+        "tradeId": "t1"
+      }
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000001,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 11000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 4000000,
+        "payoutUsdc": 1,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 1000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "expect",
+      "expr": "get(/closes/t1) == null"
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t1",
+      "data": {
+        "usdc": 1000000,
+        "why": "no close record yet"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 1000000,
+        "paidUsdc": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "closes/t1",
+      "data": {
+        "wallet": "mallory",
+        "stakeUsdc": 1,
+        "proceedsUsdc": 7000000,
+        "payoutUsdc": 3000000,
+        "paidUsdc": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t1",
+      "data": {
+        "usdc": 1000001,
+        "why": "over the share"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t1",
+      "data": {
+        "usdc": 1000000,
+        "why": "not the agent"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Agent"
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t1",
+      "data": {
+        "usdc": 1000000,
+        "why": "caller share"
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/closes/t1).paidUsdc == 1000000"
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t1",
+      "data": {
+        "usdc": 1000000,
+        "why": "paid twice"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "closes/t2",
+      "data": {
+        "wallet": "xavi",
+        "stakeUsdc": 5000000,
+        "proceedsUsdc": 4000000,
+        "payoutUsdc": 0,
+        "paidUsdc": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "callerpays/t2",
+      "data": {
+        "usdc": 1,
+        "why": "loss pays nothing"
+      },
+      "shouldFail": true
+    }
+  ]
+}
