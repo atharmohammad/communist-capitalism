@@ -27,7 +27,7 @@ In this order, for each new tag, oldest first:
 6. No pool found for the address: dropped with a reply.
 7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.
 8. A short on a token with no Phoenix perp, or whose perp is priced more than 5% from spot: dropped with a reply that says which. When Phoenix does not answer, the short is dropped with a reply that says so.
-9. Less than $5 of cash in the fund: dropped with a reply.
+9. Less than $1 of cash in the fund: dropped with a reply.
 10. Otherwise the call is stored as `new` with its market numbers.
 
 ### How a tag is read

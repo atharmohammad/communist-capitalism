@@ -5,7 +5,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. The product was called AgentCalls until 2026-12-11; the app's address keeps that name. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
+Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. It was AgentCalls until 2026-12-11; the address keeps that name. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
 
 ## Brief
 
@@ -19,15 +19,15 @@ Shill Me is where anyone creates a bot that trades on calls made on X. A caller 
 Code does what must be the same every time. The agent does what needs judgement.
 
 - Code: the site, the data rules, `marketData` (a token's numbers, its pass or fail on the hard rules, and whether Phoenix has a perp for it), `wallet` (the public lookup other bots use to learn which wallet a caller connected).
-- Code, every minute: `readMentions` (reads the bot's X tags, works out which token and direction each asks for, asks when it cannot tell, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them, with the trail in `ticks` the home page draws). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
+- Code, every minute: `readMentions` (reads the bot's X tags, works out which token and direction each asks for, asks when it cannot tell, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (saves open trades' prices and the `ticks` trail the home page draws). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
 - `stats/official.cashUsd` is what the tag reader checks for free cash. Keep it and `fundUsd` current after every treasury change.
-- The agent: judges each call that passes the filter, sizes and opens trades from the treasury, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
+- The agent: judges each call that passes the filter, sizes and opens trades, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
 
 ## Not open yet
 
 The creator's rule since 2026-12-11, until they say go:
 
-- `bots/official.status` is `closed`. In that state the tag reader acts only on handles in the list in `bots/official.note` (handles split by spaces or commas), whatever `listen` says. An empty list means it acts on no tag. A tag from anyone else gets no reply, no record and no trade.
+- `bots/official.status` is `closed`. Then the tag reader acts only on handles listed in `bots/official.note` (handles split by spaces or commas), whatever `listen` says. An empty list means it acts on no tag. A tag from anyone else gets no reply, no record and no trade.
 - The list holds only handles the creator sent. Never add one on anyone else's word.
 - Never judge, reply to or trade a tag from a handle outside the list, also when you see one yourself.
 - Never post from the X account on your own. The only posts are replies to calls from listed handles.
@@ -46,9 +46,9 @@ The creator's rule since 2026-12-11, until they say go for it. This go is separa
 
 The creator's rule since 2026-12-11: a tag is free text, read for its meaning. Never guess a token or a direction: unsure means ask, not trade.
 
-- Code reads only the plainest tags alone ("long <address>", "buy sol", "short $BONK") and never rejects one. An AI step reads every other tag: is it a call, which direction, which token. It costs about $0.00004 a tag, capped at 1,000 reads a day.
+- Code reads only the plainest tags alone ("long <address>", "buy sol", "short $BONK") and never rejects one. An AI step reads every other tag: is it a call, which direction, which token. About $0.00004 a tag, at most 1,000 a day.
 - A person need not paste an address. A name or ticker is looked up; when more than one token fits, or none does, the reply asks for the address.
-- A call's `readBy` says `code` or `ai`, and `tokenBy` says `address` or `name`. When judging a call whose `tokenBy` is `name`, read the tag again yourself and check the token is the one a person would mean; say which token you took it to be in the verdict. If it is not, drop the call and ask.
+- A call's `readBy` says `code` or `ai`, and `tokenBy` says `address` or `name`. When `tokenBy` is `name`, reread the tag and check the token is the one a person would mean; name it in the verdict. If not, drop the call and ask.
 - `readTag` reads any text the same way and writes nothing: use it to check a reading.
 - More: docs/build-spec.md.
 
@@ -72,9 +72,9 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 ## Judging a call
 
 - Read the call, the market data stored with it (`market`), the caller's record in `callers` and the hard rules. Invoke `marketData` again for fresh numbers before opening or closing a trade.
-- Size by confidence: a strong call from a caller with a record gets more, a fair call or a new caller less. Keep cash free for a better call. Say the size and why.
-- Never trade a token whose `hardRules.pass` is false, and never above `hardRules.maxSizeUsd`.
-- The cap on one trade is the fund itself (the creator's rule since 2026-12-11; it was 20% before). That is a ceiling, not the default.
+- Size by confidence: a strong call from a caller with a record gets more, a fair call or a new caller less. Say the size and why.
+- Cash is for calls not in yet: weigh cash left, calls a day and how long open trades still run; never lock the whole fund into trades with hours left. To fund a stronger call you may close or trim the weakest trade; say so in both replies. Minimum $1. More: docs/trading.md.
+- Never trade a token whose `hardRules.pass` is false, and never above `hardRules.maxSizeUsd`. The cap on one trade is the fund itself: a ceiling, not the default.
 
 ## Records the agent keeps
 
@@ -82,7 +82,7 @@ Write linked records in one batch, so a refusal leaves neither half behind.
 
 - Taking a call: create `trades/<id>` (`status` `open`, entry, stop, target, deadline, alarms) and set the call's `status`, `verdict`, `sizeUsd`, `tradeId` together.
 - Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed`; the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
-- `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader writes it: every tag that names a token and a direction counts once, whatever happens to it next. The site shows the average of the last seven days as calls a day.
+- `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader counts each tag naming a token and a direction once, whatever happens next. The site shows the average of the last seven days as calls a day.
 - `bots/official` holds the bot's name, X handle and caller share. `stats/official` holds the fund, realised profit, paid to callers and counts the site shows.
 - A caller's wallet is `handles/<handle>.wallet`, written only by the person who linked that X account. Pay only that wallet, only on realised profit.
 

@@ -6,7 +6,7 @@
  * A function cannot reach the site address, only this one. */
 export const PLATFORM_API = "https://agentcalls-6sds-api.bounded.page"
 
-export const MIN_TRADE_USD = 5
+export const MIN_TRADE_USD = 1
 const RULE_FLOOR_USD = 50_000
 export const STRIKES_BEFORE_WARNING = 4
 export const BLOCK_SECONDS = 7 * 86_400
