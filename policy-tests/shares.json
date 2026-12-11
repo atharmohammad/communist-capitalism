@@ -605,6 +605,19 @@
    "path": "sharepays/yara",
    "data": {
     "usdc": 73500000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 100000000000
+  },
+  {
+   "op": "set",
+   "path": "sharepays/yara",
+   "data": {
+    "usdc": 73500000000
    }
   },
   {
