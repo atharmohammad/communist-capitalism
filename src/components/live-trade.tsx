@@ -7,12 +7,12 @@ import { ago, pct, price, tradePoints, tradeReturnPct, usd, type Handle, type Tr
 import { cn } from "@/lib/utils"
 
 /** The caller as a person: their X picture once they have opened the site with X connected, their initial until then. */
-function CallerFace({ handle }: { handle: string }) {
+export function CallerFace({ handle, small }: { handle: string; small?: boolean }) {
   const record = useLive<Handle>(`handles/${handle}`)
   const [broken, setBroken] = useState(false)
   const url = record.data?.imageUrl?.startsWith("https://pbs.twimg.com/") ? record.data.imageUrl.replace("_normal.", "_200x200.") : null
   return (
-    <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted font-mono text-base font-medium uppercase">
+    <span className={cn("relative flex shrink-0", small ? "size-7 text-xs" : "size-11 text-base", "items-center justify-center overflow-hidden rounded-full border bg-muted font-mono font-medium uppercase")}>
       {url && !broken ? <img src={url} alt="" className="size-full object-cover" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : handle.slice(0, 1)}
     </span>
   )
@@ -27,7 +27,7 @@ function useNow(everyMs: number) {
   return now
 }
 
-function TimeLeft({ deadline }: { deadline: number }) {
+export function TimeLeft({ deadline }: { deadline: number }) {
   const left = Math.max(0, deadline - Math.floor(useNow(1000) / 1000))
   if (!left) return <>Time is up</>
   const two = (n: number) => String(n).padStart(2, "0")
@@ -39,7 +39,7 @@ function TimeLeft({ deadline }: { deadline: number }) {
 }
 
 /** "Price read 20s ago": the watcher saves a price every minute, this says how fresh the last one is. */
-function Fresh({ at }: { at?: number | null }) {
+export function Fresh({ at }: { at?: number | null }) {
   const s = Math.max(0, Math.floor(useNow(1000) / 1000) - (at ?? 0))
   if (!at) return null
   return <>price read {s < 90 ? `${s}s` : `${Math.floor(s / 60)}m`} ago</>
@@ -49,7 +49,7 @@ function Fresh({ at }: { at?: number | null }) {
  * The trade as a picture: the price since entry as a line, with the entry, stop and target drawn across it.
  * The part of the move that is profit is tinted green, the part that is loss red, and the dot is the price now.
  */
-function PriceChart({ trade }: { trade: Trade }) {
+export function PriceChart({ trade, className }: { trade: Trade; className?: string }) {
   const open = trade.status === "open"
   const long = trade.direction !== "short"
   const points = tradePoints(trade)
@@ -74,7 +74,7 @@ function PriceChart({ trade }: { trade: Trade }) {
     { at: trade.stop, label: "Stop", tone: "text-destructive" },
   ]
   return (
-    <div className="relative h-44 pr-[5.5rem] sm:h-52" role="img" aria-label={`Price of ${trade.token} since entry, with the entry, stop and target marked`}>
+    <div className={cn("relative h-44 pr-[5.5rem] sm:h-52", className)} role="img" aria-label={`Price of ${trade.token} since entry, with the entry, stop and target marked`}>
       <div className="relative h-full">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
           <defs>
