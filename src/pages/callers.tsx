@@ -16,13 +16,13 @@ import { useTradesByCall } from "@/pages/home"
 type Row = Ranked & { calls?: number | null }
 
 /** Every caller in the period, ranked by what they were really paid. Each row opens that caller's page. */
-function Ranking({ rows, pictures }: { rows: Row[]; pictures: Map<string, string> }) {
+function Ranking({ rows, pictures, anyPaid }: { rows: Row[]; pictures: Map<string, string>; anyPaid: boolean }) {
   return (
     <ol className="rounded-md border bg-card">
       {rows.map((r) => (
         <li key={r.handle} className="perforated first:border-t-0">
           <Link to={`/callers/${r.handle}`} className="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-accent/50 sm:px-4">
-            <span className="w-8 shrink-0 font-mono text-sm text-muted-foreground tabular-nums">{r.place ? `#${r.place}` : "-"}</span>
+            {anyPaid ? <span className="w-8 shrink-0 font-mono text-sm text-muted-foreground tabular-nums">{r.place ? `#${r.place}` : "-"}</span> : null}
             <Face handle={r.handle} src={pictures.get(r.handle)} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">@{r.handle}</span>
@@ -30,7 +30,7 @@ function Ranking({ rows, pictures }: { rows: Row[]; pictures: Map<string, string
                 {r.taken ? `${r.won} won of ${r.taken}` : `${count(r.calls ?? 0)} ${r.calls === 1 ? "call" : "calls"}, none taken yet`}
               </span>
             </span>
-            <span className={cn("shrink-0 font-mono tabular-nums", r.paidUsd > 0 ? "text-success" : "text-muted-foreground")}>{usd(r.paidUsd)}</span>
+            {anyPaid ? <span className={cn("shrink-0 font-mono tabular-nums", r.paidUsd > 0 ? "text-success" : "text-muted-foreground")}>{usd(r.paidUsd)}</span> : null}
           </Link>
         </li>
       ))}
@@ -95,10 +95,12 @@ export function CallersPage() {
           <LoadError />
         ) : rows.length ? (
           <>
-            <Ranking rows={rows} pictures={pictures} />
-            <p className="mt-2 text-xs text-muted-foreground">
-              Ranked by USDC paid to the caller's wallet on closed trades. Open trades never count. {period === "week" ? "A week runs Monday 00:00 UTC to Monday." : ""}
-            </p>
+            <Ranking rows={rows} pictures={pictures} anyPaid={paidEver} />
+            {paidEver ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Ranked by USDC paid to the caller's wallet on closed trades. Open trades never count. {period === "week" ? "A week runs Monday 00:00 UTC to Monday." : ""}
+              </p>
+            ) : null}
           </>
         ) : period === "week" ? (
           <Blank title="No trade has closed this week">The ranking fills as trades close. A week runs Monday 00:00 UTC to Monday.</Blank>

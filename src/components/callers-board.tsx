@@ -91,7 +91,9 @@ function Mine({ rows, period, bot }: { rows: Ranked[]; period: string; bot: stri
     return (
       <div className={box}>
         <div className={kicker}>Your place</div>
-        <div className="mt-0.5 font-medium">@{handle}, not paid yet {period}.</div>
+        <div className="mt-0.5 font-medium">
+          @{handle}, not paid yet{period ? " " + period : ""}.
+        </div>
         <p className="mt-1 text-sm leading-snug text-muted-foreground">
           <HowToCall bot={bot} />
         </p>
@@ -100,7 +102,7 @@ function Mine({ rows, period, bot }: { rows: Ranked[]; period: string; bot: stri
   }
   return (
     <div className={cn(box, "border-success/50")}>
-      <div className={kicker}>Your place {period}</div>
+      <div className={kicker}>Your place{period ? " " + period : ", all time"}</div>
       <div className="mt-1 flex items-center gap-3">
         <Face handle={handle} src={imageUrl} />
         <div className="min-w-0">
@@ -147,7 +149,7 @@ export function CallersBoard({ className }: { className?: string }) {
 
   const thisWeek = week.length > 0
   const rows = thisWeek ? week : ever
-  const period = thisWeek ? "this week" : "so far"
+  const period = thisWeek ? "this week" : ""
   const latest = payouts(trades.data, thisWeek ? since : 0).slice(0, 3)
   const top = rows.length >= 3 ? rows.slice(0, 3) : []
 
