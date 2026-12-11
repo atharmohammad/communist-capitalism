@@ -1,387 +1,417 @@
 {
-  "version": "1",
-  "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later; a perp above 3x is refused and its leverage never changes",
-  "constants": {
-    "AGENT_ADDRESS": "agent"
+ "version": "1",
+ "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later; a perp above 3x is refused and its leverage never changes; once the goal is recorded no new trade is written",
+ "constants": {
+  "AGENT_ADDRESS": "agent"
+ },
+ "actors": {
+  "Xavi": {
+   "id": "xavi",
+   "address": "xavi",
+   "x": {
+    "id": "1234567890",
+    "handle": "xavi",
+    "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg"
+   }
   },
-  "actors": {
-    "Xavi": {
-      "id": "xavi",
-      "address": "xavi",
-      "x": {
-        "id": "1234567890",
-        "handle": "xavi",
-        "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg"
-      }
-    },
-    "Agent": "agent"
+  "Agent": "agent"
+ },
+ "steps": [
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 10000000
   },
-  "steps": [
-    {
-      "op": "mock",
-      "function": "@TokenPlugin.getBalance",
-      "returns": 10000000
-    },
-    {
-      "op": "mock",
-      "function": "@DeFiPlugin.swap",
-      "returns": true
-    },
-    {
-      "op": "mock",
-      "function": "@AccountPlugin.createAccount",
-      "returns": true
-    },
-    {
-      "op": "as",
-      "who": "Xavi"
-    },
-    {
-      "op": "set",
-      "path": "handles/xavi",
-      "data": {
-        "userId": "xavi",
-        "wallet": "xavi"
-      }
-    },
-    {
-      "op": "as",
-      "who": "Agent"
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "botId": "official",
-        "callId": "1",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "fundbuys/t1",
-      "data": {
-        "mint": "So11111111111111111111111111111111111111112",
-        "usdcIn": 5000000,
-        "slippageBps": 100,
-        "tradeId": "t1",
-        "wallet": "xavi"
-      }
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "botId": "official",
-        "callId": "1",
-        "handle": "xavi",
-        "wallet": "agent",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "botId": "official",
-        "callId": "1",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 4000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "botId": "official",
-        "callId": "1",
-        "handle": "nobody",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "botId": "official",
-        "callId": "1",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      }
-    },
-    {
-      "op": "set",
-      "path": "fundbuys/t2",
-      "data": {
-        "mint": "So11111111111111111111111111111111111111112",
-        "usdcIn": 5000000,
-        "slippageBps": 100,
-        "tradeId": "t2",
-        "wallet": "agent"
-      }
-    },
-    {
-      "op": "set",
-      "path": "trades/t2",
-      "data": {
-        "botId": "official",
-        "callId": "2",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t2",
-      "data": {
-        "botId": "official",
-        "callId": "2",
-        "handle": "xavi",
-        "wallet": "agent",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "spot",
-        "sizeUsd": 5,
-        "stakeUsdc": 5000000,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t3",
-      "data": {
-        "botId": "official",
-        "callId": "3",
-        "handle": "xavi",
-        "wallet": "agent",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "phoenix",
-        "sizeUsd": 5,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t3",
-      "data": {
-        "botId": "official",
-        "callId": "3",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "phoenix",
-        "sizeUsd": 5,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000
-      }
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "status": "closed",
-        "exitPrice": 101,
-        "pnlUsd": 0.05,
-        "closedAt": 1800000600
-      }
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "wallet": "agent"
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "handle": "agent"
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t1",
-      "data": {
-        "stakeUsdc": 1
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t4",
-      "data": {
-        "botId": "official",
-        "callId": "4",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "phoenix",
-        "sizeUsd": 5,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000,
-        "leverage": 3.5
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t4",
-      "data": {
-        "botId": "official",
-        "callId": "4",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "phoenix",
-        "sizeUsd": 5,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000,
-        "leverage": 0.5
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "trades/t4",
-      "data": {
-        "botId": "official",
-        "callId": "4",
-        "handle": "xavi",
-        "wallet": "xavi",
-        "token": "SOL",
-        "mint": "So11111111111111111111111111111111111111112",
-        "direction": "long",
-        "venue": "phoenix",
-        "sizeUsd": 5,
-        "entryPrice": 100,
-        "stop": 95,
-        "target": 110,
-        "deadline": 1800003600,
-        "status": "open",
-        "openedAt": 1800000000,
-        "leverage": 3
-      }
-    },
-    {
-      "op": "set",
-      "path": "trades/t4",
-      "data": {
-        "leverage": 2
-      },
-      "shouldFail": true
-    }
-  ]
+  {
+   "op": "mock",
+   "function": "@DeFiPlugin.swap",
+   "returns": true
+  },
+  {
+   "op": "mock",
+   "function": "@AccountPlugin.createAccount",
+   "returns": true
+  },
+  {
+   "op": "as",
+   "who": "Xavi"
+  },
+  {
+   "op": "set",
+   "path": "handles/xavi",
+   "data": {
+    "userId": "xavi",
+    "wallet": "xavi"
+   }
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "botId": "official",
+    "callId": "1",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t1",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 5000000,
+    "slippageBps": 100,
+    "tradeId": "t1",
+    "wallet": "xavi"
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "botId": "official",
+    "callId": "1",
+    "handle": "xavi",
+    "wallet": "agent",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "botId": "official",
+    "callId": "1",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 4000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "botId": "official",
+    "callId": "1",
+    "handle": "nobody",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "botId": "official",
+    "callId": "1",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   }
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t2",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 5000000,
+    "slippageBps": 100,
+    "tradeId": "t2",
+    "wallet": "agent"
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t2",
+   "data": {
+    "botId": "official",
+    "callId": "2",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t2",
+   "data": {
+    "botId": "official",
+    "callId": "2",
+    "handle": "xavi",
+    "wallet": "agent",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "spot",
+    "sizeUsd": 5,
+    "stakeUsdc": 5000000,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t3",
+   "data": {
+    "botId": "official",
+    "callId": "3",
+    "handle": "xavi",
+    "wallet": "agent",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t3",
+   "data": {
+    "botId": "official",
+    "callId": "3",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "status": "closed",
+    "exitPrice": 101,
+    "pnlUsd": 0.05,
+    "closedAt": 1800000600
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "wallet": "agent"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "handle": "agent"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t1",
+   "data": {
+    "stakeUsdc": 1
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t4",
+   "data": {
+    "botId": "official",
+    "callId": "4",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "leverage": 3.5
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t4",
+   "data": {
+    "botId": "official",
+    "callId": "4",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "leverage": 0.5
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t4",
+   "data": {
+    "botId": "official",
+    "callId": "4",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "leverage": 3
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t4",
+   "data": {
+    "leverage": 2
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "stats/official",
+   "data": {
+    "goalReachedAt": 1800000000
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t5",
+   "data": {
+    "botId": "official",
+    "callId": "5",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "leverage": 3
+   },
+   "shouldFail": true
+  }
+ ]
 }
