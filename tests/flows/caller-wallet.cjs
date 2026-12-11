@@ -78,7 +78,7 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
   await a.evaluate(`(() => { [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.innerText.trim() === 'Close')?.click(); return true })()`)
   await a.goto("/callers")
   assert.ok(await until(`document.querySelector('header button[aria-label^="Your wallet"]')?.innerText.trim().startsWith('$')`, 20000), "no balance after reload")
-  const after = await a.evaluate(`document.querySelector('header button[aria-label^="Your wallet"]').innerText.trim()`)
+  const after = await a.evaluate(`document.querySelector('header button[aria-label^="Your wallet"]').innerText.trim().split('\\n')[0]`)
   say("balance before -> after", before + " -> " + after)
   assert.equal(after, "$0.00", "the wallet is not empty after withdrawing all of it")
 
