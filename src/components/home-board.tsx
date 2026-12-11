@@ -33,82 +33,124 @@ function replyLine(call: Call | null | undefined): string | null {
 // ---------------------------------------------------------------- 1. Scoreboard
 
 type Pt = { t: number; v: number }
+type CloseDot = { t: number; v: number; token: string; pnl: number }
 
-/** An open trade's profit or loss at a price, in dollars. */
+/** A trade's profit or loss at a price, in dollars. */
 function pnlAt(t: Trade, p: number): number {
   const move = tradeReturnPct(t, p)
   return move == null ? 0 : (t.sizeUsd * move) / 100
 }
 
-/** Open trades' summed profit or loss over time, from the prices the watcher saved, starting at `base`. */
-function liveSeries(open: Trade[], base: number): Pt[] {
-  const tracks = open.map((tr) => tradePoints(tr).map((pt) => ({ t: tr.openedAt + pt.s, v: pnlAt(tr, pt.p) })))
-  const times = [...new Set(tracks.flat().map((p) => p.t))].sort((x, y) => x - y)
-  const at = tracks.map(() => 0)
-  const idx = tracks.map(() => -1)
-  return times.map((time) => {
-    tracks.forEach((track, i) => {
-      while (idx[i] + 1 < track.length && track[idx[i] + 1].t <= time) idx[i] += 1
-      if (idx[i] >= 0) at[i] = track[idx[i]].v
-    })
-    return { t: time, v: base + at.reduce((sum, v) => sum + v, 0) }
+/**
+ * Unrealised profit or loss over time: at each moment, the sum over the trades open at that moment, from the prices
+ * the watcher saved. A trade counts from its open to its close; at the close its result leaves the line (a step) and
+ * a dot marks it.
+ */
+export function unrealisedSeries(trades: Trade[]): { line: Pt[]; dots: CloseDot[] } {
+  const tracks = trades.map((tr) => {
+    const pts = tradePoints(tr).map((pt) => ({ t: tr.openedAt + pt.s, v: pnlAt(tr, pt.p) }))
+    const end = tr.status === "closed" ? (tr.closedAt ?? pts[pts.length - 1]?.t ?? tr.openedAt) : null
+    // A closed trade ends on its recorded result, not on the last saved price.
+    if (end != null && pts.length) pts[pts.length - 1] = { t: end, v: tr.pnlUsd ?? pts[pts.length - 1].v }
+    return { tr, pts, end }
   })
+  const times = [...new Set(tracks.flatMap((k) => k.pts.map((p) => p.t)))].sort((x, y) => x - y)
+  const idx = tracks.map(() => -1)
+  const line: Pt[] = []
+  const dots: CloseDot[] = []
+  for (const time of times) {
+    let before = 0
+    let after = 0
+    const closing: typeof tracks = []
+    tracks.forEach((k, i) => {
+      while (idx[i] + 1 < k.pts.length && k.pts[idx[i] + 1].t <= time) idx[i] += 1
+      if (idx[i] < 0) return
+      const v = k.pts[idx[i]].v
+      if (k.end == null || time < k.end) {
+        before += v
+        after += v
+      } else if (time === k.end) {
+        before += v
+        closing.push(k)
+      }
+    })
+    line.push({ t: time, v: before })
+    if (closing.length) {
+      for (const k of closing) dots.push({ t: time, v: before, token: k.tr.token, pnl: k.tr.pnlUsd ?? 0 })
+      line.push({ t: time, v: after })
+    }
+  }
+  return { line, dots }
 }
 
 /**
- * The fund's curve. Realised profit steps at each close (solid); what is open now runs on from it as a live line (dotted),
- * drawn from the watcher's saved prices. Before any close there is only the live line.
+ * The scoreboard's line: unrealised profit or loss over time. Dotted and moving while anything is open; each close is
+ * a dot that names the token and its result on hover or tap. With nothing open it holds at zero up to now.
  */
-function ProfitCurve({ closed, open, realised }: { closed: Trade[]; open: Trade[]; realised: number }) {
-  const { steps, live } = useMemo(() => {
-    let sum = 0
-    const st: Pt[] = closed.length ? [{ t: closed[0].openedAt, v: 0 }] : []
-    for (const tr of closed) {
-      sum += tr.pnlUsd ?? 0
-      st.push({ t: tr.closedAt ?? tr.openedAt, v: sum })
-    }
-    return { steps: st, live: open.length ? liveSeries(open, realised) : [] }
-  }, [closed, open, realised])
+function PnlCurve({ closed, open }: { closed: Trade[]; open: Trade[] }) {
+  const { line, dots } = useMemo(() => unrealisedSeries([...closed, ...open]), [closed, open])
+  const [tip, setTip] = useState<number | null>(null)
   const now = Math.floor(Date.now() / 1000)
-  if (steps.length < 2 && live.length < 2) {
+  if (line.length < 2) {
     return (
       <div className="relative h-14 sm:h-16">
         <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-input" />
-        <p className="absolute inset-x-0 top-1/2 mt-1.5 text-center text-xs text-muted-foreground">The curve starts with the first trade.</p>
+        <p className="absolute inset-x-0 top-1/2 mt-1.5 text-center text-xs text-muted-foreground">The line starts with the first trade.</p>
       </div>
     )
   }
-  const all = [...steps, ...live]
-  const t0 = Math.min(...all.map((p) => p.t))
-  const t1 = Math.max(now, ...all.map((p) => p.t))
+  const last = line[line.length - 1]
+  const pts = open.length ? line : [...line, { t: Math.max(now, last.t), v: last.v }]
+  const t0 = pts[0].t
+  const t1 = Math.max(now, pts[pts.length - 1].t)
   const span = Math.max(1, t1 - t0)
-  const lo = Math.min(0, ...all.map((p) => p.v))
-  const hi = Math.max(0, ...all.map((p) => p.v))
-  const pad = (hi - lo) * 0.12 || 0.01
+  const lo = Math.min(0, ...pts.map((p) => p.v))
+  const hi = Math.max(0, ...pts.map((p) => p.v))
+  const pad = (hi - lo) * 0.14 || 0.01
   const x = (t: number) => ((t - t0) / span) * 100
   const y = (v: number) => ((hi + pad - v) / (hi - lo + 2 * pad)) * 100
-  const zero = y(0)
-  let stepD = ""
-  if (steps.length >= 2) {
-    stepD = `M${x(steps[0].t).toFixed(2)} ${y(0).toFixed(2)}`
-    for (const p of steps.slice(1)) stepD += ` H${x(p.t).toFixed(2)} V${y(p.v).toFixed(2)}`
-    // Flat until the live part starts, or until now when nothing is open.
-    stepD += ` H${(live.length ? x(live[0].t) : 100).toFixed(2)}`
-  }
-  const liveD = live.length ? "M" + live.map((p) => `${x(p.t).toFixed(2)} ${y(p.v).toFixed(2)}`).join(" L") : ""
-  const lastV = live.length ? live[live.length - 1].v : realised
-  const tone = (v: number) => (v >= 0 ? "stroke-success" : "stroke-destructive")
+  const d = "M" + pts.map((p) => `${x(p.t).toFixed(2)} ${y(p.v).toFixed(2)}`).join(" L")
+  const lastV = pts[pts.length - 1].v
+  const shown = tip != null ? dots[tip] : null
   return (
-    <div className="relative h-14 sm:h-16">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label={live.length ? "Realised profit, then open trades live" : "Realised profit over time"}>
-        <line x1="0" x2="100" y1={zero} y2={zero} vectorEffect="non-scaling-stroke" strokeDasharray="3 4" className="stroke-input" strokeWidth="1" />
-        {stepD ? <path d={stepD} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" strokeLinejoin="round" className={tone(realised)} /> : null}
-        {liveD ? <path d={liveD} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" strokeDasharray="2 3" strokeLinejoin="round" className={tone(lastV)} /> : null}
+    <div className="relative h-14 sm:h-16" onMouseLeave={() => setTip(null)}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label="Unrealised profit or loss over time">
+        <line x1="0" x2="100" y1={y(0)} y2={y(0)} vectorEffect="non-scaling-stroke" strokeDasharray="3 4" className="stroke-input" strokeWidth="1" />
+        <path d={d} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" strokeLinejoin="round" className={open.length ? (lastV >= 0 ? "stroke-success" : "stroke-destructive") : "stroke-muted-foreground"} />
       </svg>
-      {live.length ? (
+      {dots.map((dot, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label={`${dot.token} closed ${usd(dot.pnl, true)}`}
+          onMouseEnter={() => setTip(i)}
+          onFocus={() => setTip(i)}
+          onBlur={() => setTip(null)}
+          onClick={() => setTip((cur) => (cur === i ? null : i))}
+          className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+          style={{ left: `${x(dot.t)}%`, top: `${y(dot.v)}%` }}
+        >
+          <span className={cn("size-2.5 rounded-full border-2 border-card", dot.pnl > 0 ? "bg-success" : dot.pnl < 0 ? "bg-destructive" : "bg-muted-foreground")} />
+        </button>
+      ))}
+      {shown ? (
+        <div
+          role="status"
+          className="pointer-events-none absolute z-10 -translate-y-full rounded border bg-background px-2 py-1 font-mono text-[0.6875rem] whitespace-nowrap shadow-sm"
+          style={{
+            top: `calc(${y(shown.v)}% - 0.5rem)`,
+            ...(x(shown.t) > 60 ? { right: `${100 - x(shown.t)}%` } : { left: `${x(shown.t)}%` }),
+          }}
+        >
+          <span className="font-semibold">{shown.token}</span> closed{" "}
+          <span className={shown.pnl > 0 ? "text-success" : shown.pnl < 0 ? "text-destructive" : undefined}>{usd(shown.pnl, true)}</span>
+          <span className="text-muted-foreground"> · moved to realised</span>
+        </div>
+      ) : null}
+      {open.length ? (
         <span
           className="absolute size-2 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-current"
-          style={{ left: `${x(live[live.length - 1].t)}%`, top: `${y(lastV)}%`, color: lastV >= 0 ? "var(--success)" : "var(--destructive)" }}
+          style={{ left: `${x(pts[pts.length - 1].t)}%`, top: `${y(lastV)}%`, color: lastV >= 0 ? "var(--success)" : "var(--destructive)" }}
           aria-hidden
         />
       ) : null}
@@ -138,11 +180,14 @@ function Small({ name, children, tone }: { name: string; children: ReactNode; to
 }
 
 /**
- * Until the first trade closes, the big number is open trades' profit or loss, live. After that it is realised profit.
- * Each is always labelled; open profit is never shown as realised.
+ * While anything is open, the big number is unrealised PnL: every open trade's profit or loss added up, live, and the
+ * line is that figure over time. Realised profit is a small figure under it. Only with nothing open does realised
+ * profit take the big spot, under its own label, with the past line kept.
  */
 export function Scoreboard({ stats, open, loading }: { stats: Stats | null | undefined; open: Trade[]; loading: boolean }) {
-  const closed = useLive<Trade[]>("trades", { filter: { status: "closed" }, sort: { closedAt: 1 }, limit: 500 })
+  // The newest closed trades carry the line's past; read oldest first for drawing.
+  const closedLive = useLive<Trade[]>("trades", { filter: { status: "closed" }, sort: { closedAt: -1 }, limit: 100 })
+  const closed = useMemo(() => [...(closedLive.data ?? [])].reverse(), [closedLive.data])
   const days = useLive<Day[]>("days", { filter: { botId: "official" }, sort: { day: -1 }, limit: 7 })
   const realised = stats?.realisedUsd ?? 0
   const openSum = open.reduce((s, t) => s + (openPnl(t) ?? 0), 0)
@@ -150,8 +195,7 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
   const decided = wins + (stats?.losses ?? 0)
   const today = callsADay(days.data).today
   const tone = (v: number) => (v > 0 ? "text-success" : v < 0 ? "text-destructive" : undefined)
-  const anyClosed = (closed.data?.length ?? 0) > 0 || decided > 0
-  const liveMode = !anyClosed && open.length > 0
+  const liveMode = open.length > 0
   const big = liveMode ? openSum : realised
   const checkedAt = open.reduce<number | null>((m, t) => (t.lastCheckedAt && (!m || t.lastCheckedAt > m) ? t.lastCheckedAt : m), null)
   return (
@@ -159,20 +203,23 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
       <div className="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
         <div>
           <div className={cn(label, "flex items-center gap-2")}>
-            <span>{liveMode ? "In open trades, live" : "Realised profit"}</span>
-            {open.length ? (
+            <span>{liveMode ? "Unrealised PnL, live" : "Realised profit"}</span>
+            {liveMode ? (
               <span className="normal-case tracking-normal">
                 · <Checked at={checkedAt} />
               </span>
             ) : null}
           </div>
-          {loading || (liveMode === false && closed.loading && !stats) ? (
+          {loading ? (
             <Skeleton className="mt-1 h-11 w-40" />
           ) : (
             <div className={cn("font-mono text-4xl leading-tight font-medium tracking-tight tabular-nums sm:text-5xl", tone(big))}>{usd(big, big !== 0)}</div>
           )}
         </div>
-        <ProfitCurve closed={closed.data ?? []} open={open} realised={anyClosed ? realised : 0} />
+        <div>
+          <PnlCurve closed={closed} open={open} />
+          {!liveMode && closed.length ? <p className="mt-1 text-right text-[0.6875rem] text-muted-foreground">Unrealised PnL while trades were open. Nothing is open now.</p> : null}
+        </div>
       </div>
       <div className="perforated mt-3 grid grid-cols-2 gap-x-4 gap-y-2 pt-3 sm:grid-cols-4">
         {liveMode ? (
@@ -180,9 +227,7 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
             {usd(realised, realised !== 0)}
           </Small>
         ) : (
-          <Small name="In open trades, live" tone={tone(openSum)}>
-            {open.length ? usd(openSum, true) : "-"}
-          </Small>
+          <Small name="Unrealised PnL">-</Small>
         )}
         <Small name="Paid to callers">{usd(stats?.paidUsd ?? 0)}</Small>
         <Small name="Trades won">{decided ? `${wins} of ${decided}` : "-"}</Small>
