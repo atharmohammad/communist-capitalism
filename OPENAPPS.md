@@ -103,4 +103,4 @@ Read [docs/trading.md](docs/trading.md) before any trade. In short:
 
 ## Callers' money
 
-A caller's share lands in their own wallet. Only they can move it: the site's Withdraw sends all of it to an address they type, signed by them, and the app pays the fee within daily limits (`sponsor`). More: docs/build-spec.md.
+A caller's share is in their own wallet. Only they can move it: Withdraw on the site sends all of it, signed by them. More: docs/build-spec.md.
