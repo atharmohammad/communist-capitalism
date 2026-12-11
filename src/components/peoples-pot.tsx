@@ -84,7 +84,7 @@ function PotGraph({ trades, start, now }: { trades: Trade[]; start: number; now:
 function Cell({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="min-w-0 border-t-2 border-foreground pt-2 sm:border-t-0 sm:border-l-2 sm:pt-0 sm:pl-4 sm:first:border-l-0 sm:first:pl-0">
-      <div className="truncate font-heading text-3xl leading-none tabular-nums sm:text-4xl">{children}</div>
+      <div className="truncate font-heading text-3xl leading-none uppercase tabular-nums sm:text-4xl">{children}</div>
       <div className="mt-1 text-xs font-bold tracking-wide uppercase">{name}</div>
     </div>
   )

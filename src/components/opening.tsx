@@ -228,7 +228,7 @@ export function HowRow({ handle }: { handle: string }) {
             <div className="h-7 min-w-0 flex-1 border-2 border-foreground bg-card">
               <div className="h-full bg-primary" style={{ width: `${4 + 30 * grow}%` }} />
             </div>
-            <div className="w-[3.25rem] shrink-0 font-heading text-2xl leading-none tabular-nums">{(2 * grow).toFixed(1)}%</div>
+            <div className="w-[3.75rem] shrink-0 text-right font-heading text-2xl leading-none tabular-nums">{(2 * grow).toFixed(1)}%</div>
           </div>
           <div className="mt-1.5 font-heading text-[1.75rem] leading-none text-success" style={{ opacity: sum }}>
             = $2,000 <span className="font-sans text-xs font-bold text-foreground uppercase">at the goal</span>

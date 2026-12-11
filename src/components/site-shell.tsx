@@ -36,8 +36,8 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-40 border-b-2 border-foreground bg-background pt-[env(safe-area-inset-top)]">
         <div className={cn(wide, "flex h-14 items-center justify-between gap-3")}>
-          <Link to="/" className="flex min-w-0 items-center gap-2.5 font-heading text-xl leading-none tracking-wide uppercase sm:text-2xl">
-            <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
+          <Link to="/" className="flex min-w-0 items-center gap-2.5 font-heading text-[1.0625rem] leading-none tracking-wide uppercase sm:text-2xl">
+            <img src="/favicon.svg" alt="" className="size-7 shrink-0 sm:size-8" />
             <span className="truncate pt-0.5">{APP_NAME}</span>
           </Link>
           <div className="flex items-center gap-1">

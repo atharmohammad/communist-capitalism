@@ -26,7 +26,7 @@ export function UserButton() {
         toast.error("Sign-in did not finish. Try again.")
       })
     return (
-      <Button onClick={start} className="h-10 border-2 border-foreground px-4 pt-0.5 font-heading text-base tracking-wide uppercase">
+      <Button onClick={start} className="h-10 border-2 border-foreground px-3 pt-0.5 font-heading text-[0.9375rem] tracking-wide uppercase sm:px-4 sm:text-base">
         Join the party
       </Button>
     )
