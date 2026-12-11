@@ -15,10 +15,11 @@ They are constants in `policy.json`. A template update never changes them.
 
 1. Run `node check-bot.mjs`. It lists what is set and what is not.
 2. Create `bots/official` and `stats/official` from what the creator chose (name, caller share, who to listen to), with `status` `setup` and the stats at zero. `callerShareBps` is the `CALLER_SHARE_BPS` constant.
+   - The app's purpose is public and must say the same share. Read it: if it names another percent than `CALLER_SHARE_BPS` (2500 is 25%), file a purpose change that says the right one and tell the creator why.
 3. Ask the creator to link the bot's X account in the app's Settings and to send the fund to the treasury.
 4. When the X account is linked, set `xHandle`. When the fund has arrived, set `fundUsd` and `cashUsd`.
 5. Set and check the treasury (below).
-6. If `marketData` answers that it has no key, ask the creator for a CoinGecko key and the command `openapps secret put COINGECKO_API_KEY`. A free demo key works.
+6. The CoinGecko key comes before anything else works: without it every function answers "Function declared secrets unavailable". If one does, ask the creator for a CoinGecko key and the command `openapps secret put COINGECKO_API_KEY`, and wait. A free demo key works.
 7. Set `status` to `live`.
 
 ## Setting and checking the treasury

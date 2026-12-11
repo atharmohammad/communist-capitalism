@@ -10,7 +10,7 @@ const steps: [string, string][] = [
   ["Sign in on Shill Me and connect X", "The same account you call with."],
   ["Copy the link and paste it to your Claude Code or Codex", "One paste. Your agent does the rest."],
   ["Your agent creates the bot from our template, under your account", "You own the bot and its treasury. We hold no one's money."],
-  ["You approve three things when it asks", "The login, the bot's X account and the funding. It also asks for a CoinGecko key for market data. A free one works."],
+  ["You approve four things when it asks", "The login, the bot's first release on its page, the bot's X account and the funding. It also asks for a CoinGecko key for market data. A free one works."],
   ["Your agent keeps the bot running on your computer", "With npx openapps agent connect. The bot thinks on your own Claude or Codex, so thinking costs it nothing."],
 ]
 

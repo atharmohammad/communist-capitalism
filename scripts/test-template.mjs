@@ -100,8 +100,14 @@ for (const [, tool, raw] of calls) {
     for (const key of spec.need) if (!(key in args)) badCalls.push(`${tool}: "${key}" is missing`)
   }
 }
-check("every tool call in the create steps uses the tool's real fields", calls.length === 3 && badCalls.length === 0, badCalls.join("; ") || `${calls.length} calls found`)
+check("every tool call in the create steps uses the tool's real fields", calls.length === 5 && badCalls.length === 0, badCalls.join("; ") || `${calls.length} calls found`)
 check("the create steps pass the share the creator picked", steps.includes("node setup-bot.mjs --share <share>") && steps.includes("node check-bot.mjs"))
+const at = (text) => steps.indexOf(text)
+check(
+  "the steps post with the slug, connect the agent before it publishes, and put the key before First run",
+  steps.includes("--slug <identitySlug> --submit --apply") && at("secret put COINGECKO_API_KEY") > 0 && at("secret put COINGECKO_API_KEY") < at("openapps propose") && at("openapps propose") < at("openapps agent connect") && at("openapps agent connect") < at("Apply the posted change") && at("Apply the posted change") < at("under First run"),
+)
+check("the steps say the first release waits and what the two jobs cost", /waits for the person's approval on the bot's page, or goes live by itself after an hour/.test(steps) && /cents of the app's credits a day/.test(steps))
 
 // 5. Set up a pretend new app from the template.
 const AGENT = fakeAddress("a new app's agent")

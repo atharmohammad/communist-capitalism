@@ -29,6 +29,10 @@ npm ci --legacy-peer-deps && npm run build
 
 Then test: the build passes, `check-bot.mjs` prints `"ready": true` (or names only what was unset before), and the policy tests in `policy-tests/` pass. If something fails, do not publish: go back to the commit before the update and tell the creator what failed.
 
+## Why `policy.template.json` stays in the repo
+
+It is the template's rules as they were at the version installed, before this bot's own values went in. `update-bot.mjs` compares it with `policy.json` to tell whether the rules here were edited, and with the next version's file to tell what changed. Do not delete it and do not edit it: without it an update cannot tell the creator's edits from the template's own, and keeps every rule for a merge by hand. It deploys nothing; `policy.json` is what the app runs.
+
 ## What an update never changes
 
 - The four values that are this bot's own: `AGENT_ADDRESS`, `BOT`, `TREASURY` with `TREASURY_CHECKED`, and `CALLER_SHARE_BPS`.

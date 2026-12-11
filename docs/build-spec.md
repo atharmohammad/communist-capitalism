@@ -254,3 +254,16 @@ Built on the creator's request, before the bot opens to the public.
 - Share: an X post the person can edit, "I told @shillmebot to long $BIRB. It did. I got paid $12.40.", with the link to that call's page. `ogRoutes` in `policy.json` gives `/calls/<id>` its own title, text and picture for X; the picture is `/card/<callId>.png`, drawn by `functions/card.ts` with no outside service.
 - Checked on a preview with simulated money, desktop and phone: `tests/flows/caller-wallet.cjs`, rules in `policy-tests/withdrawals.json`.
 - Not proven until one real withdrawal on mainnet: that a wallet with no SOL can send (the fee and a first USDC account paid by the app), the wallet's Approve step and the confirmed "Sent" screen with its Solscan link, and how X shows the picture on a real post.
+
+## Callers page (2026-12-11)
+
+Built on the creator's request. The home page is unchanged: no leaderboard there for now.
+
+- One block, `CallersBoard` in `src/components/callers-board.tsx`, built as one component so it can go on the home page later. Then the full ranking under it (`src/pages/callers.tsx`).
+- The block: the total paid to callers this week, very large, with how many callers. On the right the signed-in caller's own place and amount; signed out, "Your name here" with Connect X; connected but not paid, that, with how to make a call. Under it two halves: the top three callers, and the last three payouts, live, each opening its call.
+- The ranking (`src/lib/board.ts`, checked by `scripts/test-board.ts`): by USDC really paid, summed from closed trades' `payoutUsd`, which the agent writes at the close as what was paid. Ties go to more wins, then to who was paid first. Open trades never count. A week runs Monday 00:00 UTC to Monday.
+- Fewer than three callers paid this week: the payouts show, no top three. Nobody paid this week: all time shows. Nobody paid ever: one line, "No caller has been paid yet. The first winning call takes first place.", with how to make a call, and the callers so far with their calls.
+- Full ranking: place, picture, handle, won of taken, paid, with a switch for this week and all time. Each row opens the caller's page. Rows are stacked, not a table, so a phone needs no sideways scroll.
+- It reads the newest 500 closed trades. Past that, the totals need a stored weekly record; not built.
+- Checked on a preview with made-up payouts in each of those states, signed in and out, desktop and phone: `tests/flows/callers.cjs`, `tests/flows/seed-callers.sh`.
+
