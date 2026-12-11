@@ -387,6 +387,7 @@ function rowStamp(call: Call | null, trade: Trade | null | undefined) {
   if (trade?.status === "closed") return (trade.pnlUsd ?? 0) > 0 ? <Stamp tone="good">Win</Stamp> : <Stamp tone="bad">Loss</Stamp>
   if (trade?.status === "open" || call?.status === "taken") return <Stamp tone="live">Open</Stamp>
   if (call?.status === "dropped") return <Stamp tone="quiet">Passed</Stamp>
+  if (call?.status === "closed") return <Stamp tone="quiet">Closed</Stamp>
   return <Stamp tone="quiet">In review</Stamp>
 }
 
