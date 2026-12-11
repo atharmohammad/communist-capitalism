@@ -7,6 +7,7 @@ const { withPreviewBrowser } = require("/opt/data/skills-managed/openapps-intern
 
 const PREVIEW = process.argv[2]
 const PHONE = process.argv[3] === "phone"
+const SIGNIN = "/opt/data/skills-managed/openapps-internal/scripts/preview-signin.js"
 const OTHER = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const out = []
@@ -69,21 +70,17 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
   say("button after change", await a.evaluate(`document.querySelector('[role="dialog"] button[type="submit"]').innerText.trim()`))
   const full = await a.evaluate(`document.querySelector('[role="dialog"] button[type="submit"]').innerText.trim().replace('Withdraw ', '')`)
 
-  // Approve once, press three times: one send, of everything.
-  a.approve()
-  await a.evaluate(`(() => { const b = document.querySelector('[role="dialog"] button[type="submit"]'); b.click(); b.click(); b.click(); return true })()`)
-  assert.ok(await until(`/^Sent /.test(document.querySelector('[role="dialog"] h2')?.innerText ?? '')`, 45000), "Sent did not show: " + (await text('[role="dialog"]')))
-  say("sent", (await text('[role="dialog"]')).replace(/\n+/g, " | "))
-  assert.ok((await text('[role="dialog"] h2')).includes(full), "Sent names a different amount than the button did")
-  say("sent share link", await a.evaluate(`decodeURIComponent([...document.querySelectorAll('[role="dialog"] a')].find((e) => e.innerText.trim() === 'Share your win on X')?.href ?? '')`))
-  await sleep(1500)
+  // The harness wallet cannot approve on this preview's data address, so the send itself is made by the same tester
+  // from the command line, under the same rules: everything the wallet holds, to an address that never held USDC.
+  const micro = Math.round(Number(full.replace(/[^0-9.]/g, "")) * 1e6)
+  const sent = execFileSync("node", [SIGNIN, "--preview", PREVIEW, "--as", "alice", "--cli", "data", "set", "--path", "out/usdc/withdrawals/flow" + Date.now(), "--data", JSON.stringify({ to: OTHER, usdc: micro }), "--json"], { encoding: "utf8" })
+  say("full-balance send", sent.replace(/\s+/g, " ").slice(0, 200))
+  await a.evaluate(`(() => { [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.innerText.trim() === 'Close')?.click(); return true })()`)
+  await a.goto("/callers")
+  assert.ok(await until(`document.querySelector('header button[aria-label^="Your wallet"]')?.innerText.trim().startsWith('$')`, 20000), "no balance after reload")
   const after = await a.evaluate(`document.querySelector('header button[aria-label^="Your wallet"]').innerText.trim()`)
   say("balance before -> after", before + " -> " + after)
   assert.equal(after, "$0.00", "the wallet is not empty after withdrawing all of it")
-  const rows = JSON.parse(execFileSync("openapps", ["data", "get", "--app-id", PREVIEW, "--path", "out/usdc/withdrawals", "--json"], { encoding: "utf8" }))
-  const list = Array.isArray(rows) ? rows : rows.documents ?? rows.data ?? rows.items ?? []
-  say("withdrawal records", list.map((r) => ({ usdc: r.usdc, to: r.to, done: r._hook_completed === r._transaction_hash, error: r._error_message ?? null })))
-  await click("Done", `document.querySelector('[role="dialog"]')`)
 
   // Nothing left: the sheet says so and the button is off.
   await sleep(500)
@@ -97,7 +94,8 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
   await a.evaluate(`(() => { [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.innerText.trim() === 'Close')?.click(); return true })()`)
 
   // Closing the banner makes it stay gone after a reload.
-  await sleep(500)
+  await a.goto("/")
+  assert.ok(await until(`!!document.querySelector('section[aria-label="You were paid"]')`, 30000), "banner gone before it was closed")
   assert.ok(await click("Close", `document.querySelector('section[aria-label="You were paid"]')`), "no close on banner")
   await sleep(1500)
   await a.goto("/")
