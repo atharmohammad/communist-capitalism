@@ -2,6 +2,9 @@
 
 export const OFFICIAL = "official"
 
+/** The fund manager's X handle, used while its record loads. */
+export const BOT_HANDLE = "shillmebot"
+
 export type Bot = {
   id: string
   name: string

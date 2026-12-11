@@ -26,6 +26,9 @@ export type LiveResult<T> = {
  *
  * Pass null to wait (for example until the user is known).
  */
+/** Failures in a row before a section says it did not load; it keeps retrying after that. */
+const SHOW_ERROR_AFTER = 3
+
 export function useLive<T = unknown>(path: string | null | undefined, options?: LiveOptions): LiveResult<T> {
   const [result, setResult] = useState<LiveResult<T>>({ data: undefined, loading: !!path, error: null })
   const optionsKey = options ? JSON.stringify(options) : ""
@@ -37,27 +40,64 @@ export function useLive<T = unknown>(path: string | null | undefined, options?: 
     }
     let active = true
     let unsubscribe: (() => Promise<void>) | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
+    let generation = 0
     setResult((previous) => ({ ...previous, loading: true, error: null }))
-    const fail = (error: unknown) => {
-      if (active) setResult((previous) => ({ ...previous, loading: false, error: error instanceof Error ? error : new Error(String(error)) }))
-    }
-    boot()
-      .then((sdk) =>
-        sdk.subscribe(path, {
-          ...(optionsKey ? JSON.parse(optionsKey) : {}),
-          onData: (data: T) => {
-            if (active) setResult({ data, loading: false, error: null })
-          },
-          onError: fail,
+
+    // A failed load or a dropped feed is retried with growing gaps (1s, 2s, 4s ... 30s) for as long as the page is open.
+    // What is already on screen stays there; the error shows only after a few failures in a row with nothing to show.
+    const start = () => {
+      const mine = ++generation
+      const fail = (error: unknown) => {
+        if (!active || mine !== generation) return
+        failures += 1
+        const err = error instanceof Error ? error : new Error(String(error))
+        setResult((previous) => ({
+          ...previous,
+          loading: previous.data === undefined && failures < SHOW_ERROR_AFTER,
+          error: previous.data === undefined && failures >= SHOW_ERROR_AFTER ? err : null,
+        }))
+        const stop = unsubscribe
+        unsubscribe = undefined
+        void stop?.().catch(() => {})
+        clearTimeout(timer)
+        timer = setTimeout(start, Math.min(30000, 1000 * 2 ** Math.min(failures - 1, 5)))
+      }
+      boot()
+        .then((sdk) =>
+          sdk.subscribe(path, {
+            ...(optionsKey ? JSON.parse(optionsKey) : {}),
+            onData: (data: T) => {
+              if (!active || mine !== generation) return
+              failures = 0
+              setResult({ data, loading: false, error: null })
+            },
+            onError: fail,
+          })
+        )
+        .then((stop) => {
+          if (active && mine === generation) unsubscribe = stop
+          else void stop()
         })
-      )
-      .then((stop) => {
-        if (active) unsubscribe = stop
-        else void stop()
-      })
-      .catch(fail)
+        .catch(fail)
+    }
+
+    // Coming back online or to the tab retries at once when the last try failed.
+    const retryNow = () => {
+      if (failures > 0 && active) {
+        clearTimeout(timer)
+        start()
+      }
+    }
+    start()
+    window.addEventListener("online", retryNow)
+    document.addEventListener("visibilitychange", retryNow)
     return () => {
       active = false
+      clearTimeout(timer)
+      window.removeEventListener("online", retryNow)
+      document.removeEventListener("visibilitychange", retryNow)
       void unsubscribe?.()
     }
   }, [path, optionsKey])

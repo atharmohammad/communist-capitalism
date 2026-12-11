@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 const label = "font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase"
 
 /** What an open trade is up or down right now, in dollars. */
-function openPnl(t: Trade): number | null {
+export function openPnl(t: Trade): number | null {
   const move = tradeReturnPct(t)
   return move == null ? null : (t.sizeUsd * move) / 100
 }

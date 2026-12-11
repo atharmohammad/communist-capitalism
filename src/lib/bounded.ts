@@ -34,6 +34,12 @@ export function boot(): Promise<Sdk> {
     signInFailure = sdk.getLoginReturnError()
     return sdk
   })
+  // A failed load (a network blip, or a release swapping files mid-load) must not stick:
+  // forget it so the next caller tries again instead of every section staying empty.
+  const attempt = client
+  attempt.catch(() => {
+    if (client === attempt) client = undefined
+  })
   return client
 }
 
