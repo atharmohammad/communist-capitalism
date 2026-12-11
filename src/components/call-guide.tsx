@@ -22,7 +22,7 @@ function Step({ n, done, title, children }: { n: number; done?: boolean; title: 
   )
 }
 
-/** Connect X here on AgentCalls: the button signs a visitor in first when they are not. */
+/** Connect X here on Shill Me: the button signs a visitor in first when they are not. */
 function ConnectX() {
   const { user, x, loading, error, connect } = useXLink()
   const press = async () => {
@@ -52,7 +52,7 @@ function ConnectX() {
   )
 }
 
-/** The whole way to make a call, in two steps. A bot's own site sends step one to AgentCalls, which holds every caller's wallet. */
+/** The whole way to make a call, in two steps. A bot's own site sends step one to Shill Me, which holds every caller's wallet. */
 export function CallGuide() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const handle = bot.data?.xHandle
@@ -62,9 +62,9 @@ export function CallGuide() {
         <ConnectX />
       ) : (
         <Step n={1} title="Connect X">
-          <p className="mt-1 text-sm text-muted-foreground">On AgentCalls, so your share of the profit has a wallet to land in.</p>
+          <p className="mt-1 text-sm text-muted-foreground">On Shill Me, so your share of the profit has a wallet to land in.</p>
           <Button asChild className="mt-3 h-11 w-full sm:h-9 sm:w-auto">
-            <a href={PLATFORM_URL}>Connect X on AgentCalls</a>
+            <a href={PLATFORM_URL}>Connect X on Shill Me</a>
           </Button>
         </Step>
       )}

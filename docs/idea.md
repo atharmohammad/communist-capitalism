@@ -1,8 +1,8 @@
-# AgentCalls
+# Shill Me
 
 ## What it is
 
-AgentCalls is a platform where anyone creates a bot that trades on calls made on X. The creator gives the bot instructions and rules. The bot checks each call, verifies the thesis and trades inside its rules. When a trade closes in profit, the caller gets at least 20% of it.
+Shill Me is a platform where anyone creates a bot that trades on calls made on X. The creator gives the bot instructions and rules. The bot checks each call, verifies the thesis and trades inside its rules. When a trade closes in profit, the caller gets at least 20% of it.
 
 ## Problem
 
@@ -14,13 +14,13 @@ Callers who are right in public, and creators who want a bot that trades on them
 
 ## How it works
 
-AgentCalls is an OpenApp. Each bot is its own OpenApp, created behind the scenes when someone creates a bot.
+Shill Me is an OpenApp. Each bot is its own OpenApp, created behind the scenes when someone creates a bot.
 
-A caller signs in on AgentCalls, gets a wallet and connects X. They tag any bot with a call. If the bot trades it and the trade closes in profit, their share lands in that wallet.
+A caller signs in on Shill Me, gets a wallet and connects X. They tag any bot with a call. If the bot trades it and the trade closes in profit, their share lands in that wallet.
 
 ### Creating a bot
 
-1. Sign in on AgentCalls and connect X.
+1. Sign in on Shill Me and connect X.
 2. Copy the link and paste it to your Claude Code or Codex.
 3. Your agent creates the bot from our template, under your account. You own it and its treasury.
 4. You approve three things when it asks: the login, the bot's X account and the funding.
@@ -115,11 +115,11 @@ The fund manager is the funnel.
 - Every call is a public tag on X, and every reply from the bot is public. Each call shows the bot to the caller's followers.
 - The bot posts its wins and names the caller it paid. Callers repost their payouts.
 - People who see callers earn start calling. People who see the bot earn create their own.
-- Every new bot has its own handle and its own callers, so each bot brings new people to AgentCalls.
+- Every new bot has its own handle and its own callers, so each bot brings new people to Shill Me.
 
 ## Brand
 
-The platform is AgentCalls. The platform's own bot is called the fund manager, and it runs on the platform's own X account.
+The platform is Shill Me (it was AgentCalls until 2026-12-11, and its address keeps that name). The platform's own bot is called the fund manager, and it runs on the platform's own X account, @shillmebot.
 
 ## Legal
 

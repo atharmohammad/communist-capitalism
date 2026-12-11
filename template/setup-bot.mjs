@@ -1,4 +1,4 @@
-// Fits the AgentCalls bot template to the app it was unpacked into.
+// Fits the Shill Me bot template to the app it was unpacked into.
 // Run it once from the root of the app's clone, after unpacking the template over it:
 //   node setup-bot.mjs
 // It keeps the app's own id and its agent's address, and takes everything else from the template.

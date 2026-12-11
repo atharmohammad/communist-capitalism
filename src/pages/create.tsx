@@ -6,7 +6,7 @@ import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { Button } from "@/components/ui/button"
 
 const steps: [string, string][] = [
-  ["Sign in on AgentCalls and connect X", "The same account you call with."],
+  ["Sign in on Shill Me and connect X", "The same account you call with."],
   ["Copy the link and paste it to your Claude Code or Codex", "One paste. Your agent does the rest."],
   ["Your agent creates the bot from our template, under your account", "You own the bot and its treasury. We hold no one's money."],
   ["You approve three things when it asks", "The login, the bot's X account and the funding. It also asks for a CoinGecko key for market data. A free one works."],
@@ -22,7 +22,7 @@ const costs: [string, string, string][] = [
 // Creation opens once a person has run the steps end to end with their own account.
 const OPEN = false
 
-const PASTE = "Read https://agentcalls-6sds.openapps.xyz/create-bot.md and follow it to create my bot on AgentCalls."
+const PASTE = "Read https://agentcalls-6sds.openapps.xyz/create-bot.md and follow it to create my bot on Shill Me."
 
 function Paste() {
   const [copied, setCopied] = useState(false)

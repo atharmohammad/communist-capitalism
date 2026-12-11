@@ -1,7 +1,7 @@
 // Reading a tag as a call, and the set sentences the bot replies with.
 // A reply never carries words from the tag or a link: only these sentences with numbers filled in.
 
-/** AgentCalls' own API address: where a bot made from the template asks which wallet a caller is paid at.
+/** Shill Me's own API address: where a bot made from the template asks which wallet a caller is paid at.
  * A function cannot reach the site address, only this one. */
 export const PLATFORM_API = "https://agentcalls-6sds-api.bounded.page"
 
@@ -91,7 +91,7 @@ export const replies = {
     return "This is the fifth tag from you I could not read as a call. A call needs a Solana mint address and a direction. After the next one I stop reading your tags for 7 days."
   },
   notConnected(): string {
-    return "I only trade calls from handles connected on AgentCalls, so I know which wallet to pay. Sign in on the AgentCalls site, connect X, then call again."
+    return "I only trade calls from handles connected on Shill Me, so I know which wallet to pay. Sign in on the Shill Me site, connect X, then call again."
   },
   calledFirst(): string {
     return "Someone called this token before you and that call is still live. I take one call per token at a time. No trade from this one."

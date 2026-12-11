@@ -7,7 +7,7 @@ Built:
 - Home: the pitch in one line, the two steps to make a call (connect X, tag the fund manager), the fund manager's totals and its calls a day, the latest calls.
 - The fund manager (a bot's own page on its site): totals, calls a day, open trades, closed trades, every call with its verdict, the hard rules.
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
-- There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to AgentCalls. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
+- There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Shill Me. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
 - Calls a day: the tag reader counts every tag that names a token and a direction, once, in `days/<botId>-<YYYY-MM-DD>` (UTC), including calls it drops and calls from a handle with no wallet. The site shows the average of the last seven days, counted from the first day with a call, today's count, and a bar a day.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
 - Create a bot: how it will work and what it costs. The page holds the one line a person pastes to their Claude Code or Codex, switched off (`OPEN` in `src/pages/create.tsx`) until a person has run the steps end to end.
@@ -21,7 +21,7 @@ In this order, for each new tag, oldest first:
 1. Its own posts, a tag already stored, and a handle that is blocked: skipped, no reply.
 2. A handle the bot does not listen to: skipped, no reply.
 3. No mint address or no direction. If the tag has nothing call-like at all (no ticker, no address, no direction), or the handle has a call in hand or made one in the last hour, it is chatter or a follow-up: skipped, no reply, no strike. Otherwise it counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
-4. Handle not connected on AgentCalls: one reply, ever, per handle.
+4. Handle not connected on Shill Me: one reply, ever, per handle.
 5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
 6. No pool found for the address: dropped with a reply.
 7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.
@@ -167,7 +167,7 @@ Not yet done with real money: opening and closing a perp from the treasury. The 
 ## Connecting and identity
 
 - A person signs in with Google or a Solana wallet and gets a wallet.
-- Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one AgentCalls account.
+- Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Shill Me account.
 - The site then saves `handles/<handle>` with the person's wallet. The rules refuse any handle X did not confirm for that person.
 
 ## Platform limits
@@ -190,11 +190,11 @@ Built:
 - `/create-bot.md` on the site: the steps a person's coding agent follows. It signs in with `npx openapps login`, creates the app with `createAgent` (no first run), clones it, unpacks the template over it, runs `setup-bot.mjs`, and publishes with `openapps propose --submit`.
 - `/oa.mjs`: a small helper that calls one OpenApps tool as the signed-in person, through `npx openapps mcp`.
 - `/bot-template.tgz`: the template. `npm run build` packs it from this app's own source (`scripts/pack-template.mjs`): the site, the functions and the rules, without the platform-only parts, with `template/` laid over it.
-- `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to AgentCalls.
-- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader has no handle list of its own, so it asks AgentCalls for the caller's wallet.
-- `GET /wallet/<handle>` on the site (the public function `wallet`): the wallet a handle connected, or 404. It reads only `handles/<handle>`, which is public already, and writes nothing. A bot's functions call it at the app's API address, because a function cannot reach a site address; a bot's rules let them reach that one host and nothing else new. When AgentCalls does not answer, the bot's tag reader leaves the tag for the next read.
+- `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to Shill Me.
+- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader has no handle list of its own, so it asks Shill Me for the caller's wallet.
+- `GET /wallet/<handle>` on the site (the public function `wallet`): the wallet a handle connected, or 404. It reads only `handles/<handle>`, which is public already, and writes nothing. A bot's functions call it at the app's API address, because a function cannot reach a site address; a bot's rules let them reach that one host and nothing else new. When Shill Me does not answer, the bot's tag reader leaves the tag for the next read.
 
-Not built: a list of everyone's bots on AgentCalls, and the $2 charge.
+Not built: a list of everyone's bots on Shill Me, and the $2 charge.
 
 ## Verify first
 
@@ -203,12 +203,12 @@ Checked on 10 December 2026, from the agent's own account:
 - `createAgent` accepts a new app with no first run. It refused a name with spaces and an emoji avatar together, and took a one-word name with no avatar. Which of the two it refused is not known.
 - The first test app failed in setup on the platform's side (copying the starter source). A second was still setting up when the run ended. So "a new app is ready in a minute" is not shown yet.
 - An agent's own login works only on its own app. So the agent cannot run the clone and publish steps as a test: a person has to, with their own login.
-- For the same reason a bot's agent cannot read `handles/<handle>` from AgentCalls with the CLI. So a bot's tag reader asks the public `/wallet/<handle>` route instead.
+- For the same reason a bot's agent cannot read `handles/<handle>` from Shill Me with the CLI. So a bot's tag reader asks the public `/wallet/<handle>` route instead.
 - The template unpacks over a stand-in app, `setup-bot.mjs` fits it, and it builds.
 
 Still open:
 
 - A Free account gets a mainnet app through `createAgent`.
 - `openapps propose --submit` publishes the template into a new bot's app in one go.
-- A treasury transfer can pay a caller who connected on AgentCalls, not on the bot's own app.
+- A treasury transfer can pay a caller who connected on Shill Me, not on the bot's own app.
 - A perp opens and closes from the treasury with real money. Resting stop and target orders are not offered on the treasury's perp path, so they stay watched.

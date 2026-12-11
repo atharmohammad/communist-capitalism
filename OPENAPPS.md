@@ -5,11 +5,11 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-AgentCalls is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the AgentCalls fund. Call it the fund manager wherever people read, never the official bot. Its records keep the key `official`.
+Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. The product was called AgentCalls until 2026-12-11; the app's address keeps that name. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
 
 ## Brief
 
-- [The idea](docs/idea.md): what AgentCalls is, how it works, money, distribution.
+- [The idea](docs/idea.md): what Shill Me is, how it works, money, distribution.
 - [Build spec](docs/build-spec.md): screens, data, functions, X, trading, market data. It records what is built and what is not yet.
 - [Design](DESIGN.md): the receipt look and why it was picked.
 
@@ -18,7 +18,7 @@ AgentCalls is where anyone creates a bot that trades on calls made on X. A calle
 Code does what must be the same every time. The agent does what needs judgement.
 
 - Code: the site, the data rules, `marketData` (a token's numbers, its pass or fail on the hard rules, and whether Phoenix has a perp for it), `wallet` (the public lookup other bots use to learn which wallet a caller connected).
-- Code, every minute: `readMentions` (reads the bot's X tags, filters them, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing until `bots/official.status` is `live`: set it, with `xHandle`, once the X account is linked.
+- Code, every minute: `readMentions` (reads the bot's X tags, filters them, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing until `bots/official.status` is `live`: set it, with `xHandle`, once the X account is linked. The handle will be `shillmebot`.
 - `stats/official.cashUsd` is what the tag reader checks for free cash. Keep it and `fundUsd` current after every treasury change.
 - The agent: judges each call that passes the filter, sizes and opens trades from the treasury, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
 

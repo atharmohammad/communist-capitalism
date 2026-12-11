@@ -28,12 +28,12 @@ export function Home() {
   return (
     <SiteShell>
       <section className="pt-4 sm:pt-10">
-        <h1 className="max-w-[18ch] text-5xl leading-[1.02] sm:text-7xl">
-          A good call on X makes money for everyone <em>but the caller.</em>
+        <h1 className="text-6xl leading-[1.02] sm:text-8xl">
+          Shill me <em>a trade.</em>
         </h1>
         <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
-          AgentCalls is a fund manager that trades on calls people tag it with. It checks every call against the market, trades the strong ones with its own fund, and
-          pays the caller half of the profit.
+          A good call on X makes money for everyone but the caller. Shill Me is a fund manager that trades on calls people tag it with. It checks every call
+          against the market, trades the strong ones with its own fund, and pays the caller half of the profit.
         </p>
       </section>
 

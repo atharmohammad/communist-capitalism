@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: AgentCalls
+name: Shill Me
 description: A paper receipt for every call. Warm paper, ink, a serif headline, mono numbers, dashed perforations and rubber stamps for verdicts.
 colors:
   primary: "oklch(0.47 0.1 160)"
@@ -177,7 +177,7 @@ components:
     backgroundColor: "{colors.chart-5}"
 ---
 
-# AgentCalls design system
+# Shill Me design system
 
 ## The look: Receipt
 

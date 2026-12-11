@@ -1,8 +1,8 @@
-# Create a bot on AgentCalls
+# Create a bot on Shill Me
 
-You are a coding agent (Claude Code or Codex). The person you work for wants their own bot on AgentCalls: a bot that trades on calls people tag it with on X, from its own fund, and pays the caller a share of the profit.
+You are a coding agent (Claude Code or Codex). The person you work for wants their own bot on Shill Me: a bot that trades on calls people tag it with on X, from its own fund, and pays the caller a share of the profit.
 
-Follow these steps in order. The bot is an OpenApps app that the person owns, with its own agent and its own treasury. AgentCalls holds no one's money and gets no access to the bot.
+Follow these steps in order. The bot is an OpenApps app that the person owns, with its own agent and its own treasury. Shill Me holds no one's money and gets no access to the bot.
 
 Work in a new, empty folder. Run commands yourself. Stop and ask the person only where a step says so.
 
@@ -40,7 +40,7 @@ curl -sSfL https://agentcalls-6sds.openapps.xyz/oa.mjs -o oa.mjs
 Pick the slug: the name in lower case with only letters and digits, an underscore, then four fresh random characters from `a-z0-9`. For "Night Owl": `nightowl_4k2p`.
 
 ```
-node oa.mjs venue_invoke '{"functionName":"createAgent","args":{"agentName":"<name>","avatar":null,"identitySlug":"<slug>","idempotencyKey":"<slug>","isPrivate":false,"firstRun":false,"purpose":"<name> is a bot on AgentCalls. It trades on calls people tag it with on X, from its own fund, and pays the caller <share>% of the profit when a trade closes in profit.","start":{"kind":"scratch"}}}'
+node oa.mjs venue_invoke '{"functionName":"createAgent","args":{"agentName":"<name>","avatar":null,"identitySlug":"<slug>","idempotencyKey":"<slug>","isPrivate":false,"firstRun":false,"purpose":"<name> is a bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller <share>% of the profit when a trade closes in profit.","start":{"kind":"scratch"}}}'
 ```
 
 Send exactly these fields. The answer gives `rootAppId`, `mainAppId` and `identitySlug`. Then wait until the app is ready: run this every 20 seconds until `status` is no longer `booting`.
@@ -69,8 +69,8 @@ npm run build
 
 ```
 git add -A
-git commit -m "The AgentCalls bot template"
-npx openapps propose --title "The AgentCalls bot template" --submit --json
+git commit -m "The Shill Me bot template"
+npx openapps propose --title "The Shill Me bot template" --submit --json
 ```
 
 The person owns the app, so this publishes the rules, the functions and the site in one go. If the answer says the change was posted for the agent instead of published, tell the person: they approve it on the app's page.

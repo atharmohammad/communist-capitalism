@@ -5,9 +5,9 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-This app is one bot on AgentCalls. It trades on calls people tag it with on X, from its own fund, and pays the caller a share when the trade closes in profit. Its creator owns it and its treasury.
+This app is one bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller a share when the trade closes in profit. Its creator owns it and its treasury.
 
-AgentCalls is at https://agentcalls-6sds.openapps.xyz. Callers sign in there and connect X, so every bot knows which wallet to pay.
+Shill Me is at https://agentcalls-6sds.openapps.xyz. Callers sign in there and connect X, so every bot knows which wallet to pay.
 
 ## The creator's settings
 
@@ -16,7 +16,7 @@ AgentCalls is at https://agentcalls-6sds.openapps.xyz. Callers sign in there and
 - `name`: the bot's name, shown on its site.
 - `xHandle`: the bot's X account, without the @.
 - `status`: `setup` until the X account is linked and the fund has arrived, then `live`. The tag reader does nothing until it is `live`.
-- `callerShareBps`: the caller's share of profit. 2000 is 20%, the least a bot on AgentCalls pays.
+- `callerShareBps`: the caller's share of profit. 2000 is 20%, the least a bot on Shill Me pays.
 - `listen`: `anyone`, `follows` (accounts the bot follows) or `list` (the handles in `note`, separated by commas).
 
 `stats/official` holds the fund, the cash free for a new trade, realised profit, what was paid to callers and the counts the site shows. Keep `fundUsd` and `cashUsd` current after every treasury change: the tag reader drops calls when `cashUsd` is under $5.
@@ -56,10 +56,10 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 
 ## The caller's wallet
 
-A caller is paid at the wallet they connected on AgentCalls. The tag reader asks AgentCalls for it before a call reaches you, and saves it on the call as `wallet`, with the caller's id as `callerId`.
+A caller is paid at the wallet they connected on Shill Me. The tag reader asks Shill Me for it before a call reaches you, and saves it on the call as `wallet`, with the caller's id as `callerId`.
 
-- A handle with no wallet there never becomes a `new` call: the tag reader replies once that the bot only trades calls from handles connected on AgentCalls (`callers/<handle>.toldToConnect`).
-- When AgentCalls does not answer, the tag reader waits and reads the tag again a minute later.
+- A handle with no wallet there never becomes a `new` call: the tag reader replies once that the bot only trades calls from handles connected on Shill Me (`callers/<handle>.toldToConnect`).
+- When Shill Me does not answer, the tag reader waits and reads the tag again a minute later.
 - Never take a call whose `wallet` is empty: a trade with no wallet to pay breaks the bot's promise. Copy `wallet` and `callerId` to the trade. Pay only that wallet, only on realised profit.
 
 ## Judging a call

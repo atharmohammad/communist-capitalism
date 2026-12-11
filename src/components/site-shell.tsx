@@ -7,7 +7,7 @@ import { OFFICIAL, type Bot } from "@/lib/data"
 import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
 import { cn } from "@/lib/utils"
 
-// A bot's own site has two places of its own; calling and creating happen on AgentCalls.
+// A bot's own site has two places of its own; calling and creating happen on Shill Me.
 const links = PLATFORM
   ? [
       { to: "/bot", label: "Fund manager" },
@@ -38,7 +38,7 @@ function NavItem({ link, className }: { link: { to: string; label: string }; cla
 
 function Wordmark() {
   const bot = useLive<Bot>(PLATFORM ? null : `bots/${OFFICIAL}`)
-  return <>{PLATFORM ? "AgentCalls" : bot.data?.name || "Bot"}</>
+  return <>{PLATFORM ? "Shill Me" : bot.data?.name || "Bot"}</>
 }
 
 /** The site frame: wordmark, the main places, the account button, and a plain footer. */
@@ -48,7 +48,8 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className={cn(column, "flex h-14 items-center justify-between gap-3")}>
-          <Link to="/" className="font-heading text-2xl leading-none">
+          <Link to="/" className="flex items-center gap-2 font-heading text-2xl leading-none">
+            {PLATFORM ? <img src="/favicon.svg" alt="" className="size-7" /> : null}
             <Wordmark />
           </Link>
           <div className="flex items-center gap-1">
@@ -84,12 +85,12 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
       <footer className="perforated">
         <div className={cn(column, "space-y-1 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground")}>
           <p>A bot can lose its fund. A call is not advice, and nothing here promises a return.</p>
-          <p>Each creator owns their bot and its fund. AgentCalls holds no one's money.</p>
+          <p>Each creator owns their bot and its fund. Shill Me holds no one's money.</p>
           {PLATFORM ? null : (
             <p>
               This bot runs on{" "}
               <a href={PLATFORM_URL} className="underline underline-offset-4">
-                AgentCalls
+                Shill Me
               </a>
               . Connect X there to be paid for a call.
             </p>

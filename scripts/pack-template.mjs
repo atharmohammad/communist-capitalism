@@ -29,7 +29,7 @@ const policy = JSON.parse(readFileSync("policy.json", "utf8"))
 delete policy["profiles/$userId"]
 delete policy["handles/$handle"]
 delete policy.auth?.connections
-// The wallet lookup is AgentCalls' own route; a bot calls it, so its functions may reach this app's API address.
+// The wallet lookup is Shill Me's own route; a bot calls it, so its functions may reach this app's API address.
 delete policy.functions.wallet
 for (const egress of policy.boundaries.egress) egress.allow.push(new URL(PLATFORM_API).hostname)
 policy.constants.AGENT_ADDRESS = "SET_BY_SETUP_BOT"
@@ -44,7 +44,7 @@ const html = readFileSync(join(stage, "index.html"), "utf8")
 writeFileSync(
   join(stage, "index.html"),
   html
-    .replace(/<title>[^<]*<\/title>/, "<title>A bot on AgentCalls</title>")
+    .replace(/<title>[^<]*<\/title>/, "<title>A bot on Shill Me</title>")
     .replace(/(<meta name="description" content=")[^"]*(")/, "$1A bot that trades on calls made on X and pays the caller a share of the profit.$2")
 )
 

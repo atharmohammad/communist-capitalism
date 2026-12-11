@@ -22,8 +22,8 @@ export function BotPage() {
   const title = PLATFORM ? "The fund manager" : bot.data?.name || "This bot"
   const lead = PLATFORM
     ? handle
-      ? `The bot that trades the AgentCalls fund. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
-      : "The bot that trades the AgentCalls fund. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
+      ? `The bot that trades the Shill Me fund. It reads its tags as @${handle} on X, trades from its own fund, and keeps this record in public.`
+      : "The bot that trades the Shill Me fund. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."
     : handle
       ? `It trades on calls people tag it with as @${handle} on X, from its own fund, and pays the caller ${share ? share / 100 + "%" : "a share"} of the profit. This is its public record.`
       : "This bot is being set up. Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here."

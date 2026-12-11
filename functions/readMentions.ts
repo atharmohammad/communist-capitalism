@@ -119,10 +119,10 @@ export default async function (_args: unknown, ctx: any) {
       counts.dropped++
     }
 
-    // AgentCalls holds the wallet each handle is paid at. The fund manager reads its own list;
-    // a bot made from the template asks AgentCalls for it.
+    // Shill Me holds the wallet each handle is paid at. The fund manager reads its own list;
+    // a bot made from the template asks Shill Me for it.
     const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
-    // AgentCalls did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
+    // Shill Me did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
     if (link === "unreachable") return "retry"
     if (!link?.wallet) {
       // One reply per unconnected handle; later calls are dropped quietly.
@@ -193,7 +193,7 @@ export default async function (_args: unknown, ctx: any) {
   return finish(db, state, passed, counts, page?.newestId ?? null)
 }
 
-/** The wallet a handle connected on AgentCalls, null when it has none, "unreachable" when AgentCalls gave no answer. */
+/** The wallet a handle connected on Shill Me, null when it has none, "unreachable" when Shill Me gave no answer. */
 async function platformWallet(handle: string): Promise<{ wallet: string; userId: string | null } | null | "unreachable"> {
   if (!/^[a-z0-9_]{1,15}$/.test(handle)) return null
   try {
