@@ -25,10 +25,22 @@ export default async function (_args: unknown, ctx: any) {
   try {
     page = await ctx.x.mentions({ ...(state?.value ? { sinceId: state.value } : {}), max: 20 })
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "x_read_failed" }
+    const why = xProblem(error) ?? (error instanceof Error && error.message ? error.message : "x_read_failed")
+    await health(db, `x_read:${why}`)
+    return { ok: false, error: why }
   }
-  const posts: any[] = (page?.posts ?? page?.data ?? []).slice().reverse()
-  if (!posts.length) return { ok: true, read: 0 }
+  // A read X refused can come back as an answer instead of an error. It is never "no new tags".
+  const list = page?.posts ?? page?.data
+  const refused = xProblem(page) ?? (Array.isArray(list) ? null : "x_read_no_list")
+  if (refused) {
+    await health(db, `x_read:${refused}`)
+    return { ok: false, error: refused }
+  }
+  const posts: any[] = list.slice().reverse()
+  if (!posts.length) {
+    await health(db, null)
+    return { ok: true, read: 0 }
+  }
 
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
   const stats = await read(`stats/${BOT_ID}`)
@@ -36,7 +48,7 @@ export default async function (_args: unknown, ctx: any) {
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
-  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0 }
+  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0, replyFailed: 0 }
 
   // Calls a day: every tag that names a token and a direction counts once, on the UTC day it was read.
   // The count is written in the same batch as the call's own record, so a stored call is never counted twice.
@@ -54,13 +66,16 @@ export default async function (_args: unknown, ctx: any) {
   const reply = async (postId: string, text: string): Promise<string | null> => {
     try {
       const out = await ctx.x.reply({ postId, text })
-      return out?.postId ?? out?.id ?? null
+      const id = out?.postId ?? out?.id ?? null
+      if (!id) counts.replyFailed++
+      return id
     } catch {
+      counts.replyFailed++
       return null
     }
   }
 
-  const handleOne = async (post: any): Promise<"retry" | void> => {
+  const handleOne = async (post: any): Promise<string | void> => {
     const postId = String(post.id)
     const handle = String(post.authorUsername ?? "").toLowerCase()
     if (!handle || handle === own) return
@@ -86,7 +101,7 @@ export default async function (_args: unknown, ctx: any) {
     const aiUsed = (await read(aiPath))?.n ?? 0
     const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
     const reading = await readTag(post.text, { postId, key, ai: ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, ageSeconds: t - postedAt })
-    if (reading.kind === "retry") return "retry"
+    if (reading.kind === "retry") return `read:${reading.why}`
     if (reading.readBy === "ai") {
       counts.ai++
       await db.set(aiPath, { n: aiUsed + 1, updatedAt: t }).catch(() => null)
@@ -142,7 +157,7 @@ export default async function (_args: unknown, ctx: any) {
     // a bot made from the template asks Shill Me for it.
     const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
     // Shill Me did not answer: leave the tag for the next read rather than take a call with no wallet to pay.
-    if (link === "unreachable") return "retry"
+    if (link === "unreachable") return "wallet_lookup"
     if (!link?.wallet) {
       // One reply per unconnected handle; later calls are dropped quietly.
       const first = caller.toldToConnect !== true
@@ -170,7 +185,7 @@ export default async function (_args: unknown, ctx: any) {
       const code = error instanceof Error ? error.message : ""
       if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(replies.notFound(), true)
       // The data source is down: leave the tag for the next read rather than judge blind.
-      else return "retry"
+      else return `market_data:${code || "failed"}`
       return
     }
     const snapshot = JSON.stringify(market)
@@ -206,9 +221,20 @@ export default async function (_args: unknown, ctx: any) {
 
   let done: string | null = state?.value ?? null
   for (const post of posts) {
-    if ((await handleOne(post)) === "retry") return finish(db, state, passed, counts, done)
+    // A step failing must not lose the tag or hide it: the tag waits for the next read, and the wait is recorded with its reason.
+    let waiting: string | void
+    try {
+      waiting = await handleOne(post)
+    } catch (error) {
+      waiting = `error:${error instanceof Error && error.message ? error.message : "unknown"}`
+    }
+    if (waiting) {
+      await health(db, `tag_waiting:${waiting}`, String(post.id))
+      return { ...(await finish(db, state, passed, counts, done)), waiting, postId: String(post.id) }
+    }
     done = String(post.id)
   }
+  await health(db, null)
   return finish(db, state, passed, counts, page?.newestId ?? null)
 }
 
@@ -228,6 +254,37 @@ async function platformWallet(handle: string): Promise<{ wallet: string; userId:
     return body?.connected === true && typeof body.wallet === "string" && body.wallet ? { wallet: body.wallet, userId: body.userId ?? null } : "unreachable"
   } catch {
     return "unreachable"
+  }
+}
+
+/** What X said was wrong, when a read or a reply came back refused; null when nothing says so. */
+function xProblem(out: any): string | null {
+  if (!out || typeof out !== "object") return null
+  const code = out.code ?? (typeof out.error === "string" ? out.error : out.error?.code)
+  if (out.ok === false || out.error || (out instanceof Error && code)) return String(code ?? out.message ?? "x_refused").slice(0, 80)
+  return null
+}
+
+/** How many reads in a row a problem lasts before the agent is rung: three minutes at one read a minute. */
+export const RING_AFTER = 3
+
+/**
+ * The reader's own record of trouble, at `botstate/reader`: `value` is what is wrong now ("" when nothing is),
+ * `n` how many reads in a row it has lasted. The agent is rung once, when it has lasted RING_AFTER reads.
+ */
+async function health(db: any, problem: string | null, ref = ""): Promise<void> {
+  const t = now()
+  const before = await db.get("botstate/reader").catch(() => null)
+  const was = String(before?.value ?? "")
+  if (!problem) {
+    if (was) await db.set("botstate/reader", { value: "", n: 0, updatedAt: t }).catch(() => null)
+    return
+  }
+  const value = `${problem}${ref ? ` ${ref}` : ""}`.slice(0, 200)
+  const n = was === value ? (before?.n ?? 0) + 1 : 1
+  await db.set("botstate/reader", { value, n, updatedAt: t }).catch(() => null)
+  if (n === RING_AFTER) {
+    await db.set(`doorbells/reader-${t}`, { kind: "reader", count: 1, refs: value, createdAt: t }).catch(() => null)
   }
 }
 

@@ -68,8 +68,8 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
-      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
+      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
+      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
       "delete": "@user.id != null && (@data.userId == @user.id || @user.id == @const.AGENT_ADDRESS)"
     }
   },

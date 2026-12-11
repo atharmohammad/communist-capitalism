@@ -47,7 +47,17 @@ export function useXLink() {
         }
       }
       try {
-        const link = await refresh()
+        let link = await refresh()
+        // The bot's own X account is never a caller. A link to it is undone on the spot, in the X connection and in the records.
+        const own = await botHandle(sdk)
+        if (link && own && link.handle === own) {
+          await unlink(sdk, user.id, link.handle)
+          link = null
+          if (active) {
+            setX(null)
+            setError(`That was @${own}, the bot's own account, so it was not connected. Switch to your own account on X, then press Connect X again.`)
+          }
+        }
         if (link && user.address) {
           await sdk.setMany([
             { path: `profiles/${user.id}`, document: { xHandle: link.handle, wallet: user.address, updatedAt: sdk.serverTimestamp() } },
@@ -75,7 +85,35 @@ export function useXLink() {
     }
   }, [user])
 
-  return { user, x, saved, loading: loading || userLoading, error, connect }
+  /** Undo the link: the X connection itself, and the handle and wallet saved for bots to look up. */
+  const disconnect = useCallback(async () => {
+    if (!user || !x) return
+    setError(null)
+    try {
+      await unlink(await boot(), user.id, x.handle)
+      setX(null)
+      setSaved(false)
+    } catch {
+      setError("Disconnecting did not finish. Try again.")
+    }
+  }, [user, x])
+
+  return { user, x, saved, loading: loading || userLoading, error, connect, disconnect }
+}
+
+const OFFICIAL_BOT = "bots/official"
+
+async function botHandle(sdk: Awaited<ReturnType<typeof boot>>): Promise<string | null> {
+  const bot = (await sdk.get(OFFICIAL_BOT).catch(() => null)) as { xHandle?: string } | null
+  return bot?.xHandle ? String(bot.xHandle).toLowerCase() : null
+}
+
+/** The saved records go first, while the person still owns them; then the X connection itself. */
+async function unlink(sdk: Awaited<ReturnType<typeof boot>>, userId: string | undefined, handle: string): Promise<void> {
+  const saved = (await sdk.get(`handles/${handle}`).catch(() => null)) as { userId?: string } | null
+  if (userId && saved?.userId === userId) await sdk.set(`handles/${handle}`, null).catch(() => null)
+  if (userId) await sdk.set(`profiles/${userId}`, null).catch(() => null)
+  await sdk.disconnect("x")
 }
 
 /**

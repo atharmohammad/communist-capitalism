@@ -6,8 +6,8 @@ import readMentions, { listedHandles } from "../functions/readMentions.ts"
 const M = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
 const tag = (id: string, authorUsername: string, text = `@shillmebot long ${M}`) => ({ id, authorUsername, text, createdAt: new Date().toISOString() })
 
-async function run(bot: Record<string, unknown>, posts: any[]) {
-  const store = new Map<string, any>([["bots/official", bot], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
+async function run(bot: Record<string, unknown>, posts: any[], mentions?: () => Promise<any>, seed: [string, any][] = []) {
+  const store = new Map<string, any>([...seed, ["bots/official", bot], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
   const writes: string[] = []
   const replies: string[] = []
   const ctx = {
@@ -17,13 +17,13 @@ async function run(bot: Record<string, unknown>, posts: any[]) {
       setMany: async (items: any[]) => items.forEach((i) => (writes.push(i.path), store.set(i.path, i.document))),
     },
     x: {
-      mentions: async () => ({ posts: posts.slice().reverse(), newestId: posts.at(-1)?.id }),
+      mentions: mentions ?? (async () => ({ posts: posts.slice().reverse(), newestId: posts.at(-1)?.id })),
       reply: async ({ postId }: any) => (replies.push(postId), { postId: "r" + postId }),
     },
     secrets: { get: async () => null },
   }
   const out: any = await readMentions(null, ctx)
-  return { out, writes, replies }
+  return { out, writes, replies, store }
 }
 
 let bad = 0
@@ -33,6 +33,22 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
 }
 const base = { name: "Shill Me fund manager", xHandle: "shillmebot", official: true, callerShareBps: 5000 }
 const onlyCursor = (writes: string[]) => writes.every((w) => w === "botstate/mentions")
+
+// X refuses the read (the 09:03 UTC tag on 2026-12-11: the account link had stopped working). Never "no new tags".
+const open = { name: "Shill Me fund manager", xHandle: "shillmebot", official: true, callerShareBps: 5000, status: "closed", note: "friend" }
+let f = await run(open, [], async () => ({ ok: false, error: "x_account_relink_required" }))
+check("X refuses the read, as an answer: the run says so", f.out.ok === false && f.out.error === "x_account_relink_required", f.out)
+check("X refuses the read: the reason is recorded", f.store.get("botstate/reader")?.value === "x_read:x_account_relink_required" && f.store.get("botstate/reader")?.n === 1, f.store.get("botstate/reader"))
+f = await run(open, [], async () => { throw Object.assign(new Error("link revoked"), { code: "x_account_relink_required" }) })
+check("X refuses the read, as an error: the run says so", f.out.ok === false && f.store.get("botstate/reader")?.n === 1, f.out)
+f = await run(open, [], async () => ({ ok: false, error: "x_account_relink_required" }), [["botstate/reader", { value: "x_read:x_account_relink_required", n: 2 }]])
+check("third failed read in a row rings the agent once", f.writes.filter((w) => w.startsWith("doorbells/reader-")).length === 1, f.writes)
+f = await run(open, [], async () => ({ ok: false, error: "x_account_relink_required" }), [["botstate/reader", { value: "x_read:x_account_relink_required", n: 3 }]])
+check("fourth failed read does not ring again", !f.writes.some((w) => w.startsWith("doorbells/")), f.writes)
+f = await run(open, [], undefined, [["botstate/reader", { value: "x_read:x_account_relink_required", n: 5 }]])
+check("a good read clears the record", f.out.ok === true && f.store.get("botstate/reader")?.value === "", f.store.get("botstate/reader"))
+f = await run(open, [])
+check("a good empty read writes nothing", f.writes.length === 0, f.writes)
 
 // Not open, empty list: a full call, an unreadable tag and plain chatter from strangers.
 let r = await run({ ...base, status: "closed", listen: "anyone", note: "" }, [tag("1", "stranger"), tag("2", "Other_One", "@shillmebot buy this"), tag("3", "third", "gm")])

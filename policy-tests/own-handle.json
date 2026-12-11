@@ -1,0 +1,79 @@
+{
+  "version": "1",
+  "name": "the bot's own X account is never linked as a caller",
+  "constants": {
+    "AGENT_ADDRESS": "agent"
+  },
+  "actors": {
+    "Holder": {
+      "id": "holder",
+      "address": "holder",
+      "x": {
+        "id": "99",
+        "handle": "shillmebot"
+      }
+    },
+    "Xavi": {
+      "id": "xavi",
+      "address": "xavi",
+      "x": {
+        "id": "1234567890",
+        "handle": "xavi"
+      }
+    },
+    "Agent": "agent"
+  },
+  "steps": [
+    {
+      "op": "as",
+      "who": "Agent"
+    },
+    {
+      "op": "set",
+      "path": "bots/official",
+      "data": {
+        "name": "Fund manager",
+        "xHandle": "shillmebot",
+        "ownerId": "agent",
+        "official": true,
+        "status": "closed",
+        "callerShareBps": 5000,
+        "listen": "list",
+        "createdAt": 1800000000
+      }
+    },
+    {
+      "op": "as",
+      "who": "Holder"
+    },
+    {
+      "op": "set",
+      "path": "handles/shillmebot",
+      "data": {
+        "userId": "holder",
+        "wallet": "holder"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi"
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/handles/xavi).wallet == 'xavi'"
+    },
+    {
+      "op": "expect",
+      "expr": "get(/handles/shillmebot) == null"
+    }
+  ]
+}

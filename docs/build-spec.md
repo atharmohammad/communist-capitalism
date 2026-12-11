@@ -226,3 +226,15 @@ Still open:
 - `openapps propose --submit` publishes the template into a new bot's app in one go.
 - A treasury transfer can pay a caller who connected on Shill Me, not on the bot's own app.
 - A perp opens and closes from the treasury with real money. Resting stop and target orders are not offered on the treasury's perp path, so they stay watched.
+
+### When the reader cannot read (2026-12-11)
+
+- A read X refuses is never taken for "no new tags". The run answers `ok: false` with the reason and writes it to `botstate/reader` (`value` what is wrong, `n` how many reads in a row). Three in a row write a `reader` doorbell, once.
+- A tag that has to wait (the AI, the token search or the market data gave no answer) is recorded the same way, as `tag_waiting:<step> <post id>`, and the run's answer names the step.
+- A good read clears the record.
+- Cause that led here: on 2026-12-11 the bot's own X account was connected on the site as a caller. That cut the link the bot reads its tags with, and the reader took every failed read for an empty one.
+
+### The bot's own handle is never a caller (2026-12-11)
+
+- The `handles` rule refuses the handle in `bots/official.xHandle`. The site undoes such a link on the spot (the X connection and the saved records) and says why.
+- Disconnect X sits next to the linked handle: it deletes `handles/<handle>` and `profiles/<user>` and removes the X connection. To switch, disconnect, change account on x.com, connect again.

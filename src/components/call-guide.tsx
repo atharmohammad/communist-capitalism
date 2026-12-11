@@ -48,7 +48,7 @@ function WhatToPost({ who, soon }: { who: string; soon: boolean }) {
  */
 export function CallGuide() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
-  const { user, x, loading, error, connect } = useXLink()
+  const { user, x, loading, error, connect, disconnect } = useXLink()
   const handle = bot.data?.xHandle
   const soon = notOpenYet(bot.data)
   const who = handle ? `@${handle}` : PLATFORM ? "the fund manager" : "the bot"
@@ -76,9 +76,14 @@ export function CallGuide() {
             <Skeleton className="h-12 w-full sm:w-48" />
           ) : x ? (
             <>
-              <h2 className="text-xl leading-7">
-                Connected as <span className="font-medium">@{x.handle}</span>
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h2 className="text-xl leading-7">
+                  Connected as <span className="font-medium">@{x.handle}</span>
+                </h2>
+                <Button variant="outline" size="sm" className="h-9" onClick={() => void disconnect()}>
+                  Disconnect X
+                </Button>
+              </div>
               {wallet ? (
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                   Your share is paid to wallet
@@ -87,6 +92,7 @@ export function CallGuide() {
                   </button>
                 </p>
               ) : null}
+              <p className="mt-1 text-sm text-muted-foreground">Wrong account? Disconnect X, switch account on x.com, then connect again.</p>
             </>
           ) : (
             <>
