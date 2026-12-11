@@ -23,6 +23,8 @@ withPreviewBrowser({ previewAppId: PREVIEW }, async ({ persona }) => {
   const alertText = () => text('[role="dialog"] [role="alert"]')
   const overflow = () => a.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
 
+  await a.cdp("Runtime.enable", {})
+  a.on("Runtime.consoleAPICalled", (e) => { if (e.type === "warning" || e.type === "error") console.log("page " + e.type + ": " + e.args.map((x) => x.value ?? x.description ?? "").join(" ").slice(0, 600)) })
   await a.goto("/")
   await a.injectSession()
   await a.goto("/")

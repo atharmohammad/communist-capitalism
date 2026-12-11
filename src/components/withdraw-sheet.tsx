@@ -129,6 +129,7 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
         setPhase({ at: "form", note: "Nothing was sent. The network did not take it in time. Try again." })
       }
     } catch (error) {
+      console.warn("withdrawal not sent:", error)
       id.current = newId()
       setPhase({ at: "form", note: failure(error) })
     } finally {
