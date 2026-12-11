@@ -65,7 +65,7 @@ export function callStamp(call: Call, trade?: Trade | null) {
     return <Stamp tone="bad">Lost {usd(Math.abs(pnl))}</Stamp>
   }
   if (call.status === "taken") return <Stamp tone="live">Taken</Stamp>
-  if (call.status === "dropped") return <Stamp tone="quiet">Dropped</Stamp>
+  if (call.status === "dropped") return <Stamp tone="bad">Denied</Stamp>
   return <Stamp tone="quiet">In review</Stamp>
 }
 

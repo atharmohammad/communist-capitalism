@@ -13,9 +13,9 @@ import { useTradesByCall } from "@/pages/home"
 export function CallersPage() {
   return (
     <SiteShell>
-      <PageTitle title="Who owns the pot" lead="Every caller's share of the pot, live. A winning call grows a share. Nothing is paid before the fund reaches $100,000." />
+      <PageTitle title="Comrades" lead="Who owns the pot: every caller's share of the pot, live. A winning call grows a share. Nothing is paid before the fund reaches $100,000." />
       <PotBoard />
-      <Section title="Every caller's share" aside="Largest first">
+      <Section title="Every comrade's share" aside="Largest first">
         <ShareTable />
       </Section>
     </SiteShell>

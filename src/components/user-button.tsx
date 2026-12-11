@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useUser } from "@/hooks/use-user"
 import { startConnectX } from "@/hooks/use-x-link"
 
-/** "Connect X" when signed out; the wallet balance and picture, which open the person's panel, when signed in. */
+/** "Join the party" when signed out; the wallet balance and picture, which open the person's panel, when signed in. */
 export function UserButton() {
   const { user, loading, signInError } = useUser()
 
@@ -16,16 +16,20 @@ export function UserButton() {
     if (signInError) toast.error("Sign-in did not finish. Try again.")
   }, [signInError])
 
-  if (loading) return <Skeleton className="size-9 rounded-full" />
+  if (loading) return <Skeleton className="h-10 w-28" />
 
-  // Signed out, the header offers the same one action as the home page: Connect X signs a visitor in on the way.
+  // Signed out, the header offers one action: Join the party signs a visitor in with Google, then connects X.
   if (!user) {
     const start = () =>
       startConnectX(false).catch((error: unknown) => {
         if (error instanceof Error && error.message === "cancelled") return
         toast.error("Sign-in did not finish. Try again.")
       })
-    return <Button onClick={start}>Connect X</Button>
+    return (
+      <Button onClick={start} className="h-10 border-2 border-foreground px-4 pt-0.5 font-heading text-base tracking-wide uppercase">
+        Join the party
+      </Button>
+    )
   }
 
   return <WalletPanel />

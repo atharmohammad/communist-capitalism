@@ -13,8 +13,8 @@ const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)
 
 function Num({ n, done }: { n: number; done?: boolean }) {
   return (
-    <div className="flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs">
-      {done ? <CheckIcon className="size-3.5 text-success" aria-label="Done" /> : n}
+    <div className="flex size-7 shrink-0 items-center justify-center bg-foreground pt-0.5 font-heading text-sm text-background">
+      {done ? <CheckIcon className="size-3.5" aria-label="Done" /> : n}
     </div>
   )
 }
@@ -42,14 +42,14 @@ export function CallGuide({ className }: { className?: string }) {
   const row = "flex items-center gap-3 px-3 py-3"
 
   return (
-    <div className={cn("rounded-md border bg-card", className)}>
-      <ol className="divide-y divide-dashed divide-input" aria-label="How to make a call">
+    <div className={cn("border-2 border-foreground bg-card", className)}>
+      <ol className="divide-y-2 divide-foreground" aria-label="How to make a call">
         <li className={row}>
           <Num n={1} done={PLATFORM && !!x} />
           {!PLATFORM ? (
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Button asChild className="h-10 shrink-0 px-4">
-                <a href={PLATFORM_URL}>Connect X</a>
+                <a href={PLATFORM_URL}>Join the party</a>
               </Button>
               <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free.</p>
             </div>
@@ -74,7 +74,7 @@ export function CallGuide({ className }: { className?: string }) {
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Button className="h-10 shrink-0 px-4" onClick={() => void connect()}>
-                Connect X
+                {user ? "Connect X" : "Join the party"}
               </Button>
               <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free: the payout needs a wallet, and signing in makes yours.</p>
             </div>

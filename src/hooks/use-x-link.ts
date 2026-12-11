@@ -121,7 +121,7 @@ async function unlink(sdk: Awaited<ReturnType<typeof boot>>, userId: string | un
  * Someone whose account already has X connected is only signed in. Rejects with Error("cancelled") when they back out.
  */
 export async function startConnectX(signedIn: boolean): Promise<void> {
-  if (!signedIn) await signIn({ title: "Connect X", subtitle: "Sign in with Google, then connect X. X asks you to confirm, and you are done." })
+  if (!signedIn) await signIn({ title: "Join the party", subtitle: "Sign in with Google, then connect X. X asks you to confirm, and you are done." })
   const sdk = await boot()
   const connections = await sdk.getConnections().catch(() => null)
   if (connections?.x) return

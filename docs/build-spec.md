@@ -19,7 +19,7 @@ Built:
 
 Not built yet:
 
-- The home page's new layout (the counter, the four-step visual, who owns the pot, compact open trades). The creator is sending the design. The home page keeps its old layout with the new words.
+- The home page's brutalist design (creator's steer 46, 2026-12-11) is built: `src/components/opening.tsx` (title, four numbers with the rabbit, the animated three-step row, the red arrow), `src/components/peoples-pot.tsx` (live pot, its line, started with, calls won, comrades, paid out at the goal), the trades as one sideways row and All calls in `src/components/home-board.tsx`. The whole site wears the look (`src/index.css`, `DESIGN.md`). The creator's reference file could not be opened from the agent's folder, so it was built from their written description; the rabbit is the agent's own drawing until the creator's art arrives. A new logo is coming.
 - Anything for after the goal. The whole pot is paid out and the bot stops; what comes next is the creator's to decide. The rules freeze scores and refuse new buys and trades once the goal record exists.
 - The faster first view: dropped for now by the creator. Its work is on an unmerged branch.
 

@@ -90,7 +90,7 @@ function Mine({ rows }: { rows: ShareRow[] }) {
           <p className="mt-0.5 text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Your winning calls then count toward a share. Free.</p>
         </div>
         <Button className="h-10" onClick={start}>
-          Connect X
+          {user ? "Connect X" : "Join the party"}
         </Button>
       </div>
     )
@@ -124,7 +124,7 @@ export function ShareTable({ limit, className }: { limit?: number; className?: s
   if (loading) return <Skeleton className={cn("h-48 w-full rounded-md", className)} />
   if (!rows.length) {
     return (
-      <Blank title="Nobody owns any of the pot yet">
+      <Blank title="No comrade owns any of the pot yet">
         The first winning call owns the whole pot until someone else wins. Tag @{botHandle} on X with a token and long or short.
       </Blank>
     )
@@ -171,7 +171,7 @@ export function ShareTable({ limit, className }: { limit?: number; className?: s
       {limit && rows.length > limit ? (
         <p className="mt-2 text-sm">
           <Link to="/callers" className="underline underline-offset-4">
-            See all {rows.length} callers
+            See all {rows.length} comrades
           </Link>
         </p>
       ) : null}

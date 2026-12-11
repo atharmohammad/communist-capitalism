@@ -13,7 +13,7 @@ export function CallerFace({ handle, small }: { handle: string; small?: boolean 
   const [broken, setBroken] = useState(false)
   const url = record.data?.imageUrl?.startsWith("https://pbs.twimg.com/") ? record.data.imageUrl.replace("_normal.", "_200x200.") : null
   return (
-    <span className={cn("relative flex shrink-0", small ? "size-7 text-xs" : "size-11 text-base", "items-center justify-center overflow-hidden rounded-full border bg-muted font-mono font-medium uppercase")}>
+    <span className={cn("relative flex shrink-0", small ? "size-7 text-xs" : "size-11 text-base", "items-center justify-center overflow-hidden border-2 border-foreground bg-muted font-heading uppercase")}>
       {url && !broken ? <img src={url} alt="" className="size-full object-cover" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : handle.slice(0, 1)}
     </span>
   )
