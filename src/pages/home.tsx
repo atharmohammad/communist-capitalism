@@ -53,7 +53,7 @@ export function Home() {
 
   return (
     <SiteShell>
-      <section className="grid items-start gap-6 sm:pt-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-10">
+      <section className="grid items-start gap-6 sm:pt-6 md:grid-cols-[minmax(0,1fr)_27rem] md:gap-8">
         <div>
           {soon ? (
             <p className="mb-3 inline-block rounded-sm border border-dashed border-input px-2 py-1 font-mono text-xs tracking-widest uppercase">Coming soon</p>

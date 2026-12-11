@@ -36,5 +36,7 @@ if ((query.get("code") || query.get("error")) && query.get("state")) {
     document.getElementById("root")!.textContent = error instanceof Error ? error.message : "Sign-in failed. Reload to retry."
   })
 } else {
+  // Start loading the data client now, while React renders, instead of when the first section asks for it.
+  void boot().catch(() => {})
   render()
 }

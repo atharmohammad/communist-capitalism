@@ -13,40 +13,15 @@ const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)
 
 function Num({ n, done }: { n: number; done?: boolean }) {
   return (
-    <div className="flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs">
-      {done ? <CheckIcon className="size-4 text-success" aria-label="Done" /> : n}
-    </div>
-  )
-}
-
-/** What to post, as the post itself, and a button that opens X with it typed in. While the bot is not open the button waits. */
-function WhatToPost({ who, soon }: { who: string; soon: boolean }) {
-  return (
-    <div>
-      <p className="rounded-sm border border-dashed border-input bg-background px-3 py-2 font-mono text-sm break-words">
-        {who} long $SOL <span className="text-muted-foreground">because…</span>
-      </p>
-      {soon ? (
-        <>
-          <Button variant="outline" className="mt-3 h-11 w-full" disabled>
-            Post on X
-          </Button>
-          <p className="mt-2 text-sm text-muted-foreground">Not taking calls yet. Once it opens: name the token, say long or short.</p>
-        </>
-      ) : (
-        <Button asChild variant="outline" className="mt-3 h-11 w-full">
-          <a href={`https://x.com/intent/post?text=${encodeURIComponent(who + " ")}`} target="_blank" rel="noreferrer">
-            Post on X
-          </a>
-        </Button>
-      )}
+    <div className="flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs">
+      {done ? <CheckIcon className="size-3.5 text-success" aria-label="Done" /> : n}
     </div>
   )
 }
 
 /**
- * The whole way to make a call, in two steps, as one card: Connect X, then post the call.
- * After connecting it shows the handle and the wallet that gets paid.
+ * The whole way to make a call as one compact card: step 1 Connect X, step 2 the call to post.
+ * After connecting, step 1 shows the handle and the wallet that gets paid.
  * A bot's own site sends step one to Shill Me, which holds every caller's wallet.
  */
 export function CallGuide({ className }: { className?: string }) {
@@ -62,57 +37,72 @@ export function CallGuide({ className }: { className?: string }) {
       () => toast.success("Wallet address copied"),
       () => toast.error("Could not copy"),
     )
+  const row = "flex items-center gap-3 px-3 py-3"
 
   return (
-    <ol className={cn("divide-y divide-dashed divide-input rounded-md border bg-card", className)} aria-label="How to make a call">
-      <li className="flex items-start gap-3 px-4 py-4">
-        <Num n={1} done={PLATFORM && !!x} />
-        <div className="min-w-0 flex-1">
+    <div className={cn("rounded-md border bg-card", className)}>
+      <ol className="divide-y divide-dashed divide-input" aria-label="How to make a call">
+        <li className={row}>
+          <Num n={1} done={PLATFORM && !!x} />
           {!PLATFORM ? (
-            <>
-              <Button asChild className="h-12 w-full text-base">
-                <a href={PLATFORM_URL}>Connect X on Shill Me</a>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Button asChild className="h-10 shrink-0 px-4">
+                <a href={PLATFORM_URL}>Connect X</a>
               </Button>
-              <p className="mt-2 text-sm text-muted-foreground">So your half has a wallet. Free.</p>
-            </>
+              <p className="text-sm leading-snug text-muted-foreground">On Shill Me, so your half has a wallet. Free.</p>
+            </div>
           ) : loading ? (
-            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 flex-1" />
           ) : x ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <p className="text-lg leading-7">
-                  Connected as <span className="font-medium">@{x.handle}</span>
-                </p>
-                <Button variant="outline" size="sm" className="h-9" onClick={() => void disconnect()}>
-                  Disconnect X
-                </Button>
-              </div>
-              {wallet ? (
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                  Your half is paid to
-                  <button type="button" onClick={() => void copy()} className="inline-flex min-h-8 items-center gap-1 font-mono text-foreground underline-offset-4 hover:underline" aria-label="Copy wallet address">
-                    {short(wallet)} <CopyIcon className="size-3.5" />
+            <div className="min-w-0 flex-1 text-sm leading-snug">
+              <p className="truncate">
+                Connected as <span className="font-medium">@{x.handle}</span>
+              </p>
+              <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                {wallet ? (
+                  <button type="button" onClick={() => void copy()} className="inline-flex min-h-7 items-center gap-1 font-mono text-foreground underline-offset-4 hover:underline" aria-label="Copy wallet address">
+                    Paid to {short(wallet)} <CopyIcon className="size-3" />
                   </button>
-                </p>
-              ) : null}
-            </>
+                ) : null}
+                <button type="button" onClick={() => void disconnect()} className="min-h-7 underline underline-offset-4">
+                  Disconnect
+                </button>
+              </p>
+            </div>
           ) : (
-            <>
-              <Button className="h-12 w-full text-base" onClick={() => void connect()}>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Button className="h-10 shrink-0 px-4" onClick={() => void connect()}>
                 Connect X
               </Button>
-              <p className="mt-2 text-sm text-muted-foreground">So your half has a wallet. Free.</p>
-            </>
+              <p className="text-sm leading-snug text-muted-foreground">So your half has a wallet. Free.</p>
+            </div>
           )}
-          {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
-        </div>
-      </li>
-      <li className="flex items-start gap-3 px-4 py-4">
-        <Num n={2} />
-        <div className="min-w-0 flex-1">
-          <WhatToPost who={who} soon={soon} />
-        </div>
-      </li>
-    </ol>
+        </li>
+        <li className={row}>
+          <Num n={2} />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <p className="min-w-0 flex-1 basis-[16.5rem] truncate rounded-sm border border-dashed border-input bg-background px-2.5 py-2 font-mono text-[0.8125rem] whitespace-nowrap">
+              {who} long $SOL <span className="text-muted-foreground">because…</span>
+            </p>
+            {soon ? (
+              <Button variant="outline" size="sm" className="h-9 shrink-0" disabled>
+                Post on X
+              </Button>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="h-9 shrink-0">
+                <a href={`https://x.com/intent/post?text=${encodeURIComponent(who + " ")}`} target="_blank" rel="noreferrer">
+                  Post on X
+                </a>
+              </Button>
+            )}
+          </div>
+        </li>
+      </ol>
+      {error ? (
+        <p className="border-t border-dashed border-input px-3 py-2 text-sm text-destructive">{error}</p>
+      ) : soon ? (
+        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">Not taking calls yet. Name the token, say long or short.</p>
+      ) : null}
+    </div>
   )
 }
