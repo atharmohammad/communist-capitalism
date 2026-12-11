@@ -1,0 +1,111 @@
+// Checks the code parts of reading a tag, with stand-ins for the AI and the token search.
+// The AI itself is checked on a deployed app: scripts/check-tags.sh.
+// Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-read.ts
+import { readFileSync } from "node:fs"
+import { parseCall, replies } from "../functions/lib/calls.ts"
+import { plain, readTag, strip } from "../functions/lib/read.ts"
+
+const file = JSON.parse(readFileSync(new URL("./tag-cases.json", import.meta.url), "utf8"))
+const { WIF, BONK } = file
+let bad = 0
+const check = (name: string, ok: boolean, detail?: unknown) => {
+  if (!ok) bad++
+  console.log(ok ? "ok  " : "FAIL", name, detail === undefined ? "" : JSON.stringify(detail))
+}
+
+// The token search, as the data source answers it: the real WIF, a small copy, and two look-alike tokens of equal size.
+const pool = (liq: number, sym: string, name: string, address: string) => ({ liq, sym, name, address })
+const POOLS: Record<string, ReturnType<typeof pool>[]> = {
+  wif: [pool(3_200_000, "$WIF", "dogwifhat", WIF), pool(60_000, "WIF", "fake wif", "9hdynudAhhWzuNFAnpz7NjvdKMfh9z8mcZKNYHuAUgJQ"), pool(900_000, "WIFE", "wifejak", "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy")],
+  wife: [pool(3_200_000, "$WIF", "dogwifhat", WIF), pool(900_000, "WIFE", "wifejak", "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy")],
+  bonk: [pool(5_000_000, "Bonk", "Bonk", BONK)],
+  twin: [pool(400_000, "TWIN", "Twin A", "6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt"), pool(300_000, "TWIN", "Twin B", "EqpKp3bkjxmSCzGW8WHiu3GyjwRBQqjCKAEYQpPwVHg2")],
+  tiny: [pool(20_000, "TINY", "Tiny", "6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr")],
+}
+let searchDown = false
+globalThis.fetch = (async (url: string) => {
+  const q = new URL(url).searchParams.get("query")?.toLowerCase() ?? ""
+  if (searchDown) return new Response("{}", { status: 500 })
+  const list = POOLS[q] ?? []
+  return new Response(JSON.stringify({
+    data: list.map((p, i) => ({ attributes: { reserve_in_usd: String(p.liq) }, relationships: { base_token: { data: { id: `t${q}${i}` } }, quote_token: { data: { id: "sol" } } } })),
+    included: [...list.map((p, i) => ({ id: `t${q}${i}`, type: "token", attributes: { address: p.address, symbol: p.sym, name: p.name } })), { id: "sol", type: "token", attributes: { address: file.SOL, symbol: "SOL", name: "Wrapped SOL" } }],
+  }), { status: 200 })
+}) as any
+
+const ai = (answer: unknown) => ({ calls: 0, async run() { this.calls++; if (answer === "down") throw new Error("down"); return { response: typeof answer === "string" ? answer : JSON.stringify(answer) } } })
+const read = (text: string, a: any, ageSeconds = 0) => readTag(text, { postId: "p", key: null, ai: a, ageSeconds })
+
+// 1. The first real tag: the word reader alone now gets it, and the plain reader does not reject it.
+const first = file.cases[0].text
+check("first real tag: the word reader says long", parseCall(first).direction === "long", parseCall(first))
+check("first real tag: goes to the AI, not rejected by code", plain(strip(first).text, strip(first).mints) === null)
+let r: any = await read(first, ai({ call: true, direction: "long", tokens: [WIF] }))
+check("first real tag: a long on WIF", r.kind === "call" && r.direction === "long" && r.mint === WIF && r.tokenBy === "address", r)
+
+// 2. Every case marked `code` is read without the AI.
+for (const c of file.cases.filter((c: any) => c.code)) {
+  const a = ai("down")
+  r = await read(c.text, a)
+  const want = c.want.startsWith("ask:") ? r.kind === "ask" && r.ask === c.want.slice(4) : r.kind === "call" && r.direction === c.want && r.mint === file[c.mint]
+  check(`code alone: ${c.id}`, want && a.calls === 0 && r.readBy === "code", r)
+}
+
+// 3. Code never rejects: anything it cannot read alone is handed to the AI.
+for (const text of ["long live the king", "buy now", "long EKpQ, volume", "gm", "short squeeze", `not a short ${WIF}`]) {
+  const a = ai({ call: false, direction: "none", tokens: [] })
+  await read(text, a)
+  check(`handed to the AI: "${text.replace(WIF, "<address>")}"`, a.calls === 1)
+}
+
+// 4. What the AI answers is checked.
+r = await read("long this one", ai({ call: true, direction: "long", tokens: [WIF] }))
+check("a token the tag does not name is not taken", r.kind === "ask" && r.ask === "token", r)
+r = await read(`${WIF} thoughts?`, ai({ call: true, direction: "up", tokens: [WIF] }))
+check("a direction outside long and short is not taken", r.kind === "ask" && r.ask === "direction", r)
+r = await read(`long ${WIF} or maybe ${BONK}`, ai({ call: true, direction: "long", tokens: [WIF] }))
+check("two addresses: asks for one token", r.kind === "ask" && r.ask === "many", r)
+r = await read("long wif and bonk now", ai({ call: true, direction: "long", tokens: ["wif", "bonk"] }))
+check("two names: asks for one token", r.kind === "ask" && r.ask === "many", r)
+r = await read("nice one", ai({ call: false, direction: "none", tokens: [] }))
+check("not a call: ignored", r.kind === "ignore", r)
+r = await read("i think it goes up", ai({ call: true, direction: "none", tokens: [] }))
+check("a call with nothing in it: asks for both", r.kind === "ask" && r.ask === "both", r)
+r = await read(`buy $BONK here ${BONK}`, ai({ call: true, direction: "long", tokens: ["$BONK", BONK] }))
+check("a ticker beside its address: the address is used", r.kind === "call" && r.mint === BONK && r.tokenBy === "address", r)
+
+// 5. Names: one clear token, or ask.
+r = await read("wif is going to run, long", ai({ call: true, direction: "long", tokens: ["wif"] }))
+check("name with one clear token (53x the copy): taken, marked as from a name", r.kind === "call" && r.mint === WIF && r.tokenBy === "name", r)
+r = await read("long twin today", ai({ call: true, direction: "long", tokens: ["twin"] }))
+check("name two tokens share: asks which", r.kind === "ask" && r.ask === "ambiguous", r)
+r = await read("long tiny today", ai({ call: true, direction: "long", tokens: ["tiny"] }))
+check("name whose only token is under the floor: says not found", r.kind === "ask" && r.ask === "unknown_name", r)
+r = await read("short wife please", ai({ call: true, direction: "short", tokens: ["wife"] }))
+check("a name is matched whole, never by part", r.kind === "call" && r.mint === "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy", r)
+
+// 6. When the AI or the search is down: wait, then let go. Never a guess, never a strike.
+r = await read("wif is going to run, long", ai("down"))
+check("AI down, new tag: read again next minute", r.kind === "retry", r)
+r = await read("wif is going to run, long", ai("down"), 3600)
+check("AI down, old tag: let go without a reply", r.kind === "ignore", r)
+r = await read(first, ai("down"))
+check("AI down, address and a clear direction: the word reader takes it", r.kind === "call" && r.direction === "long" && r.readBy === "code", r)
+r = await read(first, null)
+check("day's AI reads used up: the word reader takes what it can", r.kind === "call" && r.direction === "long", r)
+r = await read("wif is going to run, long", null)
+check("day's AI reads used up, needs AI: ignored, no reply", r.kind === "ignore", r)
+r = await read("garbage", ai("not json at all"))
+check("AI answers nonsense: read again next minute", r.kind === "retry", r)
+searchDown = true
+r = await read("long $WIF", ai("down"))
+check("token search down: read again next minute", r.kind === "retry", r)
+searchDown = false
+
+for (const what of ["token", "direction", "both", "many", "ambiguous", "unknown_name"]) {
+  const text = replies.ask(what)
+  check(`reply fits a post and has no link: ${what} (${text.length})`, text.length <= 280 && !/https?:|www\./.test(text))
+}
+check("read-as line", replies.readAs(WIF) === "I read that as the token at EKpQ...zcjm. ")
+console.log(bad ? `${bad} FAILED` : "all passed")
+process.exit(bad ? 1 : 0)

@@ -1,8 +1,11 @@
-import { BLOCK_SECONDS, MIN_TRADE_USD, PLATFORM_API, STRIKES_BEFORE_WARNING, parseCall, replies } from "./lib/calls"
+import { BLOCK_SECONDS, MIN_TRADE_USD, PLATFORM_API, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
+import { AI_READS_PER_DAY, readTag } from "./lib/read"
 import { marketData } from "./lib/market"
 
-// The tag reader. Reads the bot's new tags on X, drops what the bot cannot trade and says why,
-// stores the calls that pass, and rings the agent once for the batch. It never trades.
+// The tag reader. Reads the bot's new tags on X, works out which token and direction each asks for
+// (code for the plainest, AI for the rest: functions/lib/read.ts), asks when it cannot tell,
+// drops what the bot cannot trade and says why, stores the calls that pass, and rings the agent once
+// for the batch. It never trades.
 
 const BOT_ID = "official"
 const rows = (raw: any): any[] => (Array.isArray(raw) ? raw : raw?.data || raw?.documents || [])
@@ -33,7 +36,7 @@ export default async function (_args: unknown, ctx: any) {
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
-  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0 }
+  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0 }
 
   // Calls a day: every tag that names a token and a direction counts once, on the UTC day it was read.
   // The count is written in the same batch as the call's own record, so a stored call is never counted twice.
@@ -77,19 +80,26 @@ export default async function (_args: unknown, ctx: any) {
       counts.ignored++
       return
     }
-    const parsed = parseCall(post.text)
-    const recent = rows(await db.get("calls", { filter: { handle }, sort: { createdAt: -1 }, limit: 5 }).catch(() => []))
-    const active = recent.find((c) => c.status === "new" || c.status === "taken" || t - (c.createdAt ?? 0) < 3600)
-
-    if (!parsed.mint || !parsed.direction) {
-      // Chatter, or a follow-up under a call already in hand: no reply and no strike.
-      if (!parsed.callLike || active) {
-        counts.ignored++
-        return
-      }
+    // How many AI reads the day has left. Past the cap only tags code can read alone are taken.
+    const day = new Date().toISOString().slice(0, 10)
+    const aiPath = `botstate/ai-${day}`
+    const aiUsed = (await read(aiPath))?.n ?? 0
+    const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
+    const reading = await readTag(post.text, { postId, key, ai: ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, ageSeconds: t - postedAt })
+    if (reading.kind === "retry") return "retry"
+    if (reading.readBy === "ai") {
+      counts.ai++
+      await db.set(aiPath, { n: aiUsed + 1, updatedAt: t }).catch(() => null)
+    }
+    // Chatter, thanks, a comment under a call already in hand: no reply and no strike.
+    if (reading.kind === "ignore") {
+      counts.ignored++
+      return
+    }
+    if (reading.kind === "ask") {
       const incomplete = (caller.incomplete ?? 0) + 1
       const update: Record<string, unknown> = { incomplete, updatedAt: t }
-      if (incomplete <= STRIKES_BEFORE_WARNING) await reply(postId, replies.missing(parsed))
+      if (incomplete <= STRIKES_BEFORE_WARNING) await reply(postId, replies.ask(reading.ask))
       else if (incomplete === STRIKES_BEFORE_WARNING + 1) {
         await reply(postId, replies.warning())
         update.warned = true
@@ -102,20 +112,24 @@ export default async function (_args: unknown, ctx: any) {
       counts.incomplete++
       return
     }
+    const parsed = { mint: reading.mint, direction: reading.direction }
+    // When the token came from a name, every set reply starts by saying which token the bot took it to be.
+    const lead = reading.tokenBy === "name" ? replies.readAs(reading.mint) : ""
 
     const base = {
       botId: BOT_ID,
       postId,
       handle,
       text: String(post.text ?? "").slice(0, 600),
-      token: parsed.ticker,
       mint: parsed.mint,
       direction: parsed.direction,
-      postedAt: Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t,
+      readBy: reading.readBy,
+      tokenBy: reading.tokenBy,
+      postedAt,
       createdAt: t,
     }
     const drop = async (reason: string, say: boolean, extra: Record<string, unknown> = {}) => {
-      const replyId = say ? await reply(postId, reason) : null
+      const replyId = say ? await reply(postId, lead + reason) : null
       await db.setMany([
         { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId } : {}) } },
         { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t, ...(extra.told ? { toldToConnect: true } : {}) } },
@@ -161,7 +175,7 @@ export default async function (_args: unknown, ctx: any) {
     }
     const snapshot = JSON.stringify(market)
     const extra = {
-      token: parsed.ticker ?? market.symbol ?? null,
+      token: market.symbol ?? null,
       ...(link.wallet ? { wallet: link.wallet, callerId: link.userId } : {}),
       market: snapshot,
     }

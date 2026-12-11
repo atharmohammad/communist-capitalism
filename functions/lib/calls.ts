@@ -1,4 +1,5 @@
-// Reading a tag as a call, and the set sentences the bot replies with.
+// The set sentences the bot replies with, and the word reader kept as a fallback for when the AI cannot be asked
+// (functions/lib/read.ts reads a tag).
 // A reply never carries words from the tag or a link: only these sentences with numbers filled in.
 
 /** Shill Me's own API address: where a bot made from the template asks which wallet a caller is paid at.
@@ -6,6 +7,7 @@
 export const PLATFORM_API = "https://agentcalls-6sds-api.bounded.page"
 
 export const MIN_TRADE_USD = 5
+const RULE_FLOOR_USD = 50_000
 export const STRIKES_BEFORE_WARNING = 4
 export const BLOCK_SECONDS = 7 * 86_400
 
@@ -69,8 +71,9 @@ export function parseCall(raw: string): Parsed {
     .replace(/@\w+/g, " ")
   const mints = (text.match(MINT) ?? []).filter((m) => HAS_DIGIT_AND_MIX.test(m) && /[a-z]/.test(m) && /[A-Z]/.test(m))
   const ticker = text.match(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/)?.[1]?.toUpperCase() ?? null
-  // The address is taken out first, so letters inside it are never read as a word.
-  const { direction, mixed } = readDirection(text.replace(MINT, " "))
+  // The address is swapped for a plain word first, so letters inside it are never read as a word
+  // and the words on either side of it do not run together ("long <address>, volume" is not "long volume").
+  const { direction, mixed } = readDirection(text.replace(MINT, " thetoken "))
   const mint = mints[0] ?? null
   return { mint, ticker, direction, mixed, callLike: !!(mint || ticker || direction || mixed) }
 }
@@ -79,16 +82,22 @@ const money = (n: number | null | undefined) =>
   n == null ? "unknown" : "$" + (n >= 1000 ? Math.round(n / 1000) + "k" : n.toFixed(n < 10 ? 2 : 0))
 
 export const replies = {
-  missing(p: Parsed): string {
-    const need: string[] = []
-    if (!p.mint) need.push("the token's Solana mint address")
-    if (!p.direction && !p.mixed) need.push("a direction, long or short")
-    const lacks = need.length ? `It is missing ${need.join(" and ")}. ` : ""
-    const both = p.mixed ? "I can't tell which direction you mean, long or short. " : ""
-    return `I can't read this as a call. ${lacks}${both}Post it again with one address and one direction and I will look.`
+  /** What the bot asks for when a tag reads as a call but a part of it is missing or unsure. */
+  ask(what: string): string {
+    const again = "Post it again with one token and one direction and I will look."
+    if (what === "token") return `I can't tell which token you mean. ${again} A name, a ticker or a Solana mint address all work.`
+    if (what === "direction") return `I can't tell which direction you mean, long or short. ${again}`
+    if (what === "many") return `I take one token per call and this names more than one. ${again}`
+    if (what === "ambiguous") return "More than one Solana token goes by that name and I can't tell which you mean. Post it again with the token's mint address and I will look."
+    if (what === "unknown_name") return `I could not find a Solana token by that name with at least ${money(RULE_FLOOR_USD)} of liquidity, my floor. If I missed it, post it again with the token's mint address.`
+    return `I can't read this as a call. It needs a token and a direction, long or short. ${again}`
+  },
+  /** Said first when the token came from a name, so the caller can see which token the bot took it to be. */
+  readAs(mint: string): string {
+    return `I read that as the token at ${mint.slice(0, 4)}...${mint.slice(-4)}. `
   },
   warning(): string {
-    return "This is the fifth tag from you I could not read as a call. A call needs a Solana mint address and a direction. After the next one I stop reading your tags for 7 days."
+    return "This is the fifth tag from you I could not read as a call. A call needs a token and a direction. After the next one I stop reading your tags for 7 days."
   },
   notConnected(): string {
     return "I only trade calls from handles connected on Shill Me, so I know which wallet to pay. Sign in on the Shill Me site, connect X, then call again."

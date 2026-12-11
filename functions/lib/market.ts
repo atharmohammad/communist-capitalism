@@ -215,3 +215,20 @@ export async function prices(mints: string[], key: string | null): Promise<Recor
   }
   return out
 }
+
+/** Solana tokens a name or ticker could mean, each with the liquidity of its largest pool. */
+export async function findTokens(query: string, key: string | null): Promise<{ mint: string; symbol: string; name: string; liquidityUsd: number }[]> {
+  const raw = await get(`/search/pools?query=${encodeURIComponent(query.slice(0, 40))}&network=solana&include=base_token,quote_token&page=1`, key)
+  const tokens = new Map<string, any>((raw?.included ?? []).filter((x: any) => x?.type === "token").map((x: any) => [x.id, x.attributes]))
+  const out = new Map<string, { mint: string; symbol: string; name: string; liquidityUsd: number }>()
+  for (const pool of raw?.data ?? []) {
+    const liq = num(pool?.attributes?.reserve_in_usd) ?? 0
+    for (const side of ["base_token", "quote_token"]) {
+      const t = tokens.get(pool?.relationships?.[side]?.data?.id)
+      if (!t?.address || !MINT_RE.test(t.address)) continue
+      const seen = out.get(t.address)
+      if (!seen || liq > seen.liquidityUsd) out.set(t.address, { mint: t.address, symbol: String(t.symbol ?? ""), name: String(t.name ?? ""), liquidityUsd: liq })
+    }
+  }
+  return [...out.values()]
+}

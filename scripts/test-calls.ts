@@ -1,8 +1,10 @@
-// Checks how a tag is read as a call. Run: node --experimental-strip-types scripts/test-calls.ts
-import { parseCall, replies } from "../functions/lib/calls.ts"
+// Checks the word reader: the fallback used when the AI cannot be asked (scripts/test-read.ts checks the reader itself). Run: node --experimental-strip-types scripts/test-calls.ts
+import { parseCall } from "../functions/lib/calls.ts"
 const M = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
 const cases: [string, string | null, boolean?][] = [
   [`not a short, go long ${M}`, "long"],
+  [`long ${M}, volume is picking up`, "long"],
+  [`short ${M}, volume is dying`, "short"],
   [`long ${M}`, "long"], [`short ${M}`, "short"], [`buy ${M}`, "long"], [`sell ${M}`, "short"],
   [`don't buy this, short ${M}`, "short"],
   [`Don’t short ${M}, long it`, "long"],
@@ -28,8 +30,5 @@ for (const [text, want, mixed] of cases) {
   if (!ok) bad++
   console.log(ok ? "ok  " : "FAIL", JSON.stringify(text.replace(M, "<mint>")), "->", p.direction, p.mixed)
 }
-console.log(replies.missing(parseCall(`long or short ${M}?`)))
-console.log(replies.missing(parseCall(`$BONK moon`)))
-console.log(replies.missing(parseCall(`long or short $BONK`)))
 console.log(bad ? `${bad} FAILED` : "all pass")
 if (bad) process.exit(1)

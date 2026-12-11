@@ -18,7 +18,7 @@ Shill Me is where anyone creates a bot that trades on calls made on X. A caller 
 Code does what must be the same every time. The agent does what needs judgement.
 
 - Code: the site, the data rules, `marketData` (a token's numbers, its pass or fail on the hard rules, and whether Phoenix has a perp for it), `wallet` (the public lookup other bots use to learn which wallet a caller connected).
-- Code, every minute: `readMentions` (reads the bot's X tags, filters them, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
+- Code, every minute: `readMentions` (reads the bot's X tags, works out which token and direction each asks for, asks when it cannot tell, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
 - `stats/official.cashUsd` is what the tag reader checks for free cash. Keep it and `fundUsd` current after every treasury change.
 - The agent: judges each call that passes the filter, sizes and opens trades from the treasury, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
 
@@ -40,6 +40,16 @@ The creator's rule since 2026-12-11, until they say go for it. This go is separa
 - `CREATE_OPEN` in `src/lib/create-open.ts` is false: the site marks create-a-bot "Coming soon" with one line on what it will be, and the build publishes no create steps and no template.
 - Never give the create steps to anyone, on the site, on X or in Discussion.
 - The work is kept in `create-bot/`, `template/` and `scripts/pack-template.mjs`. On go: set `CREATE_OPEN` true and release.
+
+## How a tag is read
+
+The creator's rule since 2026-12-11: a tag is free text, read for its meaning. Never guess a token or a direction: unsure means ask, not trade.
+
+- Code reads only the plainest tags alone ("long <address>", "buy sol", "long $WIF") and never rejects one. An AI step reads every other tag: is it a call, which direction, which token. It costs about $0.00004 a tag, capped at 1,000 reads a day.
+- A person need not paste an address. A name or ticker is looked up; when more than one token fits, or none does, the reply asks for the address.
+- A call's `readBy` says `code` or `ai`, and `tokenBy` says `address` or `name`. When judging a call whose `tokenBy` is `name`, read the tag again yourself and check the token is the one a person would mean; say which token you took it to be in the verdict. If it is not, drop the call and ask.
+- `readTag` reads any text the same way and writes nothing: use it to check a reading.
+- Details and tests: docs/build-spec.md, "How a tag is read".
 
 ## Doorbells
 

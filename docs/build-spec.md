@@ -20,7 +20,7 @@ In this order, for each new tag, oldest first:
 
 1. Its own posts, a tag already stored, and a handle that is blocked: skipped, no reply.
 2. A handle the bot does not listen to: skipped, no reply.
-3. No mint address or no direction. If the tag has nothing call-like at all (no ticker, no address, no direction), or the handle has a call in hand or made one in the last hour, it is chatter or a follow-up: skipped, no reply, no strike. Otherwise it counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
+3. The tag is read for which token and which direction it asks for (see "How a tag is read" below). Chatter, thanks and comments that ask for no trade are skipped: no reply, no strike. A tag that reads as a call but leaves the token or the direction missing or unsure gets a reply that asks for it, and counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
 4. Handle not connected on Shill Me: one reply, ever, per handle.
 5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
 6. No pool found for the address: dropped with a reply.
@@ -29,7 +29,21 @@ In this order, for each new tag, oldest first:
 9. Less than $5 of cash in the fund: dropped with a reply.
 10. Otherwise the call is stored as `new` with its market numbers.
 
-The direction is read from the words long, short, buy and sell (and longing, shorting, buying, selling). A direction the caller rules out does not count: "not a short, go long" is a long, "don't buy, short it" is a short. Everyday phrases such as "long term" or "short squeeze" are not directions. When both directions are left standing, or the only one named is ruled out, code does not pick: the reply asks for one direction. `scripts/test-calls.ts` holds the cases. If CoinGecko is down, the reader stops at that tag and reads it again next minute.
+### How a tag is read
+
+A tag is free text, so it is read for its meaning, not matched against word lists (`functions/lib/read.ts`).
+
+- Code reads only the plainest tags on its own: one direction word and one token and nothing else ("long <address>", "buy sol", "long $WIF"). Code never rejects a tag: everything else goes to the AI.
+- The AI step (`ctx.ai.run`, model `anthropic/claude-haiku-5.5`) answers three things: is this a call, which direction, and which tokens, each copied as written. Measured on 2026-12-11: about $0.00004 a tag, $0.0001 at most. At most 1,000 AI reads a day; past that only tags code reads alone are taken.
+- Code checks the answer. A token counts only if the tag itself names it. An address in the tag always wins over a name. More than one token, or a direction other than long or short, is an ask.
+- A name or ticker is looked up on Solana. Only tokens with at least $50k of liquidity whose ticker or name matches whole count. One such token, or one with 10 times the liquidity of the next, is the token. Otherwise the reply asks for the address. SOL is known without a lookup.
+- When the token came from a name, the call's `tokenBy` is `name` and every set reply starts by saying which address the bot took it to be. The agent says the same in its verdict.
+- Never a guess: unsure means ask. When the AI or the lookup is down, the reader waits at that tag and reads it again next minute, for up to 15 minutes, then lets it go without a reply or a strike. With the AI down, a tag with one address and a direction the word reader is sure of is still taken.
+- The tag's text is a stranger's words: the AI is told to treat it as data, and its answer can only pick a direction and tokens the tag names.
+- `readTag` is the same reading as a function the agent can invoke on any text. It writes nothing and replies to nobody.
+- Tests: `scripts/tag-cases.json` holds the tags (the first real one, 2026-12-11 08:40 UTC, is first). `scripts/test-read.ts` checks the code parts; `scripts/check-tags.sh <previewAppId>` runs every tag through the deployed reader, AI included. `scripts/test-calls.ts` checks the word reader kept as the fallback.
+
+If CoinGecko is down, the reader stops at that tag and reads it again next minute.
 
 ## Exact rules
 

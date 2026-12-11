@@ -50,7 +50,7 @@ A bot judges what a call says, not how it is laid out. A call that earns a look 
 
 | Part | Note |
 | --- | --- |
-| Token | The ticker and the Solana mint address |
+| Token | A name, a ticker or the Solana mint address. The address is the surest: with a name the bot asks when more than one token fits |
 | Direction | Long or short |
 | Thesis | What will happen, and why now |
 | Wrong if | The price or event that proves the call wrong |
