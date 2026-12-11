@@ -28,7 +28,9 @@
   "constants": {
     "AGENT_ADDRESS": "FfA2eAK4ADbnXzg17FzZjCNQBUcevZBDnxUoiT4nom6E",
     "AGENT_ADDRESS_BOUND": true,
-    "BOT": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD"
+    "BOT": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
+    "TREASURY": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+    "CALLER_SHARE_BPS": 5000
   },
   "build": {
     "defaultProfile": "standard",
@@ -322,7 +324,7 @@
     }
   },
   "fundpays/$id": {
-    "description": "USDC leaves the app's fund account: back to the treasury, or a caller's share of realised profit. Agent only.",
+    "description": "USDC leaves the app's fund account back to the treasury, and nowhere else. Agent only. A caller's share goes through callerpays.",
     "onchain": true,
     "isPassthrough": true,
     "fields": {
@@ -333,7 +335,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && @newData.usdc > 0 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.to == @const.TREASURY && @newData.usdc > 0 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
       "update": "false",
       "delete": "false"
     },
@@ -347,6 +349,43 @@
         "description": "The fund account's address on chain",
         "returnType": "Address",
         "query": "@AccountPlugin.getAccountAddress('fund')"
+      }
+    }
+  },
+  "closes/$tradeId": {
+    "description": "A spot trade's close, on chain, so the payout rule can read it: the caller's wallet, what the trade put in, what the sale brought back, and the caller's share of the profit. Agent only, written once after the sale; the payout hook marks it paid.",
+    "onchain": true,
+    "fields": {
+      "wallet": "Address!",
+      "stakeUsdc": "UInt!",
+      "proceedsUsdc": "UInt!",
+      "payoutUsdc": "UInt!",
+      "paidUsdc": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.paidUsdc == 0 && @newData.stakeUsdc > 0 && @newData.proceedsUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) && ((@newData.proceedsUsdc > @newData.stakeUsdc && @newData.payoutUsdc <= (@newData.proceedsUsdc - @newData.stakeUsdc) * @const.CALLER_SHARE_BPS // 10000) || (@newData.proceedsUsdc <= @newData.stakeUsdc && @newData.payoutUsdc == 0))",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "callerpays/$tradeId": {
+    "description": "A caller's share of a closed spot trade's realised profit, from the fund account to the wallet on that trade's close record, once, for at most the share the close record allows. Agent only.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "usdc": "UInt!",
+      "why": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/closes/$tradeId) != null && get(/closes/$tradeId).paidUsdc == 0 && @newData.usdc > 0 && @newData.usdc <= get(/closes/$tradeId).payoutUsdc && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer('fund', get(/closes/$tradeId).wallet, @TokenPlugin.USDC, @newData.usdc) && @DocumentPlugin.updateField(/closes/$tradeId, 'paidUsdc', @newData.usdc)"
       }
     }
   },
