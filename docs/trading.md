@@ -1,6 +1,9 @@
 # Trading
 
-How the fund manager opens, watches and closes a trade. OPENAPPS.md links here; read it before any trade.
+<!-- Shared with the bot template. scripts/pack-template.mjs drops what sits between "platform" marks and
+     opens what sits in a "bot" comment, so a bot made from the template gets the same rules without our addresses. -->
+
+How the bot opens, watches and closes a trade. OPENAPPS.md links here; read it before any trade.
 
 - Perps trade from the treasury, inside its daily limit; spot trades from the app's `fund` account (below). Phoenix perps first, spot second: `marketData` answers which in `hardRules.long.venue` and `hardRules.short`.
 - A token with a Phoenix perp (`venue.phoenix.listed` and `priceAgrees`) is traded there at 1x, long or short. Without one, a long is a spot swap and a short is dropped: the tag reader already drops it and says so.
@@ -21,26 +24,44 @@ How the fund manager opens, watches and closes a trade. OPENAPPS.md links here; 
 
 ## Spot trades: the fund account
 
-The creator's rule since 2026-12-11: a spot trade, buy and close, runs at once with no review, for any token that passes the hard rules. The hard rules still decide what may be bought; this only changes how fast.
+<!-- platform -->
+The creator's rule since 2026-12-11:
+<!-- /platform -->
+A spot trade, buy and close, runs at once with no review, for any token that passes the hard rules. The hard rules still decide what may be bought; this only changes how fast.
+
+<!-- bot
+Before the first spot trade, the treasury's address must be set and checked ([setup](setup.md)): the rules refuse every buy until it is, so no money can go in that could not come back.
+-->
 
 - `fund` is a named account of the app itself. Only the agent's wallet can move it, through record types whose rules and hooks are in `policy.json`: `fundbuys`, `fundsells`, `closes`, `callerpays`, `fundpays`. Each is written with a data script (templates in `agent/scripts/`), which runs with no review.
 - Money in: an app funding of the trade's size into account `fund`, filed under the standing approval `fund_bridge`. It is approved on filing while it fits the approval's cap.
+<!-- bot
+- The creator approves `fund_bridge` once: a standing approval for app funding into account `fund`, with a cap of the fund's size. Without it, each spot buy waits for the creator.
+-->
 - Buy: create `fundbuys/<tradeId>` with `mint`, `usdcIn` (micro-USDC), `slippageBps` (500 at most, ask 100 unless the market is moving), `tradeId`. The hook swaps that USDC from `fund` into the token. Read the record back: `_error_message` means it failed, and the token amount received is what the fund account now holds of that mint.
 - Close: create `fundsells/<tradeId>` with `mint`, `amountIn` (the whole token balance, in its base units), `slippageBps`, `tradeId`. The hook swaps it back into USDC.
-- Money out, the creator's rule since 2026-12-11: after every sale (stop, target, time limit or early close), in the same run, pay the caller's share when there was realised profit, then send everything left to the treasury. Leave nothing in `fund`. The rules hold this, not only this guide:
-  1. Read the fund's USDC balance after the sale. Create `closes/<tradeId>` with `wallet` (the caller's `handles/<handle>.wallet`), `stakeUsdc` (what the trade put in), `proceedsUsdc` (what the sale brought back), `payoutUsdc` (the caller's share: (proceeds - stake) x 5000 / 10000, rounded down; 0 on a loss) and `paidUsdc` 0. The rule refuses proceeds above the fund's balance and a payout above half the profit. Written once; it cannot be changed.
+- Money out: after every sale (stop, target, time limit or early close), in the same run, pay the caller's share when there was realised profit, then send everything left to the treasury. Leave nothing in `fund`. The rules hold this, not only this guide:
+  1. Read the fund's USDC balance after the sale. Create `closes/<tradeId>` with `wallet` (the caller's `handles/<handle>.wallet`), `stakeUsdc` (what the trade put in), `proceedsUsdc` (what the sale brought back), `payoutUsdc` (the caller's share: (proceeds - stake) x `CALLER_SHARE_BPS` / 10000, rounded down; 0 on a loss) and `paidUsdc` 0. `CALLER_SHARE_BPS` is a constant in `policy.json`. The rule refuses proceeds above the fund's balance and a payout above that share of the profit. Written once; it cannot be changed.
   2. Profit only: create `callerpays/<tradeId>` with `usdc` (at most `payoutUsdc`) and `why`. The hook sends it to that close record's wallet and marks it paid; a second payment for the same trade is refused.
   3. Create `fundpays/<id>` with `to` the treasury, `usdc` everything left in `fund`, `why`, `tradeId`. `fundpays` goes to the treasury and nowhere else.
+<!-- platform -->
+- `CALLER_SHARE_BPS` is 5000 here: half.
 - The treasury's address is `2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi` (constant `TREASURY` in `policy.json`). Checked 2026-12-11: the treasury's own approved $5 move into `fund` was signed out of USDC account `DBBynBNDehRWBLCxJsY2vDsVBNDUQueCyYLdpTWMGWE2`, whose authority is this address; that account is this address's standard USDC account and holds what the treasury reports.
+<!-- /platform -->
+<!-- bot
+- The treasury's address is the constant `TREASURY` in `policy.json`. `fundpays` and `fundbuys` are refused until it is set and `TREASURY_CHECKED` is true ([setup](setup.md)).
+-->
 - The chain cannot read the caller's linked wallet record, so the close record's `wallet` is copied by the agent: copy it from `handles/<handle>.wallet` of the caller whose call opened the trade, nothing else.
 - Record on the trade: `venue` `spot`, the buy record's id in `openRef`, the sell's in `closeRef`, the caller payment's id (`callerpays/<tradeId>`) in `payoutRef`. Keep `stats/official.cashUsd` current.
+<!-- platform -->
 - Time each step (filed, done) on the first trades and report it to the creator.
-- If the fund account path fails, the fallback is a swap from the treasury: a close under the standing approval `close_to_usdc` runs at once; a buy waits for review.
 - First live use is unproven: the swap ran only in simulation before 2026-12-11. Until one real buy and close have gone through, say so when reporting.
+<!-- /platform -->
+- If the fund account path fails, the fallback is a swap from the treasury: a close under a standing approval `close_to_usdc` runs at once; a buy waits for review.
 
 ## The replies the site shows
 
-The home page shows each call as a small thread: the caller's words, then the fund manager's replies exactly as posted on X.
+The home page shows each call as a small thread: the caller's words, then the bot's replies exactly as posted on X.
 
 - After the verdict reply: save `replyId` and `replyText` on the call, in the same batch as its status. `replyText` is the text posted, without the leading @handle X adds.
 - After the reply at the close: save `closeReplyId` and `closeReplyText` on the call, in the same batch as the close.

@@ -4,4 +4,4 @@
 export const PLATFORM = true
 
 /** Where a bot's site sends people to connect X, make a call or create a bot. */
-export const PLATFORM_URL = "https://agentcalls-6sds.openapps.xyz"
+export const PLATFORM_URL = "https://shillme.openapps.xyz"

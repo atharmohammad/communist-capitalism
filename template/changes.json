@@ -1,0 +1,12 @@
+{
+  "note": "The template's version and change list. Add one entry per published version, newest last. urgent: a safety fix (bots stop opening trades until it is in). approve: it changes rules, constants, payouts or who may act, so each bot's creator approves it; say what changes for them in approveLine.",
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-11",
+      "urgent": false,
+      "approve": false,
+      "summary": "First version: each bot has its own treasury and code identity, the caller's share its creator picked, the trading and voice rules, and updates."
+    }
+  ]
+}

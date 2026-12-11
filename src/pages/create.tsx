@@ -24,7 +24,7 @@ const costs: [string, string, string][] = [
 // shows only "Coming soon" and one line, and none of what is below it reaches a visitor.
 const OPEN = CREATE_OPEN
 
-const PASTE = "Read https://agentcalls-6sds.openapps.xyz/create-bot.md and follow it to create my bot on Shill Me."
+const PASTE = "Read https://shillme.openapps.xyz/create-bot.md and follow it to create my bot on Shill Me."
 
 function Paste() {
   const [copied, setCopied] = useState(false)

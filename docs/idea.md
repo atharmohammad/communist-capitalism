@@ -119,7 +119,7 @@ The fund manager is the funnel.
 
 ## Brand
 
-The platform is Shill Me (it was AgentCalls until 2026-12-11, and its address keeps that name). The platform's own bot is called the fund manager, and it runs on the platform's own X account, @shillmebot.
+The platform is Shill Me (it was AgentCalls until 2026-12-11; its site is https://shillme.openapps.xyz). The platform's own bot is called the fund manager, and it runs on the platform's own X account, @shillmebot.
 
 ## Legal
 

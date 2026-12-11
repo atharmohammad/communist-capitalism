@@ -5,7 +5,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. The address keeps the old name, AgentCalls. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
+Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. The site is https://shillme.openapps.xyz. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
 
 ## Brief
 

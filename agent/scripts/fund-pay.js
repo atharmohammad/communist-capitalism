@@ -4,10 +4,12 @@
 // readPaths: ["closes/<tradeId>", "fundpays/<tradeId>"]. Fill every CAPS value; amounts in micro-USDC.
 const STEP = "close"
 const tradeId = "TRADE_ID"
-const TREASURY = "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi"
+const TREASURY = "TREASURY_ADDRESS" // constants.TREASURY in policy.json; the rule refuses any other address
+const SHARE_BPS = 0 // constants.CALLER_SHARE_BPS in policy.json
+assert(SHARE_BPS >= 2000 && SHARE_BPS <= 10000, "set_share_bps")
 const stake = 0 // what the trade put in
 const proceeds = 0 // the fund's USDC after the sale
-const payout = proceeds > stake ? Math.floor(((proceeds - stake) * 5000) / 10000) : 0
+const payout = proceeds > stake ? Math.floor(((proceeds - stake) * SHARE_BPS) / 10000) : 0
 if (STEP === "close") {
   assert(get("closes/" + tradeId) === null, "already_closed")
   set("closes/" + tradeId, { wallet: "CALLER_WALLET", stakeUsdc: stake, proceedsUsdc: proceeds, payoutUsdc: payout, paidUsdc: 0 })

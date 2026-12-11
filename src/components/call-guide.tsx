@@ -49,7 +49,7 @@ export function CallGuide({ className }: { className?: string }) {
               <Button asChild className="h-10 shrink-0 px-4">
                 <a href={PLATFORM_URL}>Connect X</a>
               </Button>
-              <p className="text-sm leading-snug text-muted-foreground">On Shill Me, so your half has a wallet. Free.</p>
+              <p className="text-sm leading-snug text-muted-foreground">On Shill Me, so your share has a wallet. Free.</p>
             </div>
           ) : loading ? (
             <Skeleton className="h-10 flex-1" />

@@ -62,4 +62,4 @@ child.on("exit", (code) => {
   clearTimeout(timer)
   process.exit(code ?? 1)
 })
-send({ id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "agentcalls-create-bot", version: "1" } } })
+send({ id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "shillme-create-bot", version: "1" } } })

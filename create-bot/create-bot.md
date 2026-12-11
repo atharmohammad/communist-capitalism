@@ -29,10 +29,10 @@ The login opens a browser page the person approves. Go on when `whoami` shows th
 
 ## 2. Get the helper
 
-`oa.mjs` calls one OpenApps tool as the signed-in person. It is 70 lines: read it before you run it.
+`oa.mjs` calls one OpenApps tool as the signed-in person. It is 65 lines: read it before you run it.
 
 ```
-curl -sSfL https://agentcalls-6sds.openapps.xyz/oa.mjs -o oa.mjs
+curl -sSfL https://shillme.openapps.xyz/oa.mjs -o oa.mjs
 ```
 
 ## 3. Create the bot's app
@@ -40,10 +40,10 @@ curl -sSfL https://agentcalls-6sds.openapps.xyz/oa.mjs -o oa.mjs
 Pick the slug: the name in lower case with only letters and digits, an underscore, then four fresh random characters from `a-z0-9`. For "Night Owl": `nightowl_4k2p`.
 
 ```
-node oa.mjs venue_invoke '{"functionName":"createAgent","args":{"agentName":"<name>","avatar":null,"identitySlug":"<slug>","idempotencyKey":"<slug>","isPrivate":false,"firstRun":false,"purpose":"<name> is a bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller <share>% of the profit when a trade closes in profit.","start":{"kind":"scratch"}}}'
+node oa.mjs venue_invoke '{"functionName":"createAgent","clientOperationKey":"create-<slug>","args":{"agentName":"<name>","avatar":null,"identitySlug":"<slug>","idempotencyKey":"<slug>","isPrivate":false,"firstRun":false,"purpose":"<name> is a bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller <share>% of the profit when a trade closes in profit.","start":{"kind":"scratch"}}}'
 ```
 
-Send exactly these fields. The answer gives `rootAppId`, `mainAppId` and `identitySlug`. Then wait until the app is ready: run this every 20 seconds until `status` is no longer `booting`.
+Send exactly these fields: `clientOperationKey` sits at the top, next to `functionName` and `args`. A name with a space is fine. `<share>` is the percent the person picked. The answer gives `rootAppId`, `mainAppId` and `identitySlug`. Then wait until the app is ready: run this every 20 seconds until `status` is no longer `booting`.
 
 ```
 node oa.mjs venue_read '{"path":"agentviews/<rootAppId>"}'
@@ -56,14 +56,21 @@ If `createAgent` is refused, show the person the refusal and stop. Do not retry 
 ```
 npx openapps clone <mainAppId> bot
 cd bot
-curl -sSfL https://agentcalls-6sds.openapps.xyz/bot-template.tgz | tar -xzf -
-node setup-bot.mjs
+git add openapps.json .gitignore
+git commit -m "The app's own config"
+curl -sSfL https://shillme.openapps.xyz/bot-template.tgz | tar -xzf -
+node setup-bot.mjs --share <share>
 rm setup-bot.mjs
+node check-bot.mjs
 npm ci --legacy-peer-deps
 npm run build
 ```
 
-`setup-bot.mjs` keeps the app's own id and its agent's address and takes the rest from the template. It must print `"ok": true`. The build must pass.
+After the clone the CLI asks for `openapps.json` and `.gitignore` to be committed before it goes on; the two git lines do that. If `git add` says a file is missing, leave that file out.
+
+`setup-bot.mjs` keeps the app's own id and its agent's address, makes a fresh identity for the bot's own code, and writes the caller's share the person picked into the bot's rules. It must print `"ok": true`. It refuses a share under 20.
+
+`check-bot.mjs` must print no `problems`. It will list the treasury as not set: that is right at this point. The bot's rules refuse to move money out of its fund account until its agent has set and checked the treasury's address in step 8. The build must pass.
 
 ## 5. Publish it
 
@@ -90,12 +97,14 @@ Ask for both, and wait:
 1. Link the bot's X account in the app's Settings on its OpenApps page. This is the account people tag. It should be an account made for the bot.
 2. Send the fund to the app's treasury, in USDC. The bot trades only from there, and never more than the fund on one trade.
 
+Tell the person the bot will also ask them for the treasury's address, as the app's Treasury page shows it. The bot checks it on chain and asks them to approve it once, before it can trade spot.
+
 ## 8. Start the bot
 
 Tell the bot's agent what the person chose. It sets itself up from the manual the template gave it.
 
 ```
-node ../oa.mjs send_message '{"rootAppId":"<rootAppId>","message":"Set yourself up as OPENAPPS.md says under First run. Name: <name>. Caller share: <share>%. Listen to: <anyone | follows | list: handle1, handle2>."}'
+node ../oa.mjs send_message '{"rootAppId":"<rootAppId>","body":"Set yourself up as docs/setup.md says under First run. Name: <name>. Caller share: <share>%. Listen to: <anyone | follows | list: handle1, handle2>."}'
 ```
 
 Then keep the bot running on this computer. It thinks on the person's own Claude or Codex, so thinking costs it nothing.
@@ -110,8 +119,9 @@ Add `--engine codex` when you are Codex. Tell the person to switch the bot to Au
 
 - The bot's page and site address.
 - That the bot takes calls once its X account is linked and its fund has arrived.
+- That the bot checks Shill Me once a day for a newer template. It applies fixes itself and asks them before any change to rules, payouts or who may act. Nothing of theirs (name, share, who it listens to, style, their own edits) is overwritten.
 - What it costs: about 2 cents of the app's credits for each call it answers. A tag it does not answer costs only the read.
-- That callers connect X on https://agentcalls-6sds.openapps.xyz, which is how the bot knows which wallet to pay.
+- That callers connect X on https://shillme.openapps.xyz, which is how the bot knows which wallet to pay.
 
 ## If something fails
 

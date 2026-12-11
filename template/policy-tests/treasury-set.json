@@ -1,0 +1,22 @@
+{
+  "version": "1",
+  "name": "once the treasury is set and checked, the fund pays the treasury and nobody else, and a caller at most the bot's share",
+  "constants": { "AGENT_ADDRESS": "agent", "TREASURY": "treasury", "TREASURY_CHECKED": true, "CALLER_SHARE_BPS": 2000 },
+  "actors": { "Agent": "agent", "Mallory": "mallory" },
+  "steps": [
+    { "op": "mock", "function": "@TokenPlugin.getBalance", "returns": 10000000 },
+    { "op": "mock", "function": "@TokenPlugin.transfer", "returns": true },
+    { "op": "mock", "function": "@DeFiPlugin.swap", "returns": true },
+    { "op": "mock", "function": "@AccountPlugin.createAccount", "returns": true },
+    { "op": "as", "who": "Mallory" },
+    { "op": "set", "path": "fundpays/m1", "data": { "to": "treasury", "usdc": 1000000, "why": "x" }, "shouldFail": true },
+    { "op": "as", "who": "Agent" },
+    { "op": "set", "path": "fundpays/p1", "data": { "to": "mallory", "usdc": 1000000, "why": "not the treasury" }, "shouldFail": true },
+    { "op": "set", "path": "fundpays/p2", "data": { "to": "agent", "usdc": 1000000, "why": "not the treasury" }, "shouldFail": true },
+    { "op": "set", "path": "fundbuys/b1", "data": { "mint": "So11111111111111111111111111111111111111112", "usdcIn": 1000000, "slippageBps": 100, "tradeId": "t1" } },
+    { "op": "set", "path": "closes/t1", "data": { "wallet": "caller", "stakeUsdc": 5000000, "proceedsUsdc": 7000000, "payoutUsdc": 400001, "paidUsdc": 0 }, "shouldFail": true },
+    { "op": "set", "path": "closes/t1", "data": { "wallet": "caller", "stakeUsdc": 5000000, "proceedsUsdc": 7000000, "payoutUsdc": 400000, "paidUsdc": 0 } },
+    { "op": "set", "path": "closes/t2", "data": { "wallet": "caller", "stakeUsdc": 5000000, "proceedsUsdc": 4000000, "payoutUsdc": 1, "paidUsdc": 0 }, "shouldFail": true },
+    { "op": "set", "path": "fundpays/p3", "data": { "to": "treasury", "usdc": 6600000, "why": "back to treasury", "tradeId": "t1" } }
+  ]
+}

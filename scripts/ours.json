@@ -1,0 +1,21 @@
+{
+  "note": "Addresses and ids that are Shill Me's own. None may appear in the bot template: scripts/pack-template.mjs refuses to pack and scripts/test-template.mjs fails when one does. The agent, BOT, TREASURY and app id are read from policy.json and openapps.json as well. Add any new address of ours here.",
+  "addresses": {
+    "agent": "FfA2eAK4ADbnXzg17FzZjCNQBUcevZBDnxUoiT4nom6E",
+    "bot": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
+    "treasury": "2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi",
+    "treasury USDC account": "DBBynBNDehRWBLCxJsY2vDsVBNDUQueCyYLdpTWMGWE2",
+    "fund account": "CArRzRJvA7uSC76XRk9r2aqiMo16Lis1NyHb6heeBMJf",
+    "creator": "GBEcB2tBKVKXkgsgifennZivxQcQXLBgwJSd5gYZmBbb",
+    "creator id": "NomUpMHajWO3qayHFiO4hz85rtmH6Bqj",
+    "app id": "9d975d710234fd0e52829af6",
+    "root app id": "5a54d9e9ddc8808a241bd2df",
+    "venue app id": "5c7d20a3318e70a1f5c3d181"
+  },
+  "publicAddresses": [
+    "So11111111111111111111111111111111111111112",
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijk"
+  ],
+  "publicNote": "publicAddresses: addresses the template may contain because they are public and not ours (the SOL and USDC mints; the base58 alphabet reads like one). Any other address in the template fails the test."
+}
