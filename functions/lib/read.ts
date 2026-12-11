@@ -1,5 +1,5 @@
 // Reading a tag: which token, which direction.
-// Code reads only the plainest tags ("long <address>", "buy $WIF") and never rejects one.
+// Code reads only the plainest tags ("long <address>", "long $SOL") and never rejects one.
 // Every other tag is read by AI for its meaning. What the AI answers is checked by code:
 // a token it names must be written in the tag, and a name is looked up to one address or the bot asks.
 // Nothing here guesses: unsure means ask.

@@ -46,7 +46,7 @@ The creator's rule since 2026-12-11, until they say go for it. This go is separa
 
 The creator's rule since 2026-12-11: a tag is free text, read for its meaning. Never guess a token or a direction: unsure means ask, not trade.
 
-- Code reads only the plainest tags alone ("long <address>", "buy sol", "long $WIF") and never rejects one. An AI step reads every other tag: is it a call, which direction, which token. It costs about $0.00004 a tag, capped at 1,000 reads a day.
+- Code reads only the plainest tags alone ("long <address>", "buy sol", "short $BONK") and never rejects one. An AI step reads every other tag: is it a call, which direction, which token. It costs about $0.00004 a tag, capped at 1,000 reads a day.
 - A person need not paste an address. A name or ticker is looked up; when more than one token fits, or none does, the reply asks for the address.
 - A call's `readBy` says `code` or `ai`, and `tokenBy` says `address` or `name`. When judging a call whose `tokenBy` is `name`, read the tag again yourself and check the token is the one a person would mean; say which token you took it to be in the verdict. If it is not, drop the call and ask.
 - `readTag` reads any text the same way and writes nothing: use it to check a reading.

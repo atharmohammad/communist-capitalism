@@ -20,7 +20,7 @@ function Num({ n, done }: { n: number; done?: boolean }) {
 
 /** What to post, as the post itself, with a button that opens X with it typed in once the bot is open. */
 function WhatToPost({ who, soon }: { who: string; soon: boolean }) {
-  const example = `${who} long $WIF`
+  const example = `${who} long $SOL`
   return (
     <div className="mt-2">
       <p className="rounded-sm border border-dashed border-input bg-background px-3 py-2 font-mono text-sm">
