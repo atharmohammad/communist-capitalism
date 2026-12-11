@@ -11,7 +11,8 @@ How the fund manager opens, watches and closes a trade. OPENAPPS.md links here; 
 - Closing a perp: close the position by its `openRef`. The collateral comes back to the treasury; the result is what came back minus the margin, funding included.
 - The treasury's perp path has no resting orders, so a perp's stop and target are watched like a spot trade's: the watcher reads the perp's own price every minute and rings.
 - Funding is in `venue.phoenix.funding`. A positive rate pays shorts and costs longs. Weigh it against the time limit before taking the trade.
-- At open, set the stop, the target, the time limit (24 hours by default, 48 at most), and an alarm just inside each.
+- At open, set the stop, the target, the time limit, and an alarm just inside each.
+- The time limit is a judgement, like the stop and the target. There is no default; 48 hours is the most. If the call names a time, weigh it as part of the thesis. If it names none, pick one from the thesis and the market data: the 5 and 15 minute candles, the volume, how fast this token has moved. A move that should play out in hours gets hours. Say the time and why in the reply, as for size.
 - At close, record the result, pay the caller's share when there is profit, and post the numbers.
 
 

@@ -98,7 +98,7 @@ Read [docs/trading.md](docs/trading.md) before any trade. In short:
 
 - Phoenix perps first at 1x, from the treasury; spot second, long only, from the app's `fund` account. `marketData` answers which.
 - Never above `hardRules.long.maxSizeUsd` or `hardRules.short.maxSizeUsd`.
-- At open: stop, target, time limit (24h default, 48 at most), an alarm inside each. Stops are watched.
+- At open: stop, target, time limit (no default, 48h at most: judged like the stop), an alarm inside each. Say the time and why. Stops are watched.
 - At close: record the result, pay the caller's share of profit, post the numbers.
 
 ## Working agreement
