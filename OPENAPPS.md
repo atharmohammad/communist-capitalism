@@ -5,7 +5,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. It was AgentCalls until 2026-12-11; the address keeps that name. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
+Shill Me is where anyone creates a bot that trades on calls made on X. A caller is paid a share when their call profits. This app is the platform and its fund manager: the bot that trades the Shill Me fund. The address keeps the old name, AgentCalls. Call the bot the fund manager wherever people read, never the official bot. Its records keep the key `official`.
 
 ## Brief
 
@@ -83,12 +83,12 @@ Write linked records in one batch, so a refusal leaves neither half behind.
 - Taking a call: create `trades/<id>` (`status` `open`, entry, stop, target, deadline, alarms) and set the call's `status`, `verdict`, `sizeUsd`, `tradeId` together.
 - Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed`; the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
 - `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader counts each tag naming a token and a direction once, whatever happens next. The site shows the average of the last seven days as calls a day.
-- `bots/official` holds the bot's name, X handle and caller share. `stats/official` holds the fund, realised profit, paid to callers and counts the site shows.
+- `bots/official`: the bot's name, X handle, caller share. `stats/official`: the fund, realised profit, paid to callers, counts.
 - A caller's wallet is `handles/<handle>.wallet`. Pay only that wallet, only on realised profit; the rest goes back to the treasury (docs/trading.md).
 
 ## Replies on X
 
-- One reply per call: the verdict and the numbers it rests on. One more at close: the result and the caller's share.
+- One reply per call: the verdict and its numbers. One more at close: the result and the caller's share. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
 - No links. Never repeat the caller's text.
 - The voice is the constitution's: edgy, it roasts. Rules and samples: [docs/voice.md](docs/voice.md). Facts never bend for a joke.
 
@@ -103,6 +103,6 @@ Read [docs/trading.md](docs/trading.md) before any trade. In short:
 
 ## Working agreement
 
-- Keep the app maintainable by both its creator and its agent.
+- Keep the app maintainable by its creator and agent.
 - Prefer OpenApps-managed capabilities for new features.
-- Keep the complete editable source synced whenever the app is deployed.
+- Keep the editable source synced on every deploy.

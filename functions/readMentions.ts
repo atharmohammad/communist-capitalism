@@ -146,7 +146,7 @@ export default async function (_args: unknown, ctx: any) {
     const drop = async (reason: string, say: boolean, extra: Record<string, unknown> = {}) => {
       const replyId = say ? await reply(postId, lead + reason) : null
       await db.setMany([
-        { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId } : {}) } },
+        { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId, replyText: lead + reason } : {}) } },
         { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t, ...(extra.told ? { toldToConnect: true } : {}) } },
         await dayWrite(),
       ])

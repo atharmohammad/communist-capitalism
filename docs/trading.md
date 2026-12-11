@@ -37,3 +37,11 @@ The creator's rule since 2026-12-11: a spot trade, buy and close, runs at once w
 - Time each step (filed, done) on the first trades and report it to the creator.
 - If the fund account path fails, the fallback is a swap from the treasury: a close under the standing approval `close_to_usdc` runs at once; a buy waits for review.
 - First live use is unproven: the swap ran only in simulation before 2026-12-11. Until one real buy and close have gone through, say so when reporting.
+
+## The replies the site shows
+
+The home page shows each call as a small thread: the caller's words, then the fund manager's replies exactly as posted on X.
+
+- After the verdict reply: save `replyId` and `replyText` on the call, in the same batch as its status. `replyText` is the text posted, without the leading @handle X adds.
+- After the reply at the close: save `closeReplyId` and `closeReplyText` on the call, in the same batch as the close.
+- The tag reader saves `replyText` itself for the calls it drops with a reply.

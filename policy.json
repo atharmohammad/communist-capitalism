@@ -117,7 +117,7 @@
       "rules": "String?",
       "sizeUsd": "Float?",
       "tradeId": "String?",
-      "replyId": "String?",
+      "replyId": "String?", "replyText": "String?", "closeReplyId": "String?", "closeReplyText": "String?",
       "postedAt": "UInt?",
       "createdAt": "UInt!",
       "judgedAt": "UInt?"

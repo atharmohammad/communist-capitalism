@@ -34,6 +34,12 @@ export type Call = {
   market?: string | null
   sizeUsd?: number | null
   tradeId?: string | null
+  /** The fund manager's reply on X: its post id and the exact text posted. */
+  replyId?: string | null
+  replyText?: string | null
+  /** Its second reply, at the close of the trade. */
+  closeReplyId?: string | null
+  closeReplyText?: string | null
   createdAt: number
   judgedAt?: number | null
 }

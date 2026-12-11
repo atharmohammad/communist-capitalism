@@ -6,7 +6,7 @@ import { CallerFace, PriceChart, TimeLeft } from "@/components/live-trade"
 import { Stamp } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
-import { ago, callsADay, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { BOT_HANDLE, ago, callsADay, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
 const label = "font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase"
@@ -93,7 +93,7 @@ function PnlCurve({ closed, open }: { closed: Trade[]; open: Trade[] }) {
   const now = Math.floor(Date.now() / 1000)
   if (line.length < 2) {
     return (
-      <div className="relative h-14 sm:h-16">
+      <div className="relative h-[110px] sm:h-[150px]">
         <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-input" />
         <p className="absolute inset-x-0 top-1/2 mt-1.5 text-center text-xs text-muted-foreground">The line starts with the first trade.</p>
       </div>
@@ -111,12 +111,16 @@ function PnlCurve({ closed, open }: { closed: Trade[]; open: Trade[] }) {
   const y = (v: number) => ((hi + pad - v) / (hi - lo + 2 * pad)) * 100
   const d = "M" + pts.map((p) => `${x(p.t).toFixed(2)} ${y(p.v).toFixed(2)}`).join(" L")
   const lastV = pts[pts.length - 1].v
+  // The soft fill runs from the line to the zero line.
+  const area = `${d} L${x(pts[pts.length - 1].t).toFixed(2)} ${y(0).toFixed(2)} L${x(pts[0].t).toFixed(2)} ${y(0).toFixed(2)} Z`
+  const paint = open.length ? (lastV >= 0 ? "var(--success)" : "var(--destructive)") : "var(--muted-foreground)"
   const shown = tip != null ? dots[tip] : null
   return (
-    <div className="relative h-14 sm:h-16" onMouseLeave={() => setTip(null)}>
+    <div className="relative h-[110px] sm:h-[150px]" onMouseLeave={() => setTip(null)}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label="Unrealised profit or loss over time">
         <line x1="0" x2="100" y1={y(0)} y2={y(0)} vectorEffect="non-scaling-stroke" strokeDasharray="3 4" className="stroke-input" strokeWidth="1" />
-        <path d={d} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" strokeLinejoin="round" className={open.length ? (lastV >= 0 ? "stroke-success" : "stroke-destructive") : "stroke-muted-foreground"} />
+        <path d={area} stroke="none" style={{ fill: paint, opacity: 0.1 }} />
+        <path d={d} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" strokeLinejoin="round" style={{ stroke: paint }} />
       </svg>
       {dots.map((dot, i) => (
         <button
@@ -198,11 +202,13 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
   const liveMode = open.length > 0
   const big = liveMode ? openSum : realised
   const checkedAt = open.reduce<number | null>((m, t) => (t.lastCheckedAt && (!m || t.lastCheckedAt > m) ? t.lastCheckedAt : m), null)
+  const openSize = open.reduce((sum, t) => sum + (t.sizeUsd ?? 0), 0)
+  const openMove = openSize ? (openSum / openSize) * 100 : null
   return (
-    <div className="rounded-md border bg-card px-4 py-3 sm:px-5">
-      <div className="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="rounded-md border bg-card px-4 py-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
-          <div className={cn(label, "flex items-center gap-2")}>
+          <div className={cn(label, "flex flex-wrap items-center gap-x-2")}>
             <span>{liveMode ? "Unrealised PnL, live" : "Realised profit"}</span>
             {liveMode ? (
               <span className="normal-case tracking-normal">
@@ -211,24 +217,32 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
             ) : null}
           </div>
           {loading ? (
-            <Skeleton className="mt-1 h-11 w-40" />
+            <Skeleton className="mt-2 h-16 w-56 sm:h-20" />
           ) : (
-            <div className={cn("font-mono text-4xl leading-tight font-medium tracking-tight tabular-nums sm:text-5xl", tone(big))}>{usd(big, big !== 0)}</div>
+            <div className={cn("mt-1 font-mono text-[3.75rem] leading-none font-medium tracking-tight tabular-nums sm:text-[5.25rem]", tone(big))}>{usd(big, big !== 0)}</div>
           )}
         </div>
-        <div>
-          <PnlCurve closed={closed} open={open} />
-          {!liveMode && closed.length ? <p className="mt-1 text-right text-[0.6875rem] text-muted-foreground">Unrealised PnL while trades were open. Nothing is open now.</p> : null}
+        <div className="font-mono text-sm sm:pt-1 sm:text-right">
+          {liveMode ? (
+            <>
+              <div className="text-muted-foreground">
+                On {usd(openSize)} in {open.length} open {open.length === 1 ? "trade" : "trades"}
+              </div>
+              <div className={cn("mt-0.5 text-xl font-medium tabular-nums", tone(openSum))}>{pct(openMove)}</div>
+            </>
+          ) : (
+            <div className="text-muted-foreground">Nothing is open now</div>
+          )}
         </div>
       </div>
-      <div className="perforated mt-3 grid grid-cols-2 gap-x-4 gap-y-2 pt-3 sm:grid-cols-4">
-        {liveMode ? (
-          <Small name="Realised profit" tone={tone(realised)}>
-            {usd(realised, realised !== 0)}
-          </Small>
-        ) : (
-          <Small name="Unrealised PnL">-</Small>
-        )}
+      <div className="mt-3">
+        <PnlCurve closed={closed} open={open} />
+        {!liveMode && closed.length ? <p className="mt-1 text-right text-[0.6875rem] text-muted-foreground">Unrealised PnL while trades were open.</p> : null}
+      </div>
+      <div className="perforated mt-4 grid grid-cols-2 gap-x-4 gap-y-2 pt-3 sm:grid-cols-4">
+        <Small name="Realised profit" tone={liveMode ? tone(realised) : undefined}>
+          {usd(realised, realised !== 0)}
+        </Small>
         <Small name="Paid to callers">{usd(stats?.paidUsd ?? 0)}</Small>
         <Small name="Trades won">{decided ? `${wins} of ${decided}` : "-"}</Small>
         <Small name="Calls today">{today}</Small>
@@ -376,25 +390,79 @@ function rowStamp(call: Call | null, trade: Trade | null | undefined) {
   return <Stamp tone="quiet">In review</Stamp>
 }
 
-function Row({ handle, callId, token, direction, at, trade, call }: { handle: string; callId: string; token?: string | null; direction?: string | null; at?: number | null; trade?: Trade | null; call: Call | null }) {
+const LONG_CALL = 180
+
+/**
+ * The caller's own words, as plain text: the bot's tag dropped from the front, the token's name in place of a long
+ * address, white space folded. Their text is never rendered as markup or a link.
+ */
+export function callWords(call: Call | null | undefined): string {
+  if (!call?.text) return ""
+  let words = call.text
+  if (call.mint && call.token) words = words.split(call.mint).join(call.token)
+  words = words.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, (addr) => `${addr.slice(0, 4)}…${addr.slice(-4)}`)
+  return words.replace(/^(\s*@\w+)+\s*/, "").replace(/\s+/g, " ").trim()
+}
+
+function BotSays({ handle, text, tag }: { handle: string; text: string; tag?: string }) {
+  return (
+    <div className="mt-2.5 flex gap-2.5">
+      <img src="/favicon.svg" alt="" className="mt-0.5 size-7 shrink-0 rounded-full border bg-background p-1" />
+      <div className="min-w-0 flex-1">
+        <div className="text-xs">
+          <span className="font-medium">@{handle}</span>
+          {tag ? <span className="ml-1.5 font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase">{tag}</span> : null}
+        </div>
+        <p className="mt-0.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-pretty">{text}</p>
+      </div>
+    </div>
+  )
+}
+
+/** One call as a small thread: the caller's words, then the reply the fund manager posted on X, then its reply at the close. */
+function Thread({ callId, handle, trade, call: given }: { callId: string; handle: string; trade?: Trade | null; call: Call | null }) {
+  const fetched = useLive<Call>(given ? null : `calls/${callId}`)
+  const call = given ?? fetched.data ?? null
+  const [all, setAll] = useState(false)
   const pnl = trade ? (trade.status === "closed" ? (trade.pnlUsd ?? 0) : openPnl(trade)) : null
   const tone = pnl == null || pnl === 0 ? "text-muted-foreground" : pnl > 0 ? "text-success" : "text-destructive"
+  const words = callWords(call) || [call?.direction ?? trade?.direction, call?.token ?? trade?.token].filter(Boolean).join(" ")
+  const long = words.length > LONG_CALL
+  const reply = call?.replyText?.trim() || null
+  const closing = call?.closeReplyText?.trim() || null
+  const xPost = closing && call?.closeReplyId ? call.closeReplyId : (call?.replyId ?? null)
+  const xUrl = xPost ? `https://x.com/${BOT_HANDLE}/status/${xPost}` : `https://x.com/${handle}/status/${callId}`
   return (
-    <li className="border-b border-dashed border-input last:border-b-0">
-      <Link to={`/calls/${callId}`} className="flex h-16 items-center gap-3 px-3 hover:bg-muted/50 sm:px-4">
+    <li className="border-b border-dashed border-input px-3 py-3 last:border-b-0 sm:px-4">
+      <div className="flex gap-2.5">
         <CallerFace handle={handle} small />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm">
-            <span className="font-medium">@{handle}</span> <span className="font-mono text-xs uppercase">{direction ?? "?"}</span>{" "}
-            <span className="font-mono text-xs font-semibold">{token ?? "?"}</span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 truncate text-sm">
+              <span className="font-medium">@{handle}</span> <span className="font-mono text-[0.6875rem] text-muted-foreground">· {ago(call?.createdAt ?? trade?.openedAt)}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {pnl != null ? <span className={cn("font-mono text-sm font-medium tabular-nums", tone)}>{usd(pnl, true)}</span> : null}
+              <Link to={`/calls/${callId}`} aria-label="Open this call">
+                {rowStamp(call, trade)}
+              </Link>
+            </div>
           </div>
-          <div className="truncate font-mono text-[0.6875rem] text-muted-foreground tabular-nums">
-            {trade ? `${usd(trade.sizeUsd)} · ${pct(tradeReturnPct(trade))}` : "No trade"} · {ago(at)}
-          </div>
+          <p className="mt-0.5 text-sm leading-snug break-words text-muted-foreground">
+            {long && !all ? words.slice(0, LONG_CALL).trimEnd() + "… " : words}
+            {long ? (
+              <button type="button" onClick={() => setAll((v) => !v)} className="ml-1 font-medium text-foreground underline underline-offset-2">
+                {all ? "less" : "more"}
+              </button>
+            ) : null}
+          </p>
+          {reply ? <BotSays handle={BOT_HANDLE} text={reply} /> : null}
+          {closing ? <BotSays handle={BOT_HANDLE} text={closing} tag="at the close" /> : null}
+          <a href={xUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase underline-offset-4 hover:text-foreground hover:underline">
+            View on X
+          </a>
         </div>
-        {pnl != null ? <span className={cn("hidden font-mono text-sm font-medium tabular-nums min-[380px]:inline", tone)}>{usd(pnl, true)}</span> : null}
-        <span className="shrink-0">{rowStamp(call, trade)}</span>
-      </Link>
+      </div>
     </li>
   )
 }
@@ -452,11 +520,11 @@ export function CallsFeed({ byCall }: { byCall: Map<string, Trade> }) {
           </button>
         ))}
       </div>
-      <div ref={box} onScroll={onScroll} className="max-h-[21rem] overflow-y-auto overscroll-contain rounded-md border bg-card">
+      <div ref={box} onScroll={onScroll} className="max-h-[26.25rem] overflow-y-auto overscroll-contain rounded-md border bg-card">
         {loading && !shown ? (
           <div className="grid gap-2 p-3">
             {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
+              <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
         ) : error ? (
@@ -466,10 +534,8 @@ export function CallsFeed({ byCall }: { byCall: Map<string, Trade> }) {
         ) : (
           <ul>
             {tradeMode
-              ? shownTrades.map((t) => <Row key={t.id} handle={t.handle} callId={t.callId} token={t.token} direction={t.direction} at={t.closedAt} trade={t} call={null} />)
-              : (calls.data ?? []).map((c) => (
-                  <Row key={c.id} handle={c.handle} callId={c.id} token={c.token} direction={c.direction} at={c.createdAt} trade={byCall.get(c.id)} call={c} />
-                ))}
+              ? shownTrades.map((t) => <Thread key={t.id} callId={t.callId} handle={t.handle} trade={t} call={null} />)
+              : (calls.data ?? []).map((c) => <Thread key={c.id} callId={c.id} handle={c.handle} trade={byCall.get(c.id)} call={c} />)}
             {more ? <li className="py-3 text-center font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase">Loading more</li> : null}
           </ul>
         )}
