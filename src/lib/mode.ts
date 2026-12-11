@@ -1,4 +1,4 @@
-// This source builds one site: Communist Capital, the shared fund and its fund manager.
+// This source builds one site: Communist Capitalism, the shared fund and its fund manager.
 // (The create-a-bot template that built a second kind of site from it is parked: see docs/build-spec.md.)
 export const PLATFORM = true
 

@@ -318,7 +318,7 @@ export function TradeTicket({ trade, single }: { trade: Trade; single?: boolean 
       <div className="flex items-center justify-between font-mono text-[0.625rem] tracking-widest text-muted-foreground uppercase">
         <span className="flex items-center gap-1.5">
           <img src="/favicon.svg" alt="" className="size-4" />
-          Communist Capital receipt
+          Communist Capitalism receipt
         </span>
         <span>{open ? "Opened " + ago(trade.openedAt) : closing ? "Sold " + (ago(trade.soldAt) || "just now") : "Closed " + ago(trade.closedAt)}</span>
       </div>

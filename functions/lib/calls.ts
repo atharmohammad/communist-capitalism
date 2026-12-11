@@ -100,7 +100,7 @@ export const replies = {
     return "This is the fifth tag from you I could not read as a call. A call needs a token and a direction. After the next one I stop reading your tags for 7 days."
   },
   notConnected(): string {
-    return "I only take calls from people connected on Communist Capital, so your share of the pot has a wallet to land in. On the site: sign in with Google, then connect X. Then call again."
+    return "I only take calls from people connected on Communist Capitalism, so your share of the pot has a wallet to land in. On the site: sign in with Google, then connect X. Then call again."
   },
   calledFirst(): string {
     return "Someone beat you to this one and their call is still live. One call per token. No."

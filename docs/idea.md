@@ -1,4 +1,4 @@
-# Communist Capital
+# Communist Capitalism
 
 The creator's brief, as changed on 2026-12-11. Before that day the product was Shill Me (first AgentCalls): a platform where anyone made their own bot and each profitable call paid its caller half. That idea is parked; see "What was dropped".
 
@@ -8,7 +8,7 @@ One shared fund and one bot, the fund manager, that everyone steers by tagging i
 
 The challenge: $100 to $100,000, together. The creator puts in the $100. Helping is free: nobody else puts in money. Anyone can join in; you only earn if the fund wins. Real money.
 
-- Name: Communist Capital. X handle: @trycommunist. The site's address is still https://shillme.openapps.xyz.
+- Name: Communist Capitalism. X handle: @trycommunist. The site's address is still https://shillme.openapps.xyz.
 - A person signs in with Google, which makes them a wallet, and connects X. Then they tag the fund manager with a trade: a token and long or short.
 - The fund manager checks the market and says yes or no in a short reply. A yes becomes a trade from the shared fund. The full reasons and numbers are on the call's page.
 

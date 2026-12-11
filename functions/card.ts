@@ -84,7 +84,7 @@ function draw(lines: Lines): Canvas {
   c.teeth(left, 34, width, 10, INK, false)
   c.teeth(left, H - 44, width, 10, INK, true)
 
-  c.text("COMMUNIST CAPITAL", mid, 68, 5, PRINT, "center")
+  c.text("COMMUNIST CAPITALISM", mid, 68, Canvas.fit("COMMUNIST CAPITALISM", inner, 5), PRINT, "center")
   c.dashes(left + 50, 122, width - 100, 3, 14, 10, PERF)
 
   c.text(lines.over, mid, 146, Canvas.fit(lines.over, inner, 4), FADED, "center")

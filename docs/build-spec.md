@@ -1,12 +1,12 @@
 # Build spec
 
-## 2026-12-11: Communist Capital (read this first)
+## 2026-12-11: Communist Capitalism (read this first)
 
 The product changed on this day; docs/idea.md has the brief. This section says what is built for it. Where a section below disagrees (per-trade payouts, "paid to callers", create-a-bot, a bot's own site, the ranking by USDC paid), this section is right and that text is history.
 
 Built:
 
-- The name Communist Capital and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is still shillme.openapps.xyz.
+- The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is still shillme.openapps.xyz.
 - Create-a-bot is gone from the site and the menu; `/create` opens the home page. `create-bot/`, `template/`, `scripts/pack-template.mjs` and `scripts/test-template.mjs` are parked: the build no longer runs the packer, and they are not kept up with the rules.
 - Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.

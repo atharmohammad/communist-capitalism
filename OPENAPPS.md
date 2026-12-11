@@ -5,7 +5,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-Communist Capital is one shared fund and one bot, the fund manager, that anyone steers by tagging it on X with a trade. The challenge: $100 to $100,000, together. The creator puts in the $100; helping is free and nobody else puts money in. A winning call grows its caller's share of the pot. At $100,000 half the fund is paid to callers by share. Real money.
+Communist Capitalism is one shared fund and one bot, the fund manager, that anyone steers by tagging it on X with a trade. The challenge: $100 to $100,000, together. The creator puts in the $100; helping is free and nobody else puts money in. A winning call grows its caller's share of the pot. At $100,000 half the fund is paid to callers by share. Real money.
 
 The name was Shill Me until 2026-12-11, and the site is still https://shillme.openapps.xyz. People read "the fund manager"; its records keep the key `official`. The X handle is `trycommunist`.
 

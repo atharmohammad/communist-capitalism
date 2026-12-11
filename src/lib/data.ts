@@ -6,7 +6,7 @@ export const OFFICIAL = "official"
 export const BOT_HANDLE = "trycommunist"
 
 /** The name people read. */
-export const APP_NAME = "Communist Capital"
+export const APP_NAME = "Communist Capitalism"
 
 export type Bot = {
   id: string

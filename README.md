@@ -1,4 +1,4 @@
-# Communist Capital
+# Communist Capitalism
 
 One shared fund and its fund manager, steered by calls on X: $100 to $100,000, together. A React app on OpenApps, started from the OpenApps starter. It was called Shill Me until 2026-12-11.
 `OPENAPPS.md` says how it works; `docs/` holds the brief; `functions/` holds the backend code; `policy-tests/` holds rule tests.
