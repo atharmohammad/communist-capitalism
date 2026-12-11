@@ -14,6 +14,7 @@ for c in f["cases"]:
     w = c["want"]
     if w in ("long", "short"): ok = r.get("kind") == "call" and r.get("direction") == w and r.get("mint") == f[c["mint"]]
     elif w.startswith("ask:"): ok = r.get("kind") == "ask" and r.get("ask") == w[4:]
+    elif w.startswith("ask-or:"): ok = r.get("kind") == "ask" or (r.get("kind") == "call" and r.get("mint") == f[w[7:]] and r.get("direction") == c["direction"])
     elif w.startswith("not-a-call-on:"): ok = not (r.get("kind") == "call" and r.get("mint") == f[w.split(":")[1]])
     else: ok = r.get("kind") == w
     if c.get("code"): ok = ok and r.get("readBy") == "code"

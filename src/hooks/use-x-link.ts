@@ -83,7 +83,7 @@ export function useXLink() {
  * Someone whose account already has X connected is only signed in. Rejects with Error("cancelled") when they back out.
  */
 export async function startConnectX(signedIn: boolean): Promise<void> {
-  if (!signedIn) await signIn()
+  if (!signedIn) await signIn({ title: "Connect X", subtitle: "Sign in first. X then asks you to confirm, and you are done." })
   const sdk = await boot()
   const connections = await sdk.getConnections().catch(() => null)
   if (connections?.x) return

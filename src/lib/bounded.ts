@@ -48,9 +48,9 @@ export function lastSignInFailure(): Error | null {
  * Hosted sign-in card (Google and Solana wallets). Resolves with the user; rejects with Error("cancelled"). Google returns through boot().
  * Email-code sign-in is left out on purpose: a code can be typed into a look-alike site. Do not add "email" here.
  */
-export async function signIn(): Promise<User> {
+export async function signIn(card?: { title?: string; subtitle?: string }): Promise<User> {
   signInFailure = null
-  return (await boot()).openBoundedWidget({ methods: ["google"] })
+  return (await boot()).openBoundedWidget({ methods: ["google"], ...card })
 }
 
 /** One-tap guest account. The policy must carry "auth": { "anonymous": true }. */

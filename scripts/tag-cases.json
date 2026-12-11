@@ -1,5 +1,5 @@
 {
-  "note": "Tags and what the reader must make of them. scripts/test-read.ts checks the code parts; scripts/check-tags.sh runs every one through the deployed readTag function, AI included. want: long/short = a call in that direction on `mint`; ask:<what> = the bot asks; ignore = no reply.",
+  "note": "Tags and what the reader must make of them. scripts/test-read.ts checks the code parts; scripts/check-tags.sh runs every one through the deployed readTag function, AI included. want: long/short = a call in that direction on `mint`; ask:<what> = the bot asks; ignore = no reply; ask-or:<token> = that token or an ask, never another token.",
   "WIF": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
   "BONK": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
   "SOL": "So11111111111111111111111111111111111111112",
@@ -15,7 +15,7 @@
     { "id": "buy-sol", "text": "@shillmebot buy sol", "want": "long", "mint": "SOL", "code": true },
     { "id": "long-ticker", "text": "@shillmebot long $WIF", "want": "long", "mint": "WIF", "code": true },
     { "id": "ticker-sentence", "text": "@shillmebot $WIF is breaking out of the range, I'd go long here", "want": "long", "mint": "WIF" },
-    { "id": "name-sentence", "text": "@shillmebot bonk looks heavy, short it", "want": "short", "mint": "BONK" },
+    { "id": "name-sentence", "text": "@shillmebot bonk looks heavy, short it", "want": "ask-or:BONK", "direction": "short", "why": "On 2026-12-11 a second token named Bonk held a bigger pool than the real one, so the bot asks. Right either way: a short on the real BONK, or an ask. Never another address." },
     { "id": "solana-word", "text": "@shillmebot time to buy solana, the dip is done", "want": "long", "mint": "SOL" },
     { "id": "both-ways", "text": "@shillmebot long or short EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?", "want": "ask:direction" },
     { "id": "no-direction", "text": "@shillmebot what do you think of EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm, worth a trade?", "want": "ask:direction" },
