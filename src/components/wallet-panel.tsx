@@ -88,7 +88,7 @@ export function WalletPanel() {
               </button>
             ) : null}
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button className="h-11" disabled={!micro} onClick={startWithdraw}>
+              <Button className="h-11" onClick={startWithdraw}>
                 Withdraw
               </Button>
               {latest ? (

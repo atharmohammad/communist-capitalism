@@ -10,7 +10,7 @@ import { refreshBalance, useBalance } from "@/hooks/use-balance"
 import { useUser } from "@/hooks/use-user"
 import { boot } from "@/lib/bounded"
 import type { Trade } from "@/lib/data"
-import { isSolanaAddress, microToInput, microUsd, shareLink, toMicro } from "@/lib/wins"
+import { isSolanaAddress, microUsd, shareLink } from "@/lib/wins"
 
 type Phase =
   | { at: "form"; note?: string }
@@ -22,11 +22,8 @@ type Phase =
 const newId = () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
 const solscan = (signature: string) => `https://solscan.io/tx/${signature}`
 
-/** Why the amount or the address cannot be sent as typed, in words; null when it can. */
-function problem(micro: number | null, to: string, balance: number | undefined, own: string | null | undefined): string | null {
-  if (micro == null) return "Type an amount in dollars, like 12.40."
-  if (micro <= 0) return "The amount must be more than zero."
-  if (balance !== undefined && micro > balance) return `That is more than you have. Your balance is ${microUsd(balance)}.`
+/** Why the address cannot be sent to as typed, in words; null when it can. */
+function problem(to: string, own: string | null | undefined): string | null {
   if (!isSolanaAddress(to)) return "That is not a Solana address. Paste the whole address."
   if (own && to === own) return "That is this wallet's own address. Send to a different one."
   return null
@@ -41,38 +38,42 @@ function failure(error: unknown): string {
   }
   if (/cancel|reject|denied by user/i.test(text)) return "You cancelled. Nothing was sent."
   if (/sponsorship/i.test(text)) return "Nothing was sent. The network fee could not be paid just now. Try again in a minute."
-  if (/getBalance|balance/i.test(text) || e?.decline) return "Nothing was sent. The amount is more than the wallet holds, or the address was refused. Check both."
+  if (/getBalance|balance/i.test(text) || e?.decline) return "Nothing was sent. The address was refused, or your balance changed. Check the address and try again."
   return "Nothing was sent. The withdrawal did not go through. Try again."
 }
 
 /**
- * Sends USDC from the signed-in person's own wallet to an address they type.
+ * Sends all the USDC in the signed-in person's own wallet to an address they type. Nobody picks an amount.
  * Their wallet signs it: neither the app nor the fund manager can move this money.
+ * The balance is read again at the moment of sending and exactly that is sent; if it changed since the
+ * person last saw it, they are shown the new amount and asked for one more press.
  * "Sent" shows only once the chain confirmed it, and one press sends once.
  */
 export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean; onOpenChange: (open: boolean) => void; win?: Trade | null; bot?: string | null }) {
   const { user } = useUser()
-  const { micro: balance } = useBalance()
-  const [amount, setAmount] = useState("")
+  const { failed } = useBalance()
   const [to, setTo] = useState("")
   const [phase, setPhase] = useState<Phase>({ at: "form" })
   const [touched, setTouched] = useState(false)
+  // The amount the person is looking at. A press sends only if the wallet still holds exactly this.
+  const [offered, setOffered] = useState<number | undefined>(undefined)
   // One id for one intent to send, and one send in flight at a time: a second press finds the lock taken.
   const id = useRef(newId())
   const busy = useRef(false)
 
   useEffect(() => {
-    if (open) void refreshBalance()
+    if (!open) return
+    setOffered(undefined)
+    void refreshBalance().then((micro) => setOffered(micro))
   }, [open])
 
-  const micro = toMicro(amount)
   const address = to.trim()
-  const why = problem(micro, address, balance, user?.address)
+  const why = problem(address, user?.address)
   const working = phase.at === "sending" || phase.at === "confirming"
+  const nothing = offered === 0
 
   const reset = () => {
     id.current = newId()
-    setAmount("")
     setTo("")
     setTouched(false)
     setPhase({ at: "form" })
@@ -81,22 +82,32 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
   const close = (next: boolean) => {
     if (!next && working) return
     onOpenChange(next)
-    if (!next && (phase.at === "sent" || phase.at === "unknown")) reset()
+    if (!next && phase.at !== "form") reset()
+    if (!next) setPhase((p) => (p.at === "form" ? { at: "form" } : p))
   }
 
   const send = async () => {
     setTouched(true)
-    if (why || micro == null || busy.current) return
+    if (why || !offered || busy.current) return
     busy.current = true
     setPhase({ at: "sending" })
     try {
       const sdk = await boot()
-      // The balance may have changed since the sheet opened: read it again before asking the wallet to sign.
+      // Read the wallet again now, and send exactly what it holds, to the last millionth.
       const fresh = await refreshBalance()
-      if (fresh !== undefined && micro > fresh) {
-        setPhase({ at: "form", note: `That is more than you have. Your balance is ${microUsd(fresh)}.` })
+      if (fresh === undefined) {
+        setPhase({ at: "form", note: "Nothing was sent. Your balance could not be read just now. Try again." })
         return
       }
+      if (fresh !== offered) {
+        setOffered(fresh)
+        setPhase({
+          at: "form",
+          note: fresh > 0 ? `Your balance changed to ${microUsd(fresh)}. Nothing was sent yet. Press again to withdraw ${microUsd(fresh)}.` : "Your balance is now $0.00. Nothing was sent.",
+        })
+        return
+      }
+      const micro = fresh
       const path = `out/usdc/withdrawals/${id.current}`
       let result = await sdk.set(path, { to: address, usdc: micro }, { onchain: true })
       if (result.status === "submitted") {
@@ -122,7 +133,7 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
       setPhase({ at: "form", note: failure(error) })
     } finally {
       busy.current = false
-      void refreshBalance()
+      void refreshBalance().then((micro) => setOffered((was) => (micro === undefined ? was : micro)))
     }
   }
 
@@ -184,28 +195,23 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
           >
             <DialogHeader>
               <DialogTitle className="text-3xl">Withdraw</DialogTitle>
-              <DialogDescription>
-                {balance === undefined ? "Reading your balance…" : `You have ${microUsd(balance)} USDC.`} No fee, and you need no SOL.
+              <DialogDescription className="text-base text-foreground" aria-live="polite">
+                {offered === undefined ? (
+                  failed ? (
+                    "Your balance could not be read. Close this and try again."
+                  ) : (
+                    "Reading your balance…"
+                  )
+                ) : nothing ? (
+                  "Nothing to withdraw yet."
+                ) : (
+                  <>
+                    You're withdrawing <span className="font-mono font-medium tabular-nums">{microUsd(offered)}</span>, all of it.
+                  </>
+                )}
               </DialogDescription>
+              <p className="text-sm text-muted-foreground">No fee, and you need no SOL.</p>
             </DialogHeader>
-            <div className="grid gap-2">
-              <Label htmlFor="withdraw-amount">Amount in dollars</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="withdraw-amount"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  className="h-11 font-mono text-base"
-                  value={amount}
-                  disabled={working}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-                <Button type="button" variant="outline" className="h-11 px-4" disabled={working || !balance} onClick={() => balance && setAmount(microToInput(balance))}>
-                  Max
-                </Button>
-              </div>
-            </div>
             <div className="grid gap-2">
               <Label htmlFor="withdraw-to">Solana address</Label>
               <Input
@@ -217,7 +223,7 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
                 placeholder="The address to send to"
                 className="h-11 font-mono text-base"
                 value={to}
-                disabled={working}
+                disabled={working || nothing}
                 onChange={(event) => setTo(event.target.value)}
               />
               <p className="text-sm text-muted-foreground">It goes to this address on Solana and can't be undone. Check it first.</p>
@@ -236,13 +242,13 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
                 On its way. Waiting for Solana to confirm it.
               </p>
             ) : null}
-            <Button type="submit" className="h-11" disabled={working || balance === undefined}>
+            <Button type="submit" className="h-11" disabled={working || !offered}>
               {working ? (
                 <>
                   <Spinner /> {phase.at === "confirming" ? "Confirming" : "Sending"}
                 </>
-              ) : micro && micro > 0 ? (
-                `Withdraw ${microUsd(micro)}`
+              ) : offered ? (
+                `Withdraw ${microUsd(offered)}`
               ) : (
                 "Withdraw"
               )}

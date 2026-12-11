@@ -45,23 +45,7 @@ export function shareLink(t: Trade, bot?: string | null): string {
 /** USDC amounts travel as whole millionths of a dollar. */
 export const MICRO = 1_000_000
 
-/** "12.40" typed by a person into millionths, or null when it is not an amount. At most six decimals count. */
-export function toMicro(text: string): number | null {
-  const clean = text.trim().replace(/^\$/, "").replace(/,/g, "")
-  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(clean)) return null
-  const [whole, frac = ""] = clean.split(".")
-  const micro = Number(whole || "0") * MICRO + Number((frac + "000000").slice(0, 6))
-  return Number.isSafeInteger(micro) ? micro : null
-}
-
-/** Millionths as dollars for an input box: no trailing zeros past cents. */
-export function microToInput(micro: number): string {
-  const whole = Math.floor(micro / MICRO)
-  const frac = String(micro % MICRO).padStart(6, "0").replace(/0+$/, "")
-  return frac.length <= 2 ? `${whole}.${frac.padEnd(2, "0")}` : `${whole}.${frac}`
-}
-
-/** Dollars for reading: cents normally, more digits only when the amount has them. */
+/** Dollars for reading: cents normally, more digits only when the amount has them, so a full balance is named to the last millionth. */
 export function microUsd(micro: number): string {
   const cents = micro % 10_000 === 0
   return "$" + (micro / MICRO).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: cents ? 2 : 6 })
