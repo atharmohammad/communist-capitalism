@@ -61,7 +61,7 @@ export function useXLink() {
         if (link && user.address) {
           await sdk.setMany([
             { path: `profiles/${user.id}`, document: { xHandle: link.handle, wallet: user.address, updatedAt: sdk.serverTimestamp() } },
-            { path: `handles/${link.handle}`, document: { userId: user.id, wallet: user.address, linkedAt: sdk.serverTimestamp() } },
+            { path: `handles/${link.handle}`, document: { userId: user.id, wallet: user.address, imageUrl: link.imageUrl ?? null, linkedAt: sdk.serverTimestamp() } },
           ])
           if (active) setSaved(true)
         }

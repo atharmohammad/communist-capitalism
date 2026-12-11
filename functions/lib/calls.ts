@@ -141,3 +141,24 @@ export function reached(trade: any, price: number | null, t: number): string | n
   if (above(trade.alarmHigh)) return "alarm_high"
   return null
 }
+
+/**
+ * The price trail the site draws for a trade: "seconds since open:price" pairs split by commas.
+ * At most 240 points: past that, it is thinned to 120 spread evenly over the whole trade, so a long trade keeps its shape.
+ */
+export function addTick(ticks: unknown, seconds: number, price: number): string {
+  const points = typeof ticks === "string" && ticks ? ticks.split(",") : []
+  points.push(`${Math.max(0, Math.round(seconds))}:${Number(price.toPrecision(6))}`)
+  if (points.length <= 240) return points.join(",")
+  const at = points.map((point) => Number(point.split(":")[0]))
+  const first = at[0]
+  const step = (at[at.length - 1] - first) / 119
+  const kept: string[] = []
+  let i = 0
+  for (let k = 0; k < 120; k++) {
+    const want = first + k * step
+    while (i < at.length - 1 && Math.abs(at[i + 1] - want) <= Math.abs(at[i] - want)) i++
+    if (kept[kept.length - 1] !== points[i]) kept.push(points[i])
+  }
+  return kept.join(",")
+}

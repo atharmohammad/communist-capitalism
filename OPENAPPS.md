@@ -19,7 +19,7 @@ Shill Me is where anyone creates a bot that trades on calls made on X. A caller 
 Code does what must be the same every time. The agent does what needs judgement.
 
 - Code: the site, the data rules, `marketData` (a token's numbers, its pass or fail on the hard rules, and whether Phoenix has a perp for it), `wallet` (the public lookup other bots use to learn which wallet a caller connected).
-- Code, every minute: `readMentions` (reads the bot's X tags, works out which token and direction each asks for, asks when it cannot tell, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
+- Code, every minute: `readMentions` (reads the bot's X tags, works out which token and direction each asks for, asks when it cannot tell, replies to the calls it drops, stores the rest as `new`) and `watchTrades` (reads open trades' prices and saves them, with the trail in `ticks` the home page draws). Neither ever trades. `readMentions` does nothing while `bots/official.status` is `setup`. The X handle is `shillmebot`.
 - `stats/official.cashUsd` is what the tag reader checks for free cash. Keep it and `fundUsd` current after every treasury change.
 - The agent: judges each call that passes the filter, sizes and opens trades from the treasury, sets stops, targets and alarms, closes trades, pays the caller, replies on X, and keeps the public record current.
 
@@ -72,9 +72,9 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 ## Judging a call
 
 - Read the call, the market data stored with it (`market`), the caller's record in `callers` and the hard rules. Invoke `marketData` again for fresh numbers before opening or closing a trade.
-- A new caller gets small size. A record earns more.
+- Size by confidence: a strong call from a caller with a record gets more, a fair call or a new caller less. Keep cash free for a better call. Say the size and why.
 - Never trade a token whose `hardRules.pass` is false, and never above `hardRules.maxSizeUsd`.
-- The cap on one trade is the fund itself (the creator's rule since 2026-12-11; it was 20% before). Up to 100% is allowed, not expected: size each trade by the call, the market data and the caller's record.
+- The cap on one trade is the fund itself (the creator's rule since 2026-12-11; it was 20% before). That is a ceiling, not the default.
 
 ## Records the agent keeps
 

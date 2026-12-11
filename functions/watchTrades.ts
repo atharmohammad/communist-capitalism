@@ -1,4 +1,4 @@
-import { reached } from "./lib/calls"
+import { addTick, reached } from "./lib/calls"
 import { prices } from "./lib/market"
 import { perpPrices } from "./lib/phoenix"
 
@@ -33,6 +33,7 @@ export default async function (_args: unknown, ctx: any) {
     if (price != null) {
       update.lastPrice = price
       update.lastCheckedAt = t
+      update.ticks = addTick(trade.ticks, t - (trade.openedAt ?? t), price)
     }
     // Ring once per level, and again only if the trade is still waiting 15 minutes later.
     if (why && (trade.rangFor !== why || t - (trade.rangAt ?? 0) >= RING_AGAIN_AFTER)) {

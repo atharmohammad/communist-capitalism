@@ -1,31 +1,201 @@
 {
   "version": "1",
   "name": "only a linked X account claims its handle; only the bot and its agent write the record",
-  "constants": { "AGENT_ADDRESS": "agent" },
+  "constants": {
+    "AGENT_ADDRESS": "agent"
+  },
   "actors": {
-    "Xavi": { "id": "xavi", "address": "xavi", "x": { "id": "1234567890", "handle": "xavi" } },
+    "Xavi": {
+      "id": "xavi",
+      "address": "xavi",
+      "x": {
+        "id": "1234567890",
+        "handle": "xavi",
+        "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg"
+      }
+    },
     "Mallory": "mallory",
     "Agent": "agent"
   },
   "steps": [
-    { "op": "as", "who": "Mallory" },
-    { "op": "set", "path": "handles/xavi", "data": { "userId": "mallory", "wallet": "mallory" }, "shouldFail": true },
-    { "op": "set", "path": "profiles/mallory", "data": { "xHandle": "xavi", "wallet": "mallory" }, "shouldFail": true },
-    { "op": "set", "path": "calls/1", "data": { "botId": "official", "postId": "1", "handle": "mallory", "status": "taken", "createdAt": 1800000000 }, "shouldFail": true },
-    { "op": "set", "path": "trades/t1", "data": { "botId": "official", "callId": "1", "handle": "mallory", "token": "X", "mint": "m", "direction": "long", "venue": "spot", "sizeUsd": 1.0, "entryPrice": 1.0, "stop": 0.9, "target": 1.1, "deadline": 1800000000, "status": "open", "openedAt": 1800000000 }, "shouldFail": true },
-    { "op": "set", "path": "stats/official", "data": { "fundUsd": 1000000.0 }, "shouldFail": true },
-    { "op": "set", "path": "callers/mallory", "data": { "paidUsd": 99.0 }, "shouldFail": true },
-    { "op": "set", "path": "days/official-2027-01-15", "data": { "botId": "official", "day": "2027-01-15", "calls": 500 }, "shouldFail": true },
-    { "op": "set", "path": "doorbells/b1", "data": { "kind": "calls", "count": 1, "createdAt": 1800000000 }, "shouldFail": true },
-    { "op": "as", "who": "Xavi" },
-    { "op": "set", "path": "handles/xavi", "data": { "userId": "xavi", "wallet": "xavi" } },
-    { "op": "set", "path": "profiles/xavi", "data": { "xHandle": "xavi", "wallet": "xavi" } },
-    { "op": "set", "path": "handles/xavi", "data": { "userId": "xavi", "wallet": "mallory" }, "shouldFail": true },
-    { "op": "set", "path": "handles/someoneelse", "data": { "userId": "xavi", "wallet": "xavi" }, "shouldFail": true },
-    { "op": "as", "who": "Agent" },
-    { "op": "set", "path": "calls/1", "data": { "botId": "official", "postId": "1", "handle": "xavi", "status": "new", "createdAt": 1800000000 } },
-    { "op": "set", "path": "calls/1", "data": { "status": "dropped", "reason": "Pool too young." } },
-    { "op": "expect", "expr": "get(/handles/xavi).wallet == 'xavi'" },
-    { "op": "expect", "expr": "get(/calls/1).status == 'dropped'" }
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "mallory",
+        "wallet": "mallory"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "profiles/mallory",
+      "data": {
+        "xHandle": "xavi",
+        "wallet": "mallory"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "calls/1",
+      "data": {
+        "botId": "official",
+        "postId": "1",
+        "handle": "mallory",
+        "status": "taken",
+        "createdAt": 1800000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "trades/t1",
+      "data": {
+        "botId": "official",
+        "callId": "1",
+        "handle": "mallory",
+        "token": "X",
+        "mint": "m",
+        "direction": "long",
+        "venue": "spot",
+        "sizeUsd": 1.0,
+        "entryPrice": 1.0,
+        "stop": 0.9,
+        "target": 1.1,
+        "deadline": 1800000000,
+        "status": "open",
+        "openedAt": 1800000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "stats/official",
+      "data": {
+        "fundUsd": 1000000.0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "callers/mallory",
+      "data": {
+        "paidUsd": 99.0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "days/official-2027-01-15",
+      "data": {
+        "botId": "official",
+        "day": "2027-01-15",
+        "calls": 500
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "doorbells/b1",
+      "data": {
+        "kind": "calls",
+        "count": 1,
+        "createdAt": 1800000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi"
+      }
+    },
+    {
+      "op": "set",
+      "path": "profiles/xavi",
+      "data": {
+        "xHandle": "xavi",
+        "wallet": "xavi"
+      }
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "mallory"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "handles/someoneelse",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi",
+        "imageUrl": "https://evil.example/track.png"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi",
+        "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg"
+      }
+    },
+    {
+      "op": "as",
+      "who": "Agent"
+    },
+    {
+      "op": "set",
+      "path": "calls/1",
+      "data": {
+        "botId": "official",
+        "postId": "1",
+        "handle": "xavi",
+        "status": "new",
+        "createdAt": 1800000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "calls/1",
+      "data": {
+        "status": "dropped",
+        "reason": "Pool too young."
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/handles/xavi).wallet == 'xavi'"
+    },
+    {
+      "op": "expect",
+      "expr": "get(/calls/1).status == 'dropped'"
+    }
   ]
 }

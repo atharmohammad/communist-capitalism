@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { Link } from "react-router"
 
+import { LiveTrade, pickLiveTrades } from "@/components/live-trade"
 import { CallGuide } from "@/components/call-guide"
 import { Blank, CallReceipt, CallsADay, LoadError, ReceiptSkeletons, StatBoard } from "@/components/receipts"
 import { Section, SiteShell } from "@/components/site-shell"
@@ -26,7 +27,8 @@ export function Home() {
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const calls = useLive<Call[]>("calls", { sort: { createdAt: -1 }, limit: 6 })
   const days = useLive<Day[]>("days", { filter: { botId: OFFICIAL }, sort: { day: -1 }, limit: 7 })
-  const { byCall } = useTradesByCall()
+  const { byCall, data: trades } = useTradesByCall()
+  const live = useMemo(() => pickLiveTrades(trades), [trades])
 
   return (
     <SiteShell>
@@ -40,10 +42,25 @@ export function Home() {
         <p className="mt-3 max-w-prose text-lg leading-snug text-muted-foreground">
           Tag {handle ? <span className="font-medium text-foreground">@{handle}</span> : "the fund manager"} on X with a call. If the trade profits, half is yours.
         </p>
-        <div className="mt-5">
-          <CallGuide />
-        </div>
       </section>
+
+      {live.open.length ? (
+        <Section title={live.open.length > 1 ? "In trades right now" : "In a trade right now"}>
+          <div className={live.open.length > 1 ? "grid gap-3 lg:grid-cols-2" : "grid gap-3"}>
+            {live.open.map((trade) => (
+              <LiveTrade key={trade.id} trade={trade} />
+            ))}
+          </div>
+        </Section>
+      ) : live.last ? (
+        <Section title="Last trade" aside="Nothing open right now">
+          <LiveTrade trade={live.last} />
+        </Section>
+      ) : null}
+
+      <div className="mt-8">
+        <CallGuide />
+      </div>
 
       <Section title="The fund manager" aside={<Link to="/bot" className="underline-offset-4 hover:underline">Rules and full record</Link>}>
         {stats.error ? <LoadError /> : <StatBoard stats={stats.data} loading={stats.loading} />}

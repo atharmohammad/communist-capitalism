@@ -110,6 +110,9 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
+  @keyframes tick {
+    from { opacity: 0.3; }
+  }
   @keyframes accordion-down {
     from { height: 0; }
     to { height: var(--radix-accordion-content-height, auto); }

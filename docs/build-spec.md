@@ -4,7 +4,8 @@
 
 Built:
 
-- Home: the pitch in one line, the two steps to make a call (connect X, tag the fund manager), the fund manager's totals and its calls a day, the latest calls.
+- Home: the pitch in one line, the trades open right now, the two steps to make a call (connect X, tag the fund manager), the fund manager's totals and its calls a day, the latest calls.
+- Open trades on the home page (`src/components/live-trade.tsx`): one card a trade, with the caller's X picture and handle linked to the call on X, token, direction, size, profit or loss so far in colour, a line of the price since entry with entry, stop and target drawn across it, the price now, and the time left. It redraws when the watcher saves a price, with no reload. When nothing is open it shows the last closed trade with its result and what the caller was paid. The line comes from `trades.ticks`. The picture is `handles/<handle>.imageUrl`, saved from the caller's X connection when they open the site signed in; until then the card shows their initial.
 - The fund manager (a bot's own page on its site): totals, calls a day, open trades, closed trades, every call with its verdict, the hard rules.
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
 - There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Shill Me. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
@@ -94,7 +95,7 @@ All offchain. Everyone can read everything except `botstate` and `doorbells`.
 
 - `marketData({ mint, fundUsd })`: built. Returns the object described under CoinGecko calls. Only the agent may invoke it.
 - `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing while `bots/official.status` is `setup`. On `closed` (not open yet) it acts only on handles in `bots/official.note` and ignores every other tag without a reply; on `live` it follows `listen`.
-- `watchTrades`: built. Every minute it reads the price of each open trade, saves it, and rings `doorbells` with kind `alarm` when a level or the time limit is reached. Once per level, again after 15 minutes if the trade still waits.
+- `watchTrades`: built. Every minute it reads the price of each open trade, saves it (and adds it to the trade's `ticks`, the trail the home page draws: at most 240 points, thinned evenly over the trade), and rings `doorbells` with kind `alarm` when a level or the time limit is reached. Once per level, again after 15 minutes if the trade still waits.
 
 Code writes as its own identity (`BOT` in the policy), never as the agent, so the record shows who decided.
 

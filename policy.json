@@ -64,12 +64,13 @@
     "fields": {
       "userId": "String",
       "wallet": "String",
+      "imageUrl": "String?",
       "linkedAt": "UInt?"
     },
     "rules": {
       "read": "true",
-      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
-      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address",
+      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl)",
+      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl)",
       "delete": "@user.id != null && (@data.userId == @user.id || @user.id == @const.AGENT_ADDRESS)"
     }
   },
@@ -160,6 +161,7 @@
       "note": "String?",
       "lastPrice": "Float?",
       "lastCheckedAt": "UInt?",
+      "ticks": "String?",
       "rangAt": "UInt?",
       "rangFor": "String?",
       "openedAt": "UInt!",

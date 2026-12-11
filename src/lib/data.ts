@@ -57,8 +57,17 @@ export type Trade = {
   note?: string | null
   lastPrice?: number | null
   lastCheckedAt?: number | null
+  /** The price trail the watcher saves: "seconds since open:price" pairs split by commas. */
+  ticks?: string | null
   openedAt: number
   closedAt?: number | null
+}
+
+/** Who linked an X handle. `imageUrl` is their X picture, saved when they open the site with X connected. */
+export type Handle = {
+  userId: string
+  wallet: string
+  imageUrl?: string | null
 }
 
 export type Caller = {
@@ -157,6 +166,19 @@ export function tradeReturnPct(t: Trade, at?: number | null): number | null {
   if (!exit || !t.entryPrice) return null
   const move = ((exit - t.entryPrice) / t.entryPrice) * 100
   return t.direction === "short" ? -move : move
+}
+
+/** A trade's price since entry, oldest first: the entry, every price the watcher saved, and the exit once closed. */
+export function tradePoints(t: Trade): { s: number; p: number }[] {
+  const points = [{ s: 0, p: t.entryPrice }]
+  for (const pair of (t.ticks ?? "").split(",")) {
+    const [s, p] = pair.split(":").map(Number)
+    if (Number.isFinite(s) && Number.isFinite(p) && p > 0 && s >= points[points.length - 1].s) points.push({ s, p })
+  }
+  const end = t.status === "closed" ? { s: (t.closedAt ?? 0) - t.openedAt, p: t.exitPrice } : { s: (t.lastCheckedAt ?? 0) - t.openedAt, p: t.lastPrice }
+  if (end.p && end.s > points[points.length - 1].s) points.push({ s: end.s, p: end.p })
+  else if (end.p && points.length === 1) points.push({ s: 1, p: end.p })
+  return points
 }
 
 /** A few headline numbers from the market snapshot stored with a call. */
