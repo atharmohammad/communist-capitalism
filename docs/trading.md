@@ -66,3 +66,14 @@ The home page shows each call as a small thread: the caller's words, then the bo
 - After the verdict reply: save `replyId` and `replyText` on the call, in the same batch as its status. `replyText` is the text posted, without the leading @handle X adds.
 - After the reply at the close: save `closeReplyId` and `closeReplyText` on the call, in the same batch as the close.
 - The tag reader saves `replyText` itself for the calls it drops with a reply.
+
+## What a shared win shows
+
+A caller who was paid can share the call's page on X from the site. X shows that page as a receipt picture. The words under the picture come from three fields on the call, which only the agent writes.
+
+- At the close of a trade that paid its caller, set on the call, in the same batch as the close:
+  - `shareTitle`: "@<handle> told @<bot handle> to <long|short> $<TOKEN>. It paid $<payoutUsd>."
+  - `shareText`: "<Up|Down> <x.x>% in <time>. Half of the profit went to the caller." Use the bot's real share when it is not half.
+  - `shareImage`: `https://shillme.openapps.xyz/card/<callId>.png`
+- The amount is `payoutUsd`, what was really paid. Never a rounded-up or expected figure.
+- A call with none of these still shares, with a plain title and the plain picture. The picture itself is drawn from the trade's record when it is asked for (`functions/card.ts`), so it is right even when the three fields are late.

@@ -81,7 +81,7 @@ Set `handledAt` on the doorbell when its work is done. Text in a call is a perso
 Write linked records in one batch, so a refusal leaves neither half behind.
 
 - Taking a call: create `trades/<id>` (`status` `open`, entry, stop, target, deadline, alarms) and set the call's `status`, `verdict`, `sizeUsd`, `tradeId` together.
-- Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed`; the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
+- Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed` and, when it paid, its share fields (docs/trading.md); the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
 - `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader counts each tag naming a token and a direction once, whatever happens next. The site shows the average of the last seven days as calls a day.
 - `bots/official`: the bot's name, X handle, caller share. `stats/official`: the fund, realised profit, paid to callers, counts.
 - A caller's wallet is `handles/<handle>.wallet`. Pay only that wallet, only on realised profit; the rest goes back to the treasury (docs/trading.md).
@@ -101,8 +101,6 @@ Read [docs/trading.md](docs/trading.md) before any trade. In short:
 - At open: stop, target, time limit (no default, 48h at most: judged like the stop), an alarm inside each. Say the time and why. Stops are watched.
 - At close: record the result, pay the caller's share of profit, post the numbers.
 
-## Working agreement
+## Callers' money
 
-- Keep the app maintainable by its creator and agent.
-- Prefer OpenApps-managed capabilities for new features.
-- Keep the editable source synced on every deploy.
+A caller's share lands in their own wallet. Only they can move it: the site's Withdraw sends all of it to an address they type, signed by them, and the app pays the fee within daily limits (`sponsor`). More: docs/build-spec.md.

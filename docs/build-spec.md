@@ -239,3 +239,18 @@ Still open:
 
 - The `handles` rule refuses the handle in `bots/official.xHandle`. The site undoes such a link on the spot (the X connection and the saved records) and says why.
 - Disconnect X sits next to the linked handle: it deletes `handles/<handle>` and `profiles/<user>` and removes the X connection. To switch, disconnect, change account on x.com, connect again.
+
+## Callers' wallet, withdraw and share (2026-12-11)
+
+Built on the creator's request, before the bot opens to the public.
+
+- Header: signed in, the USDC in the person's own wallet sits next to their picture on every page (`src/components/wallet-panel.tsx`). It is read from the chain by the `balance` query on `out/usdc/withdrawals`, on sign-in, every half minute and after a send. Pressing it opens the panel: balance, Withdraw, Share on X, last paid wins, Sign out.
+- Who is the caller: `profiles/<user id>.xHandle`, counted only while `handles/<handle>.userId` is still that account. Paid wins are closed trades of that handle with `payoutUsd` above zero.
+- Win banner (`src/components/win-banner.tsx`): on the home page, for wins closed after `seen/<user id>.winsSeenAt`. Share or Close sets `winsSeenAt` to the newest win's close time, so it is gone on every device. Several wins show the total. Only the owner can read or write their `seen` record.
+- Withdraw (`src/components/withdraw-sheet.tsx`): always the full balance. No amount field. The sheet names the amount, takes a Solana address, and the button names the amount. At the press the balance is read again and exactly that is sent; if it differs from what was shown, nothing is sent, the new amount is shown and one more press is asked for. Nothing to withdraw: the button is off.
+- The rule (`out/$coin/withdrawals/$id` in `policy.json`): the signer's own wallet is the source, so only its owner can move it, by their own signature. Not the agent, not the app. Refused: the wallet's own address, zero, more than the balance, a coin other than `usdc`. A bad address is refused before anything is signed. Nothing is stored on chain.
+- One press, one send: one send can be in flight, and the wallet asks for approval for each. "Sent" shows only on a confirmed transaction, with its Solscan link. A send the network has not confirmed in 90 seconds says so and tells the person not to send again; it is never sent twice by the site.
+- No SOL needed: the app's gas sponsorship runs in function mode with `sponsor` (`functions/sponsor.ts`). It pays the fee, and the deposit a first USDC account costs when the address never held USDC, only for a withdrawal: 3 a wallet a day and 40 for the whole app a day (`FREE_SENDS_WALLET_DAY`, `FREE_SENDS_APP_DAY`), and never above $2 for one send. Past a limit the wallet pays itself, and without SOL the site says so. The cost comes from the app's credits.
+- Share: an X post the person can edit, "I told @shillmebot to long $BIRB. It did. I got paid $12.40.", with the link to that call's page. `ogRoutes` in `policy.json` gives `/calls/<id>` its own title, text and picture for X; the picture is `/card/<callId>.png`, drawn by `functions/card.ts` with no outside service.
+- Checked on a preview with simulated money, desktop and phone: `tests/flows/caller-wallet.cjs`, rules in `policy-tests/withdrawals.json`.
+- Not proven until one real withdrawal on mainnet: that a wallet with no SOL can send (the fee and a first USDC account paid by the app), the wallet's Approve step and the confirmed "Sent" screen with its Solscan link, and how X shows the picture on a real post.

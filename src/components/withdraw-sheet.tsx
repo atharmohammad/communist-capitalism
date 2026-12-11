@@ -34,7 +34,7 @@ function failure(error: unknown): string {
   const e = error as { name?: string; message?: string; decline?: { message?: string } } | null
   const text = String(e?.message ?? "")
   if (e?.name === "InsufficientBalanceError" || /insufficient (lamports|sol|funds for fee)/i.test(text)) {
-    return "Nothing was sent. Free withdrawals are used up for today, and this wallet has no SOL to pay the network fee itself. Try again tomorrow."
+    return "Nothing was sent. The network fee could not be covered for this withdrawal right now, and this wallet has no SOL to pay it itself. Free withdrawals are limited each day: try again tomorrow."
   }
   if (/cancel|reject|denied by user/i.test(text)) return "You cancelled. Nothing was sent."
   if (/sponsorship/i.test(text)) return "Nothing was sent. The network fee could not be paid just now. Try again in a minute."
