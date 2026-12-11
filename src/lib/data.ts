@@ -150,7 +150,7 @@ export const HARD_RULES: { rule: string; number: string }[] = [
   { rule: "Hold time", number: "48 hours at most" },
   { rule: "After a trade", number: "Everything goes back to the fund" },
   { rule: "Payout to callers", number: "None before $100,000" },
-  { rule: "At $100,000", number: "Half the fund, split by share" },
+  { rule: "At $100,000", number: "The whole pot, paid out by share. Then the bot stops" },
 ]
 
 export function usd(value: number | null | undefined, signed = false): string {

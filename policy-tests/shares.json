@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "no caller is paid before the goal; at the goal at most half the fund, split by the recorded scores; a win adds at most its gain; fund money otherwise goes only to the treasury",
+ "name": "no caller is paid before the goal; at the goal the whole fund and never more, split by the recorded scores; after the goal no buy and no win; a win adds at most its gain; fund money otherwise goes only to the treasury",
  "constants": {
   "AGENT_ADDRESS": "agent"
  },
@@ -49,7 +49,7 @@
    "data": {
     "points": 0,
     "reachedUsdc": 0,
-    "halfUsdc": 0,
+    "payUsdc": 0,
     "paidUsdc": 0
    },
    "shouldFail": true
@@ -103,7 +103,7 @@
    "data": {
     "points": 0,
     "reachedUsdc": 0,
-    "halfUsdc": 0,
+    "payUsdc": 0,
     "paidUsdc": 0
    },
    "shouldFail": true
@@ -114,7 +114,7 @@
    "data": {
     "points": 5,
     "reachedUsdc": 0,
-    "halfUsdc": 0,
+    "payUsdc": 0,
     "paidUsdc": 0
    },
    "shouldFail": true
@@ -125,7 +125,7 @@
    "data": {
     "points": 0,
     "reachedUsdc": 1,
-    "halfUsdc": 1,
+    "payUsdc": 1,
     "paidUsdc": 0
    },
    "shouldFail": true
@@ -136,7 +136,7 @@
    "data": {
     "points": 0,
     "reachedUsdc": 0,
-    "halfUsdc": 0,
+    "payUsdc": 0,
     "paidUsdc": 0
    }
   },
@@ -146,7 +146,7 @@
    "data": {
     "points": 900,
     "reachedUsdc": 0,
-    "halfUsdc": 0,
+    "payUsdc": 0,
     "paidUsdc": 0
    },
    "shouldFail": true
@@ -511,7 +511,19 @@
   },
   {
    "op": "expect",
-   "expr": "get(/pot/official).halfUsdc == 50000000000"
+   "expr": "get(/pot/official).payUsdc == 100000000000"
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t4",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 1000000,
+    "slippageBps": 100,
+    "tradeId": "t4",
+    "wallet": "xavi"
+   },
+   "shouldFail": true
   },
   {
    "op": "set",
@@ -533,7 +545,7 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 13250000000
+    "usdc": 26500000000
    },
    "shouldFail": true
   },
@@ -553,7 +565,7 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 13250000001
+    "usdc": 26500000001
    },
    "shouldFail": true
   },
@@ -569,7 +581,7 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 13250000000
+    "usdc": 26500000000
    }
   },
   {
@@ -584,7 +596,7 @@
    "op": "set",
    "path": "sharepays/yara",
    "data": {
-    "usdc": 36750000001
+    "usdc": 73500000001
    },
    "shouldFail": true
   },
@@ -592,16 +604,16 @@
    "op": "set",
    "path": "sharepays/yara",
    "data": {
-    "usdc": 36750000000
+    "usdc": 73500000000
    }
   },
   {
    "op": "expect",
-   "expr": "get(/pot/official).paidUsdc == 50000000000"
+   "expr": "get(/pot/official).paidUsdc == 100000000000"
   },
   {
    "op": "expect",
-   "expr": "get(/shares/xavi).paidUsdc == 13250000000"
+   "expr": "get(/shares/xavi).paidUsdc == 26500000000"
   }
  ]
 }

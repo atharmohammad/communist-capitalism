@@ -4,7 +4,7 @@
 const STEP = "pot"
 if (STEP === "pot") {
   assert(get("pot/official") === null, "pot_already_open")
-  set("pot/official", { points: 0, reachedUsdc: 0, halfUsdc: 0, paidUsdc: 0 })
+  set("pot/official", { points: 0, reachedUsdc: 0, payUsdc: 0, paidUsdc: 0 })
 }
 if (STEP === "share") {
   // The wallet is read from the handle's own record, the one the caller wrote when they connected X. Never typed.

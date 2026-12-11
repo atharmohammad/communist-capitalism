@@ -7,7 +7,7 @@ import { Stamp } from "@/components/receipts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
 import { BOT_HANDLE, ago, callsADay, leverageLabel, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
-import { callersHalf, gainPct, points } from "@/lib/shares"
+import { gainPct, points } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 const label = "font-mono text-[0.625rem] tracking-wider text-muted-foreground uppercase"
@@ -244,7 +244,7 @@ export function Scoreboard({ stats, open, loading }: { stats: Stats | null | und
         <Small name="Realised profit" tone={liveMode ? tone(realised) : undefined}>
           {usd(realised, realised !== 0)}
         </Small>
-        <Small name="Callers' half today">{usd(callersHalf(stats))}</Small>
+        <Small name="Paid out at $100,000">The whole pot</Small>
         <Small name="Trades won">{decided ? `${wins} of ${decided}` : "-"}</Small>
         <Small name="Calls today">{today}</Small>
       </div>

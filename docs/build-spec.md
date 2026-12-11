@@ -10,7 +10,7 @@ Built:
 - Create-a-bot is gone from the site and the menu; `/create` opens the home page. `create-bot/`, `template/`, `scripts/pack-template.mjs` and `scripts/test-template.mjs` are parked: the build no longer runs the packer, and they are not kept up with the rules.
 - Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.
-- The header shows the signed-in caller's share. Their panel says "Your share: 12.4% of the callers' half. Worth $6.20 today. Unlocks at $100,000." and lists their winning calls. Withdraw and the wallet balance show only once `goalReachedAt` is set. The win banner is removed.
+- The header shows the signed-in caller's share. Their panel says "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." and lists their winning calls. Withdraw and the wallet balance show only once `goalReachedAt` is set. The win banner is removed.
 - The Callers page is "Who owns the pot": the fund against the goal, the viewer's own share, then every caller's share, largest first, own row marked (`src/components/callers-board.tsx`).
 - A call's page shows the replies as posted, then the full reasons (`verdict`), then the trade with the money put in, where, the leverage and what it added to the caller's score.
 - Perps up to 3x: `marketData` takes `leverage` and answers the lots, margin, position and `overCap`; the trade rule refuses leverage above 3. A trade's `sizeUsd` is the stake; the site's profit figures multiply the price move by the leverage.
@@ -20,7 +20,7 @@ Built:
 Not built yet:
 
 - The home page's new layout (the counter, the four-step visual, who owns the pot, compact open trades). The creator is sending the design. The home page keeps its old layout with the new words.
-- What a share means for the half that keeps trading after the goal. The rules freeze scores once the goal record exists.
+- Anything for after the goal. The whole pot is paid out and the bot stops; what comes next is the creator's to decide. The rules freeze scores and refuse new buys and trades once the goal record exists.
 - The faster first view: dropped for now by the creator. Its work is on an unmerged branch.
 
 Unproven until it happens live: a `wins` record and its hook on mainnet, a 3x perp, the goal and a share payment (run only on a preview's simulated chain and in the rule tests).

@@ -10,7 +10,7 @@ import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { startConnectX } from "@/hooks/use-x-link"
 import { BOT_HANDLE, OFFICIAL, usd, type Bot, type Caller, type Handle, type Stats } from "@/lib/data"
-import { GOAL_USD, callersHalf, progress, shareLine, sharePct, shareRows, type ShareRow } from "@/lib/shares"
+import { GOAL_USD, potToday, progress, shareLine, sharePct, shareRows, type ShareRow } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 /** Callers' X pictures by handle. */
@@ -38,7 +38,7 @@ export function useShares() {
   return { rows, stats: stats.data, loading: callers.loading || stats.loading || callers.data === undefined, error: callers.error || stats.error }
 }
 
-/** The fund against the goal: the amount, the bar, and what the callers' half is today. */
+/** The fund against the goal: the amount, the bar, and what is paid out at the goal. */
 export function PotProgress({ stats, className }: { stats: Stats | null | undefined; className?: string }) {
   const done = progress(stats)
   const reached = !!stats?.goalReachedAt
@@ -68,8 +68,8 @@ export function PotProgress({ stats, className }: { stats: Stats | null | undefi
         {reached ? null : <LockIcon className="size-3.5 shrink-0" aria-hidden />}
         <span>
           {reached
-            ? "The goal is reached. Half the fund goes to callers by share."
-            : `Callers' half today: ${usd(callersHalf(stats))}. It unlocks when the fund reaches $100,000, and no caller is paid before that.`}
+            ? "The goal is reached. The whole pot is paid out by share. The bot has stopped."
+            : `At $100,000, the whole pot is paid out by share. Then the bot stops. No caller is paid before that.`}
         </span>
       </p>
     </div>
@@ -110,7 +110,7 @@ function Mine({ rows }: { rows: ShareRow[] }) {
 }
 
 /**
- * Who owns the pot: every caller's share of the callers' half, largest first, with the signed-in caller's row marked.
+ * Who owns the pot: every caller's share of the pot, largest first, with the signed-in caller's row marked.
  * One component, so it can sit on any page. `limit` shows only the top rows with a link to the rest.
  */
 export function ShareTable({ limit, className }: { limit?: number; className?: string }) {
@@ -125,7 +125,7 @@ export function ShareTable({ limit, className }: { limit?: number; className?: s
   if (!rows.length) {
     return (
       <Blank title="Nobody owns any of the pot yet">
-        The first winning call takes all of the callers' half until someone else wins. Tag @{botHandle} on X with a token and long or short.
+        The first winning call owns the whole pot until someone else wins. Tag @{botHandle} on X with a token and long or short.
       </Blank>
     )
   }
@@ -177,7 +177,7 @@ export function ShareTable({ limit, className }: { limit?: number; className?: s
       ) : null}
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         {anyScore
-          ? "A winning call adds its percent gain to its caller's score. A loss adds nothing and takes nothing away. A share is that score over everyone's, so it moves when anyone wins. The dollar figure is that share of half the fund today, and it is locked until $100,000."
+          ? "A winning call adds its percent gain to its caller's score. A loss adds nothing and takes nothing away. A share is that score over everyone's, so it moves when anyone wins. The dollar figure is that share of the fund today, and it is locked until $100,000."
           : "Nobody has a score yet. A winning call adds its percent gain to its caller's score; a loss adds nothing and takes nothing away."}
       </p>
     </div>

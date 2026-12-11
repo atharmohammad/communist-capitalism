@@ -75,17 +75,16 @@ The creator's rule since 2026-12-11. No payout after a trade: when a trade close
   2. Perp: after the position is closed, create `wins/<tradeId>` with the caller's wallet (from the trade record), `stakeUsdc` (the margin), `backUsdc` (what came back to the treasury), `venue` `perp` and the points. The chain cannot read the treasury or Phoenix, so for a perp it checks only the arithmetic and that the wallet has a share record. The numbers are the agent's, from the action's receipt: copy them exactly.
   3. For the site, in the same batch as the close: the trade's `gainPct` and `points`, `callers/<handle>.score` (add the gain) and `stats/official.score` (add the gain). These must equal the chain's points divided by 100. If they ever differ, the chain is right: fix the site's numbers.
 - On a win, tell the caller their share in the close reply, read after the score is written: their score over `stats/official.score`.
-- What the site shows a caller: "Your share: 12.4% of the callers' half. Worth $6.20 today. Unlocks at $100,000." Worth is that share of half of `stats/official.fundUsd`.
+- What the site shows a caller: "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." Worth is that share of `stats/official.fundUsd`.
 
 ## The goal: $100,000
 
-- When the fund's value reaches $100,000, half the fund is paid to callers by share, to their connected wallets. The other half keeps trading.
-- The rules hold this, not only this guide. No record type can send money from `fund` to a caller before the goal record exists, and after it never more than half in total:
-  1. Close every open trade so the fund is USDC. Create `goal/official` with `fundUsdc`. The rule refuses it unless `fundUsdc` is at least $100,000 and no more than the USDC the chain counts in the treasury and `fund` together. Its hook sets the pot's `reachedUsdc` and `halfUsdc` (half of `fundUsdc`).
-  2. Move the callers' half into `fund`: an app funding, which the creator approves (the standing approval is capped far below it).
-  3. For each wallet with points, create `sharepays/<wallet>` with `usdc` at most `halfUsdc` / pot points x that wallet's points. The hook sends it and marks the share paid. A second payment to the same wallet is refused, and so is anything that would take the total past `halfUsdc`.
-  4. Set `stats/official.goalReachedAt`. The site then shows each caller their wallet and Withdraw.
-- After the goal record exists the rule refuses new `wins`, so the split cannot shift while it is being paid. What a share means for the half that keeps trading is the creator's to decide then.
+- At $100,000, the whole pot is paid out by share. Then the bot stops. Nothing is kept back: the creator's $100 is paid out with the rest.
+- The rules hold this, not only this guide. No record type can send money from `fund` to a caller before the goal record exists, and after it never more than the fund in total:
+  1. Close every open trade so the fund is USDC. Create `goal/official` with `fundUsdc`. The rule refuses it unless `fundUsdc` is at least $100,000 and no more than the USDC the chain counts in the treasury and `fund` together. Its hook sets the pot's `reachedUsdc` and `payUsdc` (both `fundUsdc`: the whole fund). From this record on the rules refuse every new `fundbuys` and `wins`.
+  2. Set `stats/official.goalReachedAt` at once: the tag reader then stops reading tags, the rules refuse new `trades`, and the site says the bot has stopped and shows each caller their wallet and Withdraw. Open no perp either. Move everything the treasury holds into `fund`: an app funding, which the creator approves (the standing approval is capped far below it).
+  3. For each wallet with points, create `sharepays/<wallet>` with `usdc` at most `payUsdc` / pot points x that wallet's points. The hook sends it and marks the share paid. A second payment to the same wallet is refused, and so is anything that would take the total past `payUsdc`.
+- After the goal record exists the rule refuses new `wins`, so the split cannot shift while it is being paid. Take no call and open no trade after the goal. What comes after is the creator's to decide, and nothing is built for it.
 - What the chain cannot check: money in the treasury itself moves by the platform's proposals, which the creator approves, not by these rules. The rules cover the app's `fund` account, the only place a caller can be paid from.
 
 ## The replies the site shows

@@ -14,7 +14,7 @@ import { BOT_HANDLE, OFFICIAL, notOpenYet, pct, type Bot, type Stats, type Trade
 const steps: [string, string][] = [
   ["It checks the market", "Candles, volume, who is buying, and the hard rules. A strong argument does not replace them."],
   ["It says yes or no", "A short reply on X. The full reasons and numbers are on the call's page here. A yes becomes a trade from the shared fund."],
-  ["A win grows your share", "A winning call adds its percent gain to your score. A loss adds nothing and takes nothing away. At $100,000, half the fund pays out by share."],
+  ["A win grows your share", "A winning call adds its percent gain to your score. A loss adds nothing and takes nothing away. At $100,000, the whole pot is paid out by share. Then the bot stops."],
 ]
 
 export function useTradesByCall() {
@@ -48,9 +48,9 @@ function LiveLine({ open }: { open: Trade[] }) {
 
 export function Home() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
-  const soon = notOpenYet(bot.data)
   const handle = bot.data?.xHandle || BOT_HANDLE
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
+  const soon = notOpenYet(bot.data) && !stats.data?.goalReachedAt
   const { byCall, data: trades, loading: tradesLoading, error: tradesError } = useTradesByCall()
   const live = useMemo(() => pickLiveTrades(trades), [trades])
   const shown = useMemo(() => [...live.closing, ...live.open], [live])

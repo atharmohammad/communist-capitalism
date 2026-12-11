@@ -5,7 +5,7 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-Communist Capitalism is one shared fund and one bot, the fund manager, that anyone steers by tagging it on X with a trade. The challenge: $100 to $100,000, together. The creator puts in the $100; helping is free and nobody else puts money in. A winning call grows its caller's share of the pot. At $100,000 half the fund is paid to callers by share. Real money.
+Communist Capitalism is one shared fund and one bot, the fund manager, that anyone steers by tagging it on X with a trade. The challenge: $100 to $100,000, together. The creator puts in the $100; helping is free and nobody else puts money in. A winning call grows its caller's share of the pot. At $100,000, the whole pot is paid out by share. Then the bot stops. Real money.
 
 The name was Shill Me until 2026-12-11, and the site is still https://shillme.openapps.xyz. People read "the fund manager"; its records keep the key `official`. The X handle is `trycommunist`.
 
@@ -74,7 +74,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 - A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
 - On chain: `pot/official` (all points), `shares/<wallet>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
-- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<wallet>` pays each caller once, at most their part of half. Before it, the rules refuse every payment to a caller. Steps: docs/trading.md.
+- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<wallet>` pays each caller once, at most their part of the whole fund. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. Steps: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record. Nobody had a score on 2026-12-11.
 
 ## Records the agent keeps

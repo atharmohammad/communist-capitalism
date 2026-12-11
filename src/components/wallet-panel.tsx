@@ -106,12 +106,12 @@ export function WalletPanel() {
           </SheetHeader>
 
           <div className="px-4">
-            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Your share of the callers' half</div>
+            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Your share of the pot</div>
             <div className="mt-1 font-heading text-5xl leading-none tabular-nums">{!handle ? "0%" : share ? sharePct(share.sharePct) : <Skeleton className="h-12 w-32" />}</div>
             {handle && share ? (
               <p className="mt-3 flex items-start gap-2 text-sm leading-snug">
                 {unlocked ? null : <LockIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
-                <span>{unlocked ? "The goal is reached. Your part of the callers' half is paid to the wallet below." : shareLine(share)}</span>
+                <span>{unlocked ? "The goal is reached. Your part of the pot is paid to the wallet below." : shareLine(share)}</span>
               </p>
             ) : null}
             {handle && share && share.score > 0 ? (

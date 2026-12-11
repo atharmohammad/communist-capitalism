@@ -20,6 +20,9 @@ export default async function (_args: unknown, ctx: any) {
   // in the feed keeps up, and acts only on handles in its list, whatever `listen` says. An empty list means nobody.
   const closed = bot?.status === "closed"
   if (!bot || (bot.status !== "live" && !closed)) return { ok: true, skipped: "bot_not_live" }
+  // Once the goal is recorded the bot stops: no tag is read, stored or answered.
+  const stats = await read(`stats/${BOT_ID}`)
+  if (stats?.goalReachedAt) return { ok: true, skipped: "goal_reached" }
 
   let page: any
   try {
@@ -43,7 +46,6 @@ export default async function (_args: unknown, ctx: any) {
   }
 
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
-  const stats = await read(`stats/${BOT_ID}`)
   const own = String(bot.xHandle ?? "").toLowerCase()
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"

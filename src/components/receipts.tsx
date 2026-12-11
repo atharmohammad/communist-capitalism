@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { ago, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
-import { callersHalf, gainPct } from "@/lib/shares"
+import { gainPct } from "@/lib/shares"
 import { cn } from "@/lib/utils"
 
 /** A rubber stamp: the verdict on a call or the result of a trade. Always a word, never color alone. */
@@ -130,7 +130,7 @@ export function StatBoard({ stats, loading }: { stats: Stats | null | undefined;
   const cells: [string, string][] = [
     ["Fund", usd(stats?.fundUsd)],
     ["Realised profit", usd(stats?.realisedUsd, true)],
-    ["Callers' half today", usd(callersHalf(stats))],
+    ["Paid out at $100,000", "The whole pot"],
     ["Calls judged", stats?.calls == null ? "-" : String(stats.calls)],
   ]
   return (

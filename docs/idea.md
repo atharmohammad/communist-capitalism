@@ -16,9 +16,9 @@ The challenge: $100 to $100,000, together. The creator puts in the $100. Helping
 
 - No payout after a trade. When a trade closes, everything goes back to the treasury.
 - Shares: each winning call adds its percent gain to its caller's score. A trade that returned +5.3% on its stake adds 5.3. A loss adds nothing and takes nothing away. A caller's share is their score divided by everyone's score. Shares are public and live.
-- When the fund's value reaches $100,000, half the fund is paid to callers by share, to their connected wallets. The other half keeps trading.
-- Until then shares are locked. A caller sees: "Your share: 12.4% of the callers' half. Worth $6.20 today. Unlocks at $100,000."
-- The rules hold this: no payment to any caller before the fund has reached the goal, and at the goal never more than half the fund in total, split by the recorded shares. How: docs/trading.md.
+- At $100,000, the whole pot is paid out by share. Then the bot stops. Nothing is kept back: the creator's $100 is paid out with the rest, to callers' connected wallets. What comes after is not decided.
+- Until then shares are locked. A caller sees: "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000."
+- The rules hold this: no payment to any caller before the fund has reached the goal, and at the goal never more than the fund in total, split by the recorded shares, each caller once. How: docs/trading.md.
 
 ## The fund manager
 
@@ -42,7 +42,7 @@ No call can move them.
 | Leverage on perps | 1x to 3x, never above |
 | Hold time | 48 hours at most |
 | After a trade | Everything goes back to the treasury |
-| Payout to callers | None before $100,000; then half the fund, by share |
+| Payout to callers | None before $100,000; then the whole pot, by share. Then the bot stops |
 
 ## The site
 

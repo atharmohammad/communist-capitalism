@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
 import { useXLink } from "@/hooks/use-x-link"
-import { BOT_HANDLE, OFFICIAL, notOpenYet, type Bot } from "@/lib/data"
+import { BOT_HANDLE, OFFICIAL, notOpenYet, type Bot, type Stats } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { PLATFORM, PLATFORM_URL } from "@/lib/mode"
 
@@ -27,7 +27,10 @@ export function CallGuide({ className }: { className?: string }) {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const { user, x, loading, error, connect, disconnect } = useXLink()
   const handle = bot.data?.xHandle || (PLATFORM ? BOT_HANDLE : null)
-  const soon = PLATFORM ? bot.data == null || notOpenYet(bot.data) : notOpenYet(bot.data)
+  // Once the goal is recorded the bot stops: no call is taken, so the way to post one is off.
+  const stats = useLive<Stats>(`stats/${OFFICIAL}`)
+  const stopped = !!stats.data?.goalReachedAt
+  const soon = stopped || (PLATFORM ? bot.data == null || notOpenYet(bot.data) : notOpenYet(bot.data))
   const who = handle ? `@${handle}` : "the bot"
   const wallet = user?.address
   const copy = () =>
@@ -100,7 +103,7 @@ export function CallGuide({ className }: { className?: string }) {
       {error ? (
         <p className="border-t border-dashed border-input px-3 py-2 text-sm text-destructive">{error}</p>
       ) : soon ? (
-        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">Not taking calls yet. Name the token, say long or short.</p>
+        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">{stopped ? "The goal is reached. The whole pot is paid out by share, and the bot has stopped." : "Not taking calls yet. Name the token, say long or short."}</p>
       ) : null}
     </div>
   )
