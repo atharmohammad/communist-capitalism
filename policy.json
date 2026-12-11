@@ -360,7 +360,7 @@
       "stakeUsdc": "UInt!",
       "proceedsUsdc": "UInt!",
       "payoutUsdc": "UInt!",
-      "paidUsdc": "UInt!"
+      "paidUsdc": "UInt"
     },
     "rules": {
       "read": "true",

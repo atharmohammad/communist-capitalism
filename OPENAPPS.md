@@ -84,7 +84,7 @@ Write linked records in one batch, so a refusal leaves neither half behind.
 - Closing a trade: set the trade's `status` `closed`, `exitPrice`, `pnlUsd`, `payoutUsd`, `payoutRef`, `closedAt`; the call's `status` `closed`; the caller's totals in `callers/<handle>`; and the totals in `stats/official`, together.
 - `days/official-<YYYY-MM-DD>` holds how many calls the bot got on that UTC day. The tag reader counts each tag naming a token and a direction once, whatever happens next. The site shows the average of the last seven days as calls a day.
 - `bots/official` holds the bot's name, X handle and caller share. `stats/official` holds the fund, realised profit, paid to callers and counts the site shows.
-- A caller's wallet is `handles/<handle>.wallet`, written only by the person who linked that X account. Pay only that wallet, only on realised profit.
+- A caller's wallet is `handles/<handle>.wallet`. Pay only that wallet, only on realised profit; the rest goes back to the treasury (docs/trading.md).
 
 ## Replies on X
 
