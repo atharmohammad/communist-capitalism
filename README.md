@@ -64,7 +64,7 @@ Files you change:
   `@theme inline` sets `--font-sans`, `--font-heading` (the sans face), `--font-mono`, maps every token to `--color-*`, and derives the radius scale from `--radius`.
   Change values; keep the names.
 - `src/main.tsx`: StrictMode, BrowserRouter, App, and an OAuth-return block that runs before render; add font imports above `import "./index.css"` and keep the rest.
-- `index.html`: the robots `noindex` meta, the `bounded-app-id` meta (`REPLACE_WITH_MAIN_APP_ID`, never edit), two `theme-color` metas (light and dark), the `/favicon.svg` icon and the `<title>`.
+- `index.html`: the robots `noindex` meta, the `bounded-app-id` meta (`REPLACE_WITH_MAIN_APP_ID`, never edit), two `theme-color` metas (light and dark), the `/favicon.png` icon and the `<title>`.
 - `DESIGN.md`: YAML tokens that mirror `index.css`, then prose; its closing "Making it yours" section is the six steps to give the app its own look; record the decisions there.
 
 Use as they are (no need to open):

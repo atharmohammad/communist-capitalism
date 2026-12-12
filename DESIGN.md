@@ -187,4 +187,5 @@ Brutalist: red, beige and black. The creator's design of 2026-12-11 (steer 46). 
 - Words: callers are "Comrades", sign-in is "Join the party", a refused call is DENIED.
 - Home: the opening fits one laptop screen (nav, title with both numbers red, four numbers on rules with the rabbit, the animated three-step row, the red arrow). Below: The people's pot, The people's trades (one row, sideways scroll), All calls.
 - Motion respects reduced motion: the animated row rests on its finished picture and the arrow stands still.
-- The logo is a small red tile for now; a new one is coming.
+- The logo is the creator's M1 picture, shown round: `public/logo.png` in the nav and beside the bot's replies, `public/favicon.png` and `favicon.ico` as the tab icon. The source is `docs/design-reference/logo-m1-512.png`.
+- The rabbit and the three-step animation are copied from the creator's reference, `docs/design-reference/final-brutalist.html`: the same markup, styles (`src/index.css`, under `.flw`, `.bun`, `.bunt`) and clock (a 9 second loop). Do not restyle them; change them only from a new reference. The one difference: on a phone the small chart narrows, then hides, so the second step fits.

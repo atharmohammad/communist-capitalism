@@ -250,3 +250,6 @@
   .flw .pc3 { min-width: 0; }
   .flw .fb { gap: 7px; }
 }
+@media (max-width: 400px) {
+  .flw .ch3 { display: none; }
+}
