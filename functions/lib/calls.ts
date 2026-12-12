@@ -4,7 +4,7 @@
 
 /** This app's own API address: where a bot made from the parked template asked which wallet a caller connected.
  * A function cannot reach the site address, only this one. */
-export const PLATFORM_API = "https://shillme-api.bounded.page"
+export const PLATFORM_API = "https://communistcapital-api.bounded.page"
 
 export const MIN_TRADE_USD = 1
 const RULE_FLOOR_USD = 50_000
