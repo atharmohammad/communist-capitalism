@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from "react"
 import { useUser } from "@/hooks/use-user"
 import { boot, signIn } from "@/lib/bounded"
 
-type XLink = { handle: string; imageUrl?: string | null } | null
+type XLink = { handle: string; id?: string | null; imageUrl?: string | null } | null
 
 let finishing: Promise<unknown> | null = null
 
 /**
  * The signed-in person's linked X account. Finishes a return from X's consent screen,
- * then saves the verified handle and wallet where bots can look a caller up.
+ * then saves the verified handle and wallet: that is the claim. The rules refuse a handle X did not confirm for
+ * this person, so nobody can claim a handle they do not own. Whatever the handle earned before is theirs from then on.
  */
 export function useXLink() {
   const { user, loading: userLoading } = useUser()
@@ -21,7 +22,7 @@ export function useXLink() {
   const refresh = useCallback(async () => {
     const sdk = await boot()
     const connections = await sdk.getConnections()
-    const link = connections.x ? { handle: connections.x.handle.toLowerCase(), imageUrl: connections.x.imageUrl } : null
+    const link = connections.x ? { handle: connections.x.handle.toLowerCase(), id: connections.x.id ? String(connections.x.id) : null, imageUrl: connections.x.imageUrl } : null
     setX(link)
     return link
   }, [])
@@ -61,7 +62,7 @@ export function useXLink() {
         if (link && user.address) {
           await sdk.setMany([
             { path: `profiles/${user.id}`, document: { xHandle: link.handle, wallet: user.address, updatedAt: sdk.serverTimestamp() } },
-            { path: `handles/${link.handle}`, document: { userId: user.id, wallet: user.address, imageUrl: link.imageUrl ?? null, linkedAt: sdk.serverTimestamp() } },
+            { path: `handles/${link.handle}`, document: { userId: user.id, wallet: user.address, xId: link.id ?? null, imageUrl: link.imageUrl ?? null, linkedAt: sdk.serverTimestamp() } },
           ])
           if (active) setSaved(true)
         }
@@ -121,7 +122,7 @@ async function unlink(sdk: Awaited<ReturnType<typeof boot>>, userId: string | un
  * Someone whose account already has X connected is only signed in. Rejects with Error("cancelled") when they back out.
  */
 export async function startConnectX(signedIn: boolean): Promise<void> {
-  if (!signedIn) await signIn({ title: "Join the party", subtitle: "Sign in with Google, then connect X. X asks you to confirm, and you are done." })
+  if (!signedIn) await signIn({ title: "Join the party", subtitle: "Optional: this claims your share. Sign in with Google, then connect X. X asks you to confirm, and you are done." })
   const sdk = await boot()
   const connections = await sdk.getConnections().catch(() => null)
   if (connections?.x) return

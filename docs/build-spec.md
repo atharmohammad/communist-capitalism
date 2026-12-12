@@ -49,7 +49,7 @@ In this order, for each new tag, oldest first:
 1. Its own posts, a tag already stored, and a handle that is blocked: skipped, no reply.
 2. A handle the bot does not listen to: skipped, no reply.
 3. The tag is read for which token and which direction it asks for (see "How a tag is read" below). Chatter, thanks and comments that ask for no trade are skipped: no reply, no strike. A tag that reads as a call but leaves the token or the direction missing or unsure gets a reply that asks for it, and counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
-4. Handle not connected on Shill Me: one reply, ever, per handle.
+4. No sign-in is needed (since 2026-12-12): a handle that never connected on the site is taken like any other. The day's caps apply (`functions/lib/caps.ts`): 10 tags a handle, 3 set replies a handle, 250 set replies, 400 market reads and 100 calls handed to the agent. Past a cap the reader does less and says nothing.
 5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
 6. No pool found for the address: dropped with a reply.
 7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.
@@ -96,8 +96,9 @@ Profit is exit value minus entry value, after what the swap cost. The caller's s
 ### Edge cases
 
 - Two callers, one token: the first call stored wins; the second is told so.
-- A caller who connected after calling: the earlier call stays dropped. They call again.
-- A caller who unlinks X before the close: the wallet saved with the call (`calls.wallet`) is paid.
+- A caller who never signed in: the call, score and share are kept under their X handle. When they sign in and connect X later, `handles/<handle>` gives that handle a wallet and everything it earned is theirs.
+- Nobody is paid before the goal. At the goal a handle is paid to the wallet in `handles/<handle>` at that time; an unclaimed handle's part waits in the fund account.
+- A handle that changes owner on X: the claim follows whoever X confirms as the handle's owner when they connect. `handles/<handle>.xId` keeps the X account's own id for the record.
 - A fast move past the stop: the trade closes at the market, and the record shows the real exit.
 - The agent's computer is off: calls wait as `new`; alarms ring again every 15 minutes while the trade still waits.
 
@@ -121,7 +122,7 @@ All offchain. Everyone can read everything except `botstate` and `doorbells`.
 ## Functions
 
 - `marketData({ mint, fundUsd })`: built. Returns the object described under CoinGecko calls. Only the agent may invoke it.
-- `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing while `bots/official.status` is `setup`. On `closed` (not open yet) it acts only on handles in `bots/official.note` and ignores every other tag without a reply; on `live` it follows `listen`.
+- `readMentions`: built. Runs every minute once the release with its schedule is approved. Does nothing while `bots/official.status` is `setup`. On `closed` (the gate, a switch kept for spam) it acts only on handles in `bots/official.note` and ignores every other tag without a reply; on `live` it follows `listen`, which is `anyone` since the creator's go on 2026-12-12.
 - `watchTrades`: built. Every minute it reads the price of each open trade, saves it (and adds it to the trade's `ticks`, the trail the home page draws: at most 240 points, thinned evenly over the trade), and rings `doorbells` with kind `alarm` when a level or the time limit is reached. Once per level, again after 15 minutes if the trade still waits.
 
 Code writes as its own identity (`BOT` in the policy), never as the agent, so the record shows who decided.
@@ -139,7 +140,6 @@ Code writes as its own identity (`BOT` in the policy), never as the agent, so th
 ### Posting
 
 - The function replies to calls it drops. The text is set sentences with numbers filled in, never words from the tag.
-- One reply per unconnected handle.
 - The agent replies to a call it drops, with the data it judged on.
 - It replies with the verdict on a call it takes, and again when the trade closes.
 
@@ -208,9 +208,9 @@ Not yet done with real money: opening and closing a perp from the treasury. The 
 
 ## Connecting and identity
 
-- A person signs in with Google and gets a wallet. Google is the only way in (the creator's rule since 2026-12-11): no wallet sign-in, no email code, no guest account. The steps card, the sign-in dialog and the bot's reply to an unconnected handle all say "sign in with Google, then connect X".
+- A person signs in with Google and gets a wallet. Google is the only way in (the creator's rule since 2026-12-11): no wallet sign-in, no email code, no guest account. Signing in is optional and only claims a share (since 2026-12-12): calling needs none. The steps card and the sign-in dialog say "sign in with Google, then connect X".
 - Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Shill Me account.
-- The site then saves `handles/<handle>` with the person's wallet. The rules refuse any handle X did not confirm for that person.
+- The site then saves `handles/<handle>` with the person's wallet and the X account's id: that is the claim. The rules refuse any handle X did not confirm for that person, so nobody can claim a handle they do not own.
 
 ## Platform limits
 

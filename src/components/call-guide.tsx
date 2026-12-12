@@ -21,8 +21,9 @@ function Num({ n, done }: { n: number; done?: boolean }) {
 }
 
 /**
- * The whole way to make a call as one compact card: step 1 sign in with Google and connect X, step 2 the call to post.
- * After connecting, step 1 shows the handle and the wallet their share is paid to at the goal.
+ * How to make a call, as one compact card. Step 1 is the whole of it: tag the bot on X. No sign-in is needed.
+ * Step 2 is optional and only for claiming: sign in with Google and connect X, so the share a handle earned has a
+ * wallet to be paid to at the goal. After connecting, it shows the handle and that wallet.
  */
 export function CallGuide({ className }: { className?: string }) {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
@@ -31,7 +32,8 @@ export function CallGuide({ className }: { className?: string }) {
   // Once the goal is recorded the bot stops: no call is taken, so the way to post one is off.
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const stopped = !!stats.data?.goalReachedAt
-  const soon = stopped || (PLATFORM ? bot.data == null || notOpenYet(bot.data) : notOpenYet(bot.data))
+  // The gate is a switch the fund manager can turn back on: then only listed handles are read.
+  const gated = notOpenYet(bot.data)
   const who = handle ? `@${handle}` : "the bot"
   const wallet = user?.address
   const copy = () =>
@@ -40,71 +42,83 @@ export function CallGuide({ className }: { className?: string }) {
       () => toast.success("Wallet address copied"),
       () => toast.error("Could not copy"),
     )
-  const row = "flex items-center gap-3 px-3 py-3"
+  const row = "flex items-start gap-3 px-3 py-3"
 
   return (
     <div className={cn("border-2 border-foreground bg-card", className)}>
       <ol className="divide-y-2 divide-foreground" aria-label="How to make a call">
         <li className={row}>
-          <Num n={1} done={PLATFORM && !!x} />
-          {!PLATFORM ? (
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Button asChild className="h-10 shrink-0 px-4">
-                <a href={PLATFORM_URL}>Join the party</a>
-              </Button>
-              <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free.</p>
-            </div>
-          ) : loading ? (
-            <Skeleton className="h-10 flex-1" />
-          ) : x ? (
-            <div className="min-w-0 flex-1 text-sm leading-snug">
-              <p className="truncate">
-                Connected as <span className="font-medium">@{x.handle}</span>
+          <Num n={1} />
+          <div className="min-w-0 flex-1">
+            <p className="font-heading text-lg leading-none tracking-wide uppercase">Tag the bot on X</p>
+            <p className="mt-1 text-sm leading-snug text-muted-foreground">That is the whole call. No sign-in. Name the token, say long or short. Or tag it in a reply under someone's thesis.</p>
+            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+              <p className="min-w-0 flex-1 basis-[14rem] truncate rounded-sm border border-dashed border-input bg-background px-2.5 py-2 font-mono text-[0.8125rem] whitespace-nowrap">
+                {who} long $SOL <span className="text-muted-foreground">because…</span>
               </p>
-              <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                {wallet ? (
-                  <button type="button" onClick={() => void copy()} className="inline-flex min-h-7 items-center gap-1 font-mono text-foreground underline-offset-4 hover:underline" aria-label="Copy wallet address">
-                    Your share is paid to {short(wallet)} <CopyIcon className="size-3" />
-                  </button>
-                ) : null}
-                <button type="button" onClick={() => void disconnect()} className="min-h-7 underline underline-offset-4">
-                  Disconnect
-                </button>
-              </p>
+              {stopped ? (
+                <Button size="sm" className="h-9 shrink-0" disabled>
+                  Post on X
+                </Button>
+              ) : (
+                <Button asChild size="sm" className="h-9 shrink-0">
+                  <a href={`https://x.com/intent/post?text=${encodeURIComponent(who + " ")}`} target="_blank" rel="noreferrer">
+                    Post on X
+                  </a>
+                </Button>
+              )}
             </div>
-          ) : (
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <Button className="h-10 shrink-0 px-4" onClick={openJoin}>
-                {user ? "Connect X" : "Join the party"}
-              </Button>
-              <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free: the payout needs a wallet, and signing in makes yours.</p>
-            </div>
-          )}
+          </div>
         </li>
         <li className={row}>
-          <Num n={2} />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 basis-[16.5rem] truncate rounded-sm border border-dashed border-input bg-background px-2.5 py-2 font-mono text-[0.8125rem] whitespace-nowrap">
-              {who} long $SOL <span className="text-muted-foreground">because…</span>
+          <Num n={2} done={PLATFORM && !!x} />
+          <div className="min-w-0 flex-1">
+            <p className="font-heading text-lg leading-none tracking-wide uppercase">
+              Claim your share <span className="text-muted-foreground">· optional</span>
             </p>
-            {soon ? (
-              <Button variant="outline" size="sm" className="h-9 shrink-0" disabled>
-                Post on X
-              </Button>
+            {!PLATFORM ? (
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3">
+                <Button asChild variant="outline" className="h-10 shrink-0 px-4">
+                  <a href={PLATFORM_URL}>Claim your share</a>
+                </Button>
+              </div>
+            ) : loading ? (
+              <Skeleton className="mt-2 h-10 w-full" />
+            ) : x ? (
+              <div className="mt-1 min-w-0 text-sm leading-snug">
+                <p className="truncate">
+                  Claimed as <span className="font-medium">@{x.handle}</span>. Everything this handle earned is yours.
+                </p>
+                <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                  {wallet ? (
+                    <button type="button" onClick={() => void copy()} className="inline-flex min-h-7 items-center gap-1 font-mono text-foreground underline-offset-4 hover:underline" aria-label="Copy wallet address">
+                      Your share is paid to {short(wallet)} <CopyIcon className="size-3" />
+                    </button>
+                  ) : null}
+                  <button type="button" onClick={() => void disconnect()} className="min-h-7 underline underline-offset-4">
+                    Disconnect
+                  </button>
+                </p>
+              </div>
             ) : (
-              <Button asChild variant="outline" size="sm" className="h-9 shrink-0">
-                <a href={`https://x.com/intent/post?text=${encodeURIComponent(who + " ")}`} target="_blank" rel="noreferrer">
-                  Post on X
-                </a>
-              </Button>
+              <>
+                <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                  Your calls already count under your X handle. Signing in is only for the payout: sign in with Google, then connect X, and your handle gets a wallet. Do it any time. You keep everything your handle earned before.
+                </p>
+                <Button variant="outline" className="mt-2 h-10 px-4" onClick={openJoin}>
+                  {user ? "Connect X" : "Claim your share"}
+                </Button>
+              </>
             )}
           </div>
         </li>
       </ol>
       {error ? (
         <p className="border-t border-dashed border-input px-3 py-2 text-sm text-destructive">{error}</p>
-      ) : soon ? (
-        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">{stopped ? "The goal is reached. The whole pot is paid out by share, and the bot has stopped." : "Not taking calls yet. Name the token, say long or short."}</p>
+      ) : stopped ? (
+        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">The goal is reached. The whole pot is paid out by share, and the bot has stopped.</p>
+      ) : gated ? (
+        <p className="border-t border-dashed border-input px-3 py-2 text-xs text-muted-foreground">Calls are paused for now: the bot is reading a short list of accounts only.</p>
       ) : null}
     </div>
   )

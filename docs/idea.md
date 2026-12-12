@@ -9,7 +9,7 @@ One shared fund and one bot, the fund manager, that everyone steers by tagging i
 The challenge: $100 to $100,000, together. The creator puts in the $100. Helping is free: nobody else puts in money. Anyone can join in; you only earn if the fund wins. Real money.
 
 - Name: Communist Capitalism. X handle: @trycommunist. The site's address is https://communistcapitalism.openapps.xyz (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
-- A person signs in with Google, which makes them a wallet, and connects X. Then they tag the fund manager with a trade: a token and long or short.
+- A person tags the fund manager on X with a trade: a token and long or short. Or they tag it in a reply under someone's thesis. No sign-in is needed. Signing in with Google (which makes a wallet) and connecting X is optional, and only claims the share their handle earned.
 - The fund manager checks the market and says yes or no in a short reply. A yes becomes a trade from the shared fund. The full reasons and numbers are on the call's page.
 
 ## The money
@@ -50,7 +50,7 @@ The creator's order for the home page (the layout waits for their design, 2026-1
 
 1. The challenge: "$100 to $100,000. Together." A big live counter of the fund's value, the goal, a progress bar. One line: one shared wallet, anyone can steer it, it costs you nothing.
 2. A four-step visual built into the page, playing by itself and clickable: you tag the bot with a trade; it checks the market and says yes or no; a win grows your share of the pot; at $100,000 the pot pays out. A real-looking post, reply and share bar in each.
-3. How to start: sign in with Google, connect X, tag @trycommunist. Sign-in stays, because the payout needs a wallet.
+3. How to start: tag @trycommunist. Signing in is optional and only claims a share: the payout needs a wallet.
 4. "Who owns the pot": every caller's share, largest first, the signed-in caller's row marked.
 5. Open trades, compact. Then all calls with the bot's replies.
 

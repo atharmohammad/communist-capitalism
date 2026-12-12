@@ -85,7 +85,7 @@ export function Home() {
         <CallsFeed byCall={byCall} />
       </Section>
 
-      <Section title="Join the party" aside="Free. Nobody but the creator puts money in.">
+      <Section title="How to call" aside="Free. Nobody but the creator puts money in.">
         <CallGuide className="max-w-xl" />
       </Section>
     </SiteShell>

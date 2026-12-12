@@ -87,10 +87,10 @@ function Mine({ rows }: { rows: ShareRow[] }) {
       <div className={cn(box, "flex flex-wrap items-center justify-between gap-3")}>
         <div>
           <div className={kicker}>Your share</div>
-          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Your winning calls then count toward a share. Free.</p>
+          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">Your calls count under your X handle with no sign-in. To claim that share for the payout: sign in with Google, then connect X. Optional and free.</p>
         </div>
         <Button className="h-10" onClick={start}>
-          {user ? "Connect X" : "Join the party"}
+          {user ? "Connect X" : "Claim your share"}
         </Button>
       </div>
     )

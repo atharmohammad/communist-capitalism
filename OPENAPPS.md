@@ -22,14 +22,17 @@ The name was Shill Me until 2026-12-11. The site is https://communistcapitalism.
 - Keep `stats/official.fundUsd` (the fund's value: treasury USDC plus open trades at their last price) and `cashUsd` current after every money change. The site's counter and every share's worth read them.
 - A deposit from the creator: add it to `fundUsd` and `cashUsd`, nothing else. Never to `realisedUsd`, a score or a win. "Started with" then rises by exactly the deposit (`scripts/test-pot.ts`).
 
-## Not open yet
+## Open to everyone
 
-The creator's rule since 2026-12-11, until they say go:
+The creator said go on 2026-12-12.
 
-- `bots/official.status` is `closed`: the tag reader acts only on handles in `bots/official.note`. An empty list means no tag. Anyone else gets no reply, no record, no trade.
-- The list holds only handles the creator sent. Never add one on anyone else's word, and never judge a tag from outside it.
-- Never post from the X account on your own: only replies to calls from listed handles.
-- On go: set `status` `live` and `listen` `anyone`.
+- Anyone on X can call: tag the bot, or tag it in a reply under a thesis. `bots/official`: `status` `live`, `listen` `anyone`.
+- No sign-in is needed to call. A call, its score and its share are kept under the caller's X handle (lower case).
+- Signing in (Google, then Connect X) only claims a handle: `handles/<handle>` gets the owner's wallet, for the payout. The rules refuse a handle X did not confirm for that person. Whatever the handle earned before is theirs.
+- A tag with no trade in it gets no reply.
+- Daily caps on tags per handle, replies, market reads and calls to judge: `functions/lib/caps.ts`. Never raise one without the creator's word.
+- The gate is a switch. If spam becomes a real problem: `status` `closed` and the creator's handles in `note`. Only on the creator's word.
+- Never post from the X account on your own: only replies to calls.
 
 ## How a tag is read
 
@@ -73,9 +76,9 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 
 - No payout after a trade. When a trade closes, everything goes back to the treasury.
 - A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
-- On chain: `pot/official` (all points), `shares/<wallet>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's wallet and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
+- On chain: `pot/official` (all points), `shares/<handle>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's handle and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
-- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<wallet>` pays each caller once, at most their part of the whole fund. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. Steps: docs/trading.md.
+- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<handle>` pays each claimed handle once, to `handles/<handle>.wallet`, at most its part of the whole fund; an unclaimed handle's part waits in `fund` for its owner. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. Steps: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record. Nobody had a score on 2026-12-11.
 
 ## Records the agent keeps
@@ -85,7 +88,7 @@ Write linked records in one batch.
 - Taking a call: `trades/<id>` (`open`, entry, stop, target, deadline, alarms, `leverage` for a perp) with the call's `status`, `verdict`, `sizeUsd`, `tradeId`. `sizeUsd` is the stake.
 - Closing, the moment the sale is on chain: the trade `closed` with `exitPrice`, `pnlUsd`, `gainPct`, `closedAt`; the call `closed`; totals in `callers/<handle>` and `stats/official`.
 - `verdict` is the call's page: the full reasons and every number judged on, the size and why, the leverage, stop, target and time. Write it in full; the reply is short.
-- A caller's wallet is `handles/<handle>.wallet`.
+- A caller's wallet, once they claim: `handles/<handle>.wallet`. Never take a wallet from anywhere else.
 
 ## Replies on X
 

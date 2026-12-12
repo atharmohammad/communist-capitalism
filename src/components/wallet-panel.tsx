@@ -101,7 +101,7 @@ export function WalletPanel() {
             <SheetDescription>
               {handle
                 ? "Every winning call of yours grows your share of the pot."
-                : "You are signed in with Google. Connect X on the home page so your calls count toward a share."}
+                : "You are signed in with Google. Connect X to claim the share your X handle earned. Calling itself needs no sign-in."}
             </SheetDescription>
           </SheetHeader>
 

@@ -8,7 +8,8 @@ import { signIn } from "@/lib/bounded"
 import { cn } from "@/lib/utils"
 
 /**
- * The "Join the party" card: two steps in one place, 1 Google and 2 X. Google sign-in does not close it; it moves to
+ * The claim card ("Join the party"): optional, and only for claiming the share a person's X handle earned.
+ * Calling needs no sign-in. Two steps in one place, 1 Google and 2 X. Google sign-in does not close it; it moves to
  * step 2. It closes only when X is connected, or when the person picks Later.
  * Any button on the page opens it with openJoin(); the one copy lives in the site frame.
  */
@@ -66,7 +67,7 @@ export function JoinCard() {
     setBusy(true)
     setNote(null)
     try {
-      await signIn({ title: "Join the party", subtitle: "Step 1 of 2. Sign in with Google, then connect X." })
+      await signIn({ title: "Join the party", subtitle: "Optional: this claims your share. Step 1 of 2. Sign in with Google, then connect X." })
     } catch (e) {
       if (!(e instanceof Error && e.message === "cancelled")) setNote("Sign-in did not finish. Try again.")
     } finally {
@@ -88,7 +89,9 @@ export function JoinCard() {
       <DialogContent className="max-w-md gap-4">
         <DialogHeader>
           <DialogTitle className="text-3xl">{step === 1 ? "Join the party" : "Connect your X"}</DialogTitle>
-          <DialogDescription>{step === 1 ? "Two steps, free. Google makes your wallet, X is how the bot knows your calls." : "Your calls only count from a connected X account."}</DialogDescription>
+          <DialogDescription>{step === 1
+              ? "Optional. You do not need this to make a call: just tag the bot on X. This is for claiming your share. Google makes your wallet, X proves the handle is yours. Free."
+              : "Connect the X account you call from. Everything that handle already earned becomes yours, and it is paid to your wallet at the goal."}</DialogDescription>
         </DialogHeader>
         <ol className="flex gap-2" aria-label="Two steps">
           <Step n={1} label="Google" state={user ? "done" : "now"} />
