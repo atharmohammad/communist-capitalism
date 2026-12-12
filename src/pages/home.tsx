@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { BOT_HANDLE, OFFICIAL, notOpenYet, type Bot, type Stats, type Trade } from "@/lib/data"
+import { BOT_HANDLE, OFFICIAL, type Bot, type Stats, type Trade } from "@/lib/data"
 
 export function useTradesByCall() {
   const trades = useLive<Trade[]>("trades", { sort: { openedAt: -1 }, limit: 200 })
@@ -25,7 +25,6 @@ export function Home() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const handle = bot.data?.xHandle || BOT_HANDLE
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
-  const soon = notOpenYet(bot.data) && !stats.data?.goalReachedAt
   const { byCall, data: trades, loading: tradesLoading, error: tradesError } = useTradesByCall()
   const live = useMemo(() => pickLiveTrades(trades), [trades])
   const shown = useMemo(() => [...live.closing, ...live.open], [live])
@@ -37,7 +36,6 @@ export function Home() {
       <section className="flex flex-col md:min-h-[calc(100svh-7.5rem)] md:justify-between">
         <div className="grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
           <div>
-            {soon ? <p className="mb-3 inline-block border-2 border-foreground bg-foreground px-2 pt-1 pb-0.5 font-heading text-sm tracking-widest text-background uppercase">Coming soon</p> : null}
             <h1 className="text-[2.75rem] leading-[0.98] sm:text-6xl md:text-5xl lg:text-[3.25rem] xl:text-[4.75rem]">
               <span className="lg:whitespace-nowrap">We gave an X bot <span className="text-primary">$100</span>.</span>{" "}
               <br className="hidden lg:block" />

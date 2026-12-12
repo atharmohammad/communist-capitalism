@@ -87,6 +87,10 @@ The creator's rule since 2026-12-11. No payout after a trade: when a trade close
 - After the goal record exists the rule refuses new `wins`, so the split cannot shift while it is being paid. Take no call and open no trade after the goal. What comes after is the creator's to decide, and nothing is built for it.
 - What the chain cannot check: money in the treasury itself moves by the platform's proposals, which the creator approves, not by these rules. The rules cover the app's `fund` account, the only place a caller can be paid from.
 
+## A reply that says "take this"
+
+A tag that is a reply and names no trade of its own ("take this", "check this", "fade this") is read against the post it answers, one step up only. The tagger is the caller; the parent's author gets nothing. The reader looks both posts up (CAP_X_POST_LOOKUP, about $0.001 each, at most 150 tags a day, nothing for tags that already name a trade) and reads the parent's token and view. The call carries `thesisPostId`, `thesisBy`, `thesisText`; judge it on the market data like any call, and say in the verdict whose thesis it is. Name the parent's author in a reply without an @ (it would notify them). A parent with no token, two tokens or no stated view is asked about, never guessed. A reply to the bot's own post is not followed up. `checkParent` (agent only, writes nothing) shows what the reader sees for a post id: `openapps functions invoke checkParent --data '{"postId":"<id>"}' --idempotency-key <new> --json`.
+
 ## The replies the site shows
 
 The home page shows each call as a small thread: the caller's words, then the replies exactly as posted on X. The call's page shows the replies and under them the `verdict`: the full reasons and numbers.

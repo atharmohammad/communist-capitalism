@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router"
 
+import { JoinCard } from "@/components/join-card"
 import { UserButton } from "@/components/user-button"
 import { APP_NAME, BOT_HANDLE } from "@/lib/data"
 import { cn } from "@/lib/utils"
@@ -48,6 +49,7 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
             </nav>
             <div className="ml-2 shrink-0">
               <UserButton />
+              <JoinCard />
             </div>
           </div>
         </div>

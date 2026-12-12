@@ -133,6 +133,9 @@
       "mint": "String?",
       "direction": "String?",
       "readBy": "String?",
+      "thesisPostId": "String?",
+      "thesisBy": "String?",
+      "thesisText": "String?",
       "tokenBy": "String?",
       "status": "String",
       "reason": "String?",
@@ -577,6 +580,12 @@
       ],
       "site": true,
       "timeout": 10
+    },
+    "checkParent": {
+      "auth": "@user.id != null && @user.id == @const.AGENT_ADDRESS",
+      "entry": "functions/checkParent.ts",
+      "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
+      "timeout": 90
     }
   }
 }

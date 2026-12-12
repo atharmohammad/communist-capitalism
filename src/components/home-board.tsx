@@ -254,6 +254,11 @@ function Thread({ callId, handle, trade, call: given }: { callId: string; handle
               </button>
             ) : null}
           </p>
+          {call?.thesisBy && call.thesisText ? (
+            <p className="mt-1.5 border-l-2 border-foreground pl-2 text-xs leading-snug break-words text-muted-foreground">
+              <span className="font-bold text-foreground">The thesis, from {call.thesisBy}:</span> {call.thesisText.replace(/\s+/g, " ").slice(0, 160)}
+            </p>
+          ) : null}
           {reply ? <BotSays handle={BOT_HANDLE} text={reply} /> : null}
           {closing ? <BotSays handle={BOT_HANDLE} text={closing} tag="at the close" /> : null}
           <a href={xUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[0.6875rem] font-bold tracking-wide uppercase underline underline-offset-4 hover:text-primary">

@@ -1,5 +1,6 @@
 import { BLOCK_SECONDS, MIN_TRADE_USD, PLATFORM_API, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
-import { AI_READS_PER_DAY, readTag } from "./lib/read"
+import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
+import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData } from "./lib/market"
 
 // The tag reader. Reads the bot's new tags on X, works out which token and direction each asks for
@@ -102,11 +103,37 @@ export default async function (_args: unknown, ctx: any) {
     const aiPath = `botstate/ai-${day}`
     const aiUsed = (await read(aiPath))?.n ?? 0
     const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
-    const reading = await readTag(post.text, { postId, key, ai: ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, ageSeconds: t - postedAt })
+    let reading = await readTag(post.text, { postId, key, ai: ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, ageSeconds: t - postedAt })
     if (reading.kind === "retry") return `read:${reading.why}`
+    let aiNow = aiUsed
     if (reading.readBy === "ai") {
       counts.ai++
-      await db.set(aiPath, { n: aiUsed + 1, updatedAt: t }).catch(() => null)
+      aiNow++
+      await db.set(aiPath, { n: aiNow, updatedAt: t }).catch(() => null)
+    }
+    // A short tag with no token of its own ("take this") that answers another post: that post is the thesis.
+    // One hop up only. The tagger stays the caller. A tag that names a trade itself never gets here.
+    let thesis: Parent | null = null
+    const bare = (reading.kind === "ask" && (reading.ask === "token" || reading.ask === "both")) || (reading.kind === "ignore" && reading.why === "not_a_call")
+    if (bare && ctx.ai && aiNow < AI_READS_PER_DAY && post.inReplyToUserId !== null && strip(post.text).text.length <= MAX_TAG_CHARS) {
+      const lookupPath = `botstate/parents-${day}`
+      const used = (await read(lookupPath))?.n ?? 0
+      if (used < PARENT_READS_PER_DAY) {
+        const found = await parentOf(ctx, postId, own)
+        if (found === "waiting") return t - postedAt < 900 ? "parent_lookup" : undefined
+        await db.set(lookupPath, { n: used + 1, updatedAt: t }).catch(() => null)
+        if (found) {
+          const again = await readReply(post.text, found.text, { postId, key, ai: ctx.ai, ageSeconds: t - postedAt })
+          if (again.kind === "retry") return `read:${again.why}`
+          if (again.readBy === "ai") {
+            counts.ai++
+            await db.set(aiPath, { n: aiNow + 1, updatedAt: t }).catch(() => null)
+          }
+          // The reading with the parent in view replaces the first one, which had nothing to go on.
+          reading = again
+          thesis = found
+        }
+      }
     }
     // Chatter, thanks, a comment under a call already in hand: no reply and no strike.
     if (reading.kind === "ignore") {
@@ -131,7 +158,7 @@ export default async function (_args: unknown, ctx: any) {
     }
     const parsed = { mint: reading.mint, direction: reading.direction }
     // When the token came from a name, every set reply starts by saying which token the bot took it to be.
-    const lead = reading.tokenBy === "name" ? replies.readAs(reading.mint) : ""
+    const lead = (thesis ? replies.thesisFrom(thesis.author) : "") + (reading.tokenBy === "name" ? replies.readAs(reading.mint) : "")
 
     const base = {
       botId: BOT_ID,
@@ -142,6 +169,7 @@ export default async function (_args: unknown, ctx: any) {
       direction: parsed.direction,
       readBy: reading.readBy,
       tokenBy: reading.tokenBy,
+      ...(thesis ? { thesisPostId: thesis.id, thesisBy: thesis.author, thesisText: thesis.text.slice(0, 600) } : {}),
       postedAt,
       createdAt: t,
     }

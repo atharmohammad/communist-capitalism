@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Blank, LoadError } from "@/components/receipts"
 import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
-import { startConnectX } from "@/hooks/use-x-link"
+import { openJoin } from "@/components/join-card"
 import { BOT_HANDLE, OFFICIAL, usd, type Bot, type Caller, type Handle, type Stats } from "@/lib/data"
 import { GOAL_USD, potToday, progress, shareLine, sharePct, shareRows, type ShareRow } from "@/lib/shares"
 import { cn } from "@/lib/utils"
@@ -82,7 +82,7 @@ function Mine({ rows }: { rows: ShareRow[] }) {
   if (loading) return <Skeleton className="h-20 w-full" />
   const box = "rounded-md border border-dashed border-input bg-background px-4 py-3"
   if (!user || !handle) {
-    const start = () => void startConnectX(!!user).catch(() => {})
+    const start = openJoin
     return (
       <div className={cn(box, "flex flex-wrap items-center justify-between gap-3")}>
         <div>

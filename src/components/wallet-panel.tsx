@@ -80,9 +80,9 @@ export function WalletPanel() {
         aria-label={handle ? `Your share of the pot: ${figure ?? "loading"}. Open your panel.` : "Your account. Open your panel."}
         className="flex h-10 items-center gap-2 border-2 border-foreground bg-card py-1 pr-1 pl-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
+        {handle ? <span className="hidden max-w-32 truncate font-medium sm:inline">@{handle}</span> : null}
         {figure ? (
           <span className="whitespace-nowrap">
-            {handle ? <span className="hidden text-muted-foreground sm:inline">Your share </span> : null}
             <span className="font-mono tabular-nums">{figure}</span>
           </span>
         ) : (

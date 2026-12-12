@@ -53,6 +53,11 @@ export function CallDetailPage() {
           {c.text ? (
             <blockquote className="mt-5 border-l-2 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.text}</blockquote>
           ) : null}
+          {c.thesisBy && c.thesisText ? (
+            <p className="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+              <span className="font-bold text-foreground">The thesis it replied to, from {c.thesisBy}:</span> {c.thesisText}
+            </p>
+          ) : null}
 
           {c.replyText ? (
             <div className="mt-5">

@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-read.ts
 import { readFileSync } from "node:fs"
 import { parseCall, replies } from "../functions/lib/calls.ts"
-import { plain, readTag, strip } from "../functions/lib/read.ts"
+import { plain, readReply, readTag, strip } from "../functions/lib/read.ts"
 
 const file = JSON.parse(readFileSync(new URL("./tag-cases.json", import.meta.url), "utf8"))
 const { WIF, BONK } = file
@@ -101,6 +101,29 @@ searchDown = true
 r = await read("long $WIF", ai("down"))
 check("token search down: read again next minute", r.kind === "retry", r)
 searchDown = false
+
+// 7. A reply that tags the bot with no trade of its own: the post it answers is the thesis (one hop).
+const reply = (tag: string, parent: string, a: any, ageSeconds = 0) => readReply(tag, parent, { postId: "r", key: null, ai: a, ageSeconds })
+r = await reply("@trycommunist take this", `$WIF is basing, volume picking up, I am long ${WIF}`, ai({ call: true, direction: "long", tokens: [WIF] }))
+check("reply: parent's address and direction make a call", r.kind === "call" && r.mint === WIF && r.direction === "long" && r.tokenBy === "address", r)
+r = await reply("@trycommunist short this", `${WIF} is going to run`, ai({ call: true, direction: "short", tokens: [WIF] }))
+check("reply: the tag's own direction wins over the parent's", r.kind === "call" && r.direction === "short", r)
+r = await reply("@trycommunist check this", "gm everyone, great weather", ai({ call: true, direction: "none", tokens: [] }))
+check("reply: a parent with no token is asked about, not guessed", r.kind === "ask" && r.ask === "parent_token", r)
+r = await reply("@trycommunist check this", `${WIF} looks interesting`, ai({ call: true, direction: "unclear", tokens: [WIF] }))
+check("reply: a parent with no stated view asks for the direction", r.kind === "ask" && r.ask === "direction", r)
+r = await reply("@trycommunist lol", `${WIF} to the moon`, ai({ call: false, direction: "none", tokens: [] }))
+check("reply: chatter is let go quietly", r.kind === "ignore", r)
+r = await reply("@trycommunist take this", `${WIF} long, and ${BONK} too`, ai({ call: true, direction: "long", tokens: [WIF, BONK] }))
+check("reply: two tokens in the parent is asked about", r.kind === "ask" && r.ask === "many", r)
+r = await reply("@trycommunist take this", "buy $ZZZNOTHING", ai({ call: true, direction: "long", tokens: ["$NOTWRITTEN"] }))
+check("reply: a token the AI names but nobody wrote is dropped", r.kind === "ask" && r.ask === "parent_token", r)
+r = await reply("@trycommunist take this", `long ${WIF}`, ai("down"))
+check("reply: AI down, new tag: read again next minute", r.kind === "retry", r)
+r = await reply("@trycommunist take this", `long ${WIF}`, null)
+check("reply: day's AI reads used up: nothing taken", r.kind === "ignore", r)
+check("parent-token ask fits a post and has no link", replies.ask("parent_token").length <= 280 && !/https?:|www\./.test(replies.ask("parent_token")))
+check("thesis line names the author without an @", replies.thesisFrom("someone") === "Taking someone's post as your thesis. ")
 
 for (const what of ["token", "direction", "both", "many", "ambiguous", "unknown_name"]) {
   const text = replies.ask(what)

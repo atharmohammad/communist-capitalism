@@ -28,6 +28,10 @@ export type Call = {
   postId: string
   handle: string
   text?: string | null
+  /** When the call was a reply tagging the bot: the post it replied to, which was taken as the thesis. */
+  thesisPostId?: string | null
+  thesisBy?: string | null
+  thesisText?: string | null
   token?: string | null
   mint?: string | null
   direction?: string | null

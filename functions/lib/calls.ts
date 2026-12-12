@@ -88,6 +88,7 @@ export const replies = {
     if (what === "token") return `I can't tell which token you mean. ${again} A name, a ticker or a Solana mint address all work.`
     if (what === "direction") return `I can't tell which direction you mean, long or short. ${again}`
     if (what === "many") return `I take one token per call and this names more than one. ${again}`
+    if (what === "parent_token") return "No. I looked at the post you replied to and it names no token I can trade. Reply again with the token's name or mint address and a direction."
     if (what === "ambiguous") return "More than one Solana token goes by that name and I can't tell which you mean. Post it again with the token's mint address and I will look."
     if (what === "unknown_name") return `I could not find a Solana token by that name with at least ${money(RULE_FLOOR_USD)} of liquidity, my floor. If I missed it, post it again with the token's mint address.`
     return `I can't read this as a call. It needs a token and a direction, long or short. ${again}`
@@ -95,6 +96,10 @@ export const replies = {
   /** Said first when the token came from a name, so the caller can see which token the bot took it to be. */
   readAs(mint: string): string {
     return `I read that as the token at ${mint.slice(0, 4)}...${mint.slice(-4)}. `
+  },
+  /** Said first when the thesis is the post the caller replied to: names its author, no @, so it pings nobody. */
+  thesisFrom(author: string): string {
+    return `Taking ${author}'s post as your thesis. `
   },
   warning(): string {
     return "This is the fifth tag from you I could not read as a call. A call needs a token and a direction. After the next one I stop reading your tags for 7 days."

@@ -75,5 +75,42 @@ r = await run({ ...base, status: "live", listen: "anyone" }, [tag("8", "stranger
 check("live: a stranger's call is acted on", r.replies.includes("8"), r)
 
 check("list reading", JSON.stringify(listedHandles("@A, b\n@@c")) === '["a","b","c"]')
+
+// A reply that tags the bot with no trade of its own: the post it answers is the thesis (one hop up).
+async function runReply(post: any, lookups: Record<string, any>) {
+  const store = new Map<string, any>([["bots/official", { ...base, status: "live", listen: "anyone", xHandle: "trycommunist" }], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
+  const replies: string[] = []
+  const texts: string[] = []
+  const asked: string[] = []
+  const ctx = {
+    bounded: {
+      get: async (path: string) => (path.includes("/") ? (store.get(path) ?? null) : []),
+      set: async (path: string, doc: any) => void store.set(path, { ...store.get(path), ...doc }),
+      setMany: async (items: any[]) => items.forEach((i) => store.set(i.path, i.document)),
+    },
+    x: { mentions: async () => ({ posts: [post], newestId: post.id }), reply: async ({ postId, text }: any) => (replies.push(postId), texts.push(text), { postId: "r" + postId }) },
+    services: {
+      invoke: async (_slug: string, args: any) => (asked.push(args.tweet_id), { jobId: "j" + args.tweet_id, status: "succeeded", result: lookups[args.tweet_id] ?? null }),
+      getJob: async () => ({ status: "failed" }),
+    },
+    ai: { run: async (_m: string, body: any) => ({ response: JSON.stringify(/replied to someone else/.test(body.messages[0].content) ? (/gm everyone/.test(body.messages[1].content) ? { call: true, direction: "none", tokens: [] } : { call: true, direction: "long", tokens: [M] }) : { call: true, direction: "none", tokens: [] }) }) },
+    secrets: { get: async () => null },
+  }
+  const out: any = await readMentions(null, ctx)
+  return { out, replies, texts, asked, store }
+}
+const reply = (id: string, text = "@trycommunist take this") => ({ id, authorUsername: "stranger", text, createdAt: new Date().toISOString() })
+let q = await runReply(reply("1310000000000000900"), { "1310000000000000900": { in_reply_to_status_id_str: "1310000000000000800", in_reply_to_screen_name: "thesisguy" }, "1310000000000000800": { display_text: `long ${M}, volume is picking up`, author: { screen_name: "thesisguy" } } })
+check("reply tag: both posts looked up, parent read, tagger is the caller (no wallet: told to connect)", q.asked.join() === "1310000000000000900,1310000000000000800" && q.texts.length === 1 && /connected/i.test(q.texts[0]), { asked: q.asked, texts: q.texts })
+q = await runReply(reply("1310000000000000901"), { "1310000000000000901": { in_reply_to_status_id_str: "1310000000000000801", in_reply_to_screen_name: "thesisguy" }, "1310000000000000801": { display_text: "gm everyone, great weather", author: { screen_name: "thesisguy" } } })
+check("reply tag: a parent with no token gets the no-token reply", q.texts.length === 1 && /names no token/.test(q.texts[0]), q.texts)
+q = await runReply(reply("1310000000000000902"), { "1310000000000000902": { in_reply_to_status_id_str: null } })
+check("reply tag: not a reply, one lookup, the old ask", q.asked.join() === "1310000000000000902" && q.texts.length === 1 && /can't read this as a call/.test(q.texts[0]), { asked: q.asked, texts: q.texts })
+q = await runReply(reply("1310000000000000903"), { "1310000000000000903": { in_reply_to_status_id_str: "1310000000000000803", in_reply_to_screen_name: "trycommunist" } })
+check("reply tag: a reply to the bot's own post is not followed up", q.asked.join() === "1310000000000000903", q.asked)
+q = await runReply(reply("1310000000000000904", `@trycommunist long ${M}`), {})
+check("a tag with its own trade never looks anything up", q.asked.length === 0, q.asked)
+q = await runReply(reply("1310000000000000905", "@trycommunist " + "x".repeat(200)), {})
+check("a long reply is not treated as take this: no lookup", q.asked.length === 0, q.asked)
 console.log(bad ? `${bad} failed` : "all passed")
 process.exit(bad ? 1 : 0)

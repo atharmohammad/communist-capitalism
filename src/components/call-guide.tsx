@@ -3,6 +3,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { openJoin } from "@/components/join-card"
 import { useLive } from "@/hooks/use-live"
 import { useXLink } from "@/hooks/use-x-link"
 import { BOT_HANDLE, OFFICIAL, notOpenYet, type Bot, type Stats } from "@/lib/data"
@@ -25,7 +26,7 @@ function Num({ n, done }: { n: number; done?: boolean }) {
  */
 export function CallGuide({ className }: { className?: string }) {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
-  const { user, x, loading, error, connect, disconnect } = useXLink()
+  const { user, x, loading, error, disconnect } = useXLink()
   const handle = bot.data?.xHandle || (PLATFORM ? BOT_HANDLE : null)
   // Once the goal is recorded the bot stops: no call is taken, so the way to post one is off.
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
@@ -73,7 +74,7 @@ export function CallGuide({ className }: { className?: string }) {
             </div>
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Button className="h-10 shrink-0 px-4" onClick={() => void connect()}>
+              <Button className="h-10 shrink-0 px-4" onClick={openJoin}>
                 {user ? "Connect X" : "Join the party"}
               </Button>
               <p className="text-sm leading-snug text-muted-foreground">Sign in with Google, then connect X. Free: the payout needs a wallet, and signing in makes yours.</p>
