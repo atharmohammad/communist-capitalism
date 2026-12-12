@@ -244,3 +244,9 @@
   .flw .car { display: none; }
   .flw .yw i, .flw .ow, .flw .stamp2, .flw .ch3 path { transition: none !important; }
 }
+/* The one change from the reference: on a phone its second step is wider than the screen, so the small chart narrows. */
+@media (max-width: 480px) {
+  .flw .ch3 { width: 34px; }
+  .flw .pc3 { min-width: 0; }
+  .flw .fb { gap: 7px; }
+}
