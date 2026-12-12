@@ -209,7 +209,9 @@ export default async function (_args: unknown, ctx: any) {
     }
     let market: any
     try {
-      market = await marketData(parsed.mint, key, stats?.fundUsd ?? null)
+      // `ctx.marketData` exists only in the test-chain feed (functions/testFeed.ts), which hands in a snapshot read from
+      // the live data source moments before; the platform never sets it.
+      market = await (ctx.marketData ?? marketData)(parsed.mint, key, stats?.fundUsd ?? null)
     } catch (error) {
       const code = error instanceof Error ? error.message : ""
       if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(replies.notFound(), true)

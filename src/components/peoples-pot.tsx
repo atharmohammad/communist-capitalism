@@ -1,31 +1,15 @@
 import { useMemo, type ReactNode } from "react"
 
-import { openPnl } from "@/components/home-board"
 import { potUsd } from "@/components/opening"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLive } from "@/hooks/use-live"
 import { tradePoints, tradeReturnPct, usd, type Caller, type Stats, type Trade } from "@/lib/data"
+import { potNow, potStart } from "@/lib/pot"
 import { cn } from "@/lib/utils"
 
+export { potNow, potStart }
+
 type Pt = { t: number; v: number }
-
-/**
- * The pot right now: the cash plus every open trade at its last price. The watcher saves prices every minute,
- * so this moves between the fund manager's own updates of the recorded total.
- */
-export function potNow(stats: Stats | null | undefined, open: Trade[]): number | null {
-  if (!stats) return null
-  if (stats.cashUsd == null) return stats.fundUsd ?? null
-  return stats.cashUsd + open.reduce((sum, t) => sum + (t.sizeUsd ?? 0) + (openPnl(t) ?? 0), 0)
-}
-
-/** What the pot started with: what it holds now, less everything trading has made or lost. */
-export function potStart(stats: Stats | null | undefined, open: Trade[]): number | null {
-  const now = potNow(stats, open)
-  if (now == null) return null
-  const unrealised = open.reduce((sum, t) => sum + (openPnl(t) ?? 0), 0)
-  return now - unrealised - (stats?.realisedUsd ?? 0)
-}
 
 /** The pot over time: the start, plus each trade's profit or loss as its price moved, kept at its result once closed. */
 export function potSeries(trades: Trade[], start: number): Pt[] {

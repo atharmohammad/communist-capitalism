@@ -1,0 +1,36 @@
+// Checks the gate replies pass before they are posted (functions/lib/voice.ts).
+// Run: node --experimental-strip-types scripts/test-voice.ts
+import { checkReply } from "../functions/lib/voice.ts"
+
+let bad = 0
+const check = (name: string, ok: boolean, detail?: unknown) => {
+  if (!ok) bad++
+  console.log(ok ? "ok  " : "FAIL", name, detail === undefined ? "" : JSON.stringify(detail))
+}
+const fine = (kind: any, text: string, opts: any = {}) => check(`passes: ${text}`, checkReply(kind, text, opts).length === 0, checkReply(kind, text, opts))
+const refused = (kind: any, text: string, why: RegExp, opts: any = {}) => check(`refused (${why.source}): ${text.slice(0, 60)}`, checkReply(kind, text, opts).some((p) => why.test(p)), checkReply(kind, text, opts))
+
+fine("yes", "Annoyingly, you're right. I'm in.")
+fine("yes", "Fine. In, at 2x, because apparently I learn nothing.")
+fine("no", "You are describing a chart from yesterday. Pass.")
+fine("no", "That pool is 3 days old. It can't even walk yet. Pass.")
+fine("win", "Closed green. You own 12.4% of the pot now. Insufferable, I assume.", { share: 12.4 })
+fine("win", "Closed green. You own 100% of the pot now. Lonely at the top.", { share: 100 })
+fine("loss", "Stopped out. We lose together, comrade.")
+refused("yes", "Volume is 3x the day average and 41 buyers came in. I'm in.", /numbers/)
+refused("yes", "Interesting chart you have there.", /taken/)
+refused("yes", "Nah. Pass.", /reads as a pass/)
+refused("no", "Interesting chart you have there.", /passed/)
+refused("no", "No. See the full reasons at communistcapitalism.openapps.xyz", /link/)
+refused("no", "No, and @thesisguy should know better.", /tags someone/)
+refused("no", "No.\nReally no.\nStill no.", /two lines/)
+refused("no", "No. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 is a puddle.", /address/)
+refused("yes", "I'm in. This one is guaranteed.", /promises/)
+refused("win", "Closed green. You own 12.5% of the pot now.", /share/, { share: 12.4 })
+refused("win", "Closed green. Well called.", /share/, { share: 12.4 })
+refused("win", "Closed green. You own 12.4% of the pot now.", /no share on record/, { share: null })
+refused("loss", "Stopped out, down 4%. We lose together.", /no sums/)
+refused("no", "No. " + "This goes on and on. ".repeat(10), /characters/)
+refused("no", "No. volume is picking up and the dev just burned supply is not a thesis.", /repeats/, { callerText: "@trycommunist long BONK volume is picking up and the dev just burned supply" })
+console.log(bad ? `${bad} failed` : "all passed")
+process.exit(bad ? 1 : 0)

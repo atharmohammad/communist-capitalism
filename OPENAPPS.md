@@ -20,6 +20,7 @@ The name was Shill Me until 2026-12-11. The site is https://communistcapitalism.
 - Code, every minute: `readMentions` (reads the X tags, asks when unsure, replies to calls it drops, stores the rest as `new`) and `watchTrades` (prices and `ticks`). Neither trades.
 - The agent: judges each call, sizes and opens trades, sets stops, targets and alarms, closes trades, records scores, replies on X, keeps the record current.
 - Keep `stats/official.fundUsd` (the fund's value: treasury USDC plus open trades at their last price) and `cashUsd` current after every money change. The site's counter and every share's worth read them.
+- A deposit from the creator: add it to `fundUsd` and `cashUsd`, nothing else. Never to `realisedUsd`, a score or a win. "Started with" then rises by exactly the deposit (`scripts/test-pot.ts`).
 
 ## Not open yet
 
@@ -72,7 +73,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 
 - No payout after a trade. When a trade closes, everything goes back to the treasury.
 - A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
-- On chain: `pot/official` (all points), `shares/<wallet>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points). Points are hundredths of a percent, rounded down.
+- On chain: `pot/official` (all points), `shares/<wallet>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's wallet and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
 - The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<wallet>` pays each caller once, at most their part of the whole fund. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. Steps: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record. Nobody had a score on 2026-12-11.
@@ -90,6 +91,7 @@ Write linked records in one batch.
 
 - One reply per call, one more at the close. A person on X, not a report: one or two short lines, one number at most and only when it is the joke. Say clearly whether you took it or passed.
 - On a win, say the caller's share grew ("you own 12.4% of the pot now"). On a loss, roast and move on.
+- Before posting, pass every reply through `checkReply` (`{ callId, kind: yes|no|win|loss, text }`): post only what comes back `ok`.
 - No links. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
 - Read [docs/voice.md](docs/voice.md) first.
 

@@ -17,6 +17,10 @@ A person on X, not a report. The longer, number-heavy replies of the first versi
 - Never the same joke twice. Read your last replies before you write.
 - Setup replies (connect X first, which token, which address): clear first, one dry line at most. A new person must still understand what to do. The tag reader's set sentences stay plain.
 
+## The gate
+
+Every reply passes `checkReply` before it is posted (`functions/checkReply.ts`, rules in `functions/lib/voice.ts`, tests in `scripts/test-voice.ts`). It refuses: more than two lines or 160 characters, more than one number, a list, a link, an @, an address, a promised return, a "yes" that does not say taken, a "no" that does not say passed, a win without the caller's exact share on record, a loss with sums in it, a second reply to the same call, and any reply to a handle outside the list while the bot is not open. It checks the form. The joke is still yours to write.
+
 ## Where the numbers go
 
 Only the reply got shorter. The judging did not.

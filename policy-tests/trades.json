@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later; a perp above 3x is refused and its leverage never changes; once the goal is recorded no new trade is written",
+ "name": "a trade record is refused unless its wallet is the one the caller connected, and a spot trade unless it matches its buy record; neither changes later; a perp above 3x is refused and its leverage never changes; once the goal is recorded no new trade is written; a perp trade needs its open record on chain with the same wallet and stake",
  "constants": {
   "AGENT_ADDRESS": "agent"
  },
@@ -237,6 +237,64 @@
     "botId": "official",
     "callId": "3",
     "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "stakeUsdc": 5000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "perpopens/t3",
+   "data": {
+    "wallet": "xavi",
+    "marginUsdc": 5000000,
+    "leverageTenths": 10,
+    "side": "long",
+    "market": "SOL-PERP",
+    "tradeId": "t3"
+   }
+  },
+  {
+   "op": "set",
+   "path": "trades/t3",
+   "data": {
+    "botId": "official",
+    "callId": "3",
+    "handle": "xavi",
+    "wallet": "xavi",
+    "token": "SOL",
+    "mint": "So11111111111111111111111111111111111111112",
+    "direction": "long",
+    "venue": "phoenix",
+    "sizeUsd": 5,
+    "entryPrice": 100,
+    "stop": 95,
+    "target": 110,
+    "deadline": 1800003600,
+    "status": "open",
+    "openedAt": 1800000000,
+    "stakeUsdc": 6000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "trades/t3",
+   "data": {
+    "botId": "official",
+    "callId": "3",
+    "handle": "xavi",
     "wallet": "agent",
     "token": "SOL",
     "mint": "So11111111111111111111111111111111111111112",
@@ -248,7 +306,8 @@
     "target": 110,
     "deadline": 1800003600,
     "status": "open",
-    "openedAt": 1800000000
+    "openedAt": 1800000000,
+    "stakeUsdc": 5000000
    },
    "shouldFail": true
   },
@@ -270,7 +329,8 @@
     "target": 110,
     "deadline": 1800003600,
     "status": "open",
-    "openedAt": 1800000000
+    "openedAt": 1800000000,
+    "stakeUsdc": 5000000
    }
   },
   {
@@ -309,6 +369,18 @@
   },
   {
    "op": "set",
+   "path": "perpopens/t4",
+   "data": {
+    "wallet": "xavi",
+    "marginUsdc": 5000000,
+    "leverageTenths": 30,
+    "side": "long",
+    "market": "SOL-PERP",
+    "tradeId": "t4"
+   }
+  },
+  {
+   "op": "set",
    "path": "trades/t4",
    "data": {
     "botId": "official",
@@ -326,7 +398,8 @@
     "deadline": 1800003600,
     "status": "open",
     "openedAt": 1800000000,
-    "leverage": 3.5
+    "leverage": 3.5,
+    "stakeUsdc": 5000000
    },
    "shouldFail": true
   },
@@ -349,7 +422,8 @@
     "deadline": 1800003600,
     "status": "open",
     "openedAt": 1800000000,
-    "leverage": 0.5
+    "leverage": 0.5,
+    "stakeUsdc": 5000000
    },
    "shouldFail": true
   },
@@ -372,7 +446,8 @@
     "deadline": 1800003600,
     "status": "open",
     "openedAt": 1800000000,
-    "leverage": 3
+    "leverage": 3,
+    "stakeUsdc": 5000000
    }
   },
   {

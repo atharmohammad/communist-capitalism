@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils"
 const links = [
   { to: "/bot", label: "Fund manager" },
   { to: "/callers", label: "Comrades" },
-  { to: `https://x.com/${BOT_HANDLE}`, label: `@${BOT_HANDLE} on X` },
+  { to: `https://x.com/${BOT_HANDLE}`, label: `@${BOT_HANDLE} on X`, short: `@${BOT_HANDLE}` },
 ]
 
-function NavItem({ link, className }: { link: { to: string; label: string }; className: (active: boolean) => string }) {
+function NavItem({ link, className, short }: { link: { to: string; label: string; short?: string }; className: (active: boolean) => string; short?: boolean }) {
   if (link.to.startsWith("http")) {
     return (
-      <a href={link.to} target="_blank" rel="noreferrer" className={className(false)}>
-        {link.label}
+      <a href={link.to} target="_blank" rel="noreferrer" aria-label={link.label} className={className(false)}>
+        {short && link.short ? link.short : link.label}
       </a>
     )
   }
@@ -53,9 +53,9 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
             </div>
           </div>
         </div>
-        <nav className={cn(wide, "no-scrollbar flex gap-1 overflow-x-auto border-t-2 border-foreground py-1.5 md:hidden")} aria-label="Main">
+        <nav className={cn(wide, "flex justify-between gap-0.5 border-t-2 border-foreground py-1.5 md:hidden")} aria-label="Main">
           {links.map((link) => (
-            <NavItem key={link.to} link={link} className={(active) => cn("shrink-0", item(active))} />
+            <NavItem key={link.to} link={link} short className={(active) => cn(item(active), "min-w-0 truncate px-1.5 text-[0.8125rem] max-[379px]:px-1 max-[379px]:text-xs min-[430px]:px-2.5 min-[430px]:text-sm")} />
           ))}
         </nav>
       </header>

@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "no caller is paid before the goal; at the goal the whole fund and never more, split by the recorded scores; after the goal no buy and no win; a win adds at most its gain; fund money otherwise goes only to the treasury",
+ "name": "no caller is paid before the goal; at the goal the whole fund and never more, split by the recorded scores; after the goal no buy and no win; a win adds at most its gain; fund money otherwise goes only to the treasury; a perp win is checked against the open record written on chain when the perp opened",
  "constants": {
   "AGENT_ADDRESS": "agent"
  },
@@ -381,6 +381,105 @@
     "backUsdc": 4400000,
     "points": 1000
    }
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "yara",
+    "venue": "perp",
+    "stakeUsdc": 3000000,
+    "backUsdc": 3300000,
+    "points": 470
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "perpopens/perp1",
+   "data": {
+    "wallet": "yara",
+    "marginUsdc": 3000000,
+    "leverageTenths": 31,
+    "side": "long",
+    "market": "SOL-PERP",
+    "tradeId": "perp1"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "perpopens/perp1",
+   "data": {
+    "wallet": "yara",
+    "marginUsdc": 3000000,
+    "leverageTenths": 10,
+    "side": "sideways",
+    "market": "SOL-PERP",
+    "tradeId": "perp1"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "perpopens/perp1",
+   "data": {
+    "wallet": "yara",
+    "marginUsdc": 3000000,
+    "leverageTenths": 30,
+    "side": "long",
+    "market": "SOL-PERP",
+    "tradeId": "perp1"
+   }
+  },
+  {
+   "op": "set",
+   "path": "perpopens/perp1",
+   "data": {
+    "wallet": "zed",
+    "marginUsdc": 9000000,
+    "leverageTenths": 10,
+    "side": "long",
+    "market": "SOL-PERP",
+    "tradeId": "perp1"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "zed",
+    "venue": "perp",
+    "stakeUsdc": 3000000,
+    "backUsdc": 3300000,
+    "points": 470
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "yara",
+    "venue": "perp",
+    "stakeUsdc": 1000000,
+    "backUsdc": 3300000,
+    "points": 470
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/perp1",
+   "data": {
+    "wallet": "yara",
+    "venue": "perp",
+    "stakeUsdc": 3000000,
+    "backUsdc": 10000001,
+    "points": 470
+   },
+   "shouldFail": true
   },
   {
    "op": "set",

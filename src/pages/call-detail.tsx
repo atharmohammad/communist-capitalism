@@ -4,7 +4,7 @@ import { Blank, callStamp, LoadError, ReceiptSkeletons } from "@/components/rece
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { ago, leverageLabel, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { ago, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 import { gainPct, points } from "@/lib/shares"
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -24,6 +24,8 @@ export function CallDetailPage() {
   const c = call.data
   const t = useSold(trades.data)?.[0] ?? null
   const added = t ? Math.max(0, gainPct(t) ?? 0) : 0
+  const source = marketSource(c?.market)
+  const readAt = source?.at ? new Date(source.at * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null
 
   return (
     <SiteShell width="narrow">
@@ -51,10 +53,10 @@ export function CallDetailPage() {
           </div>
 
           {c.text ? (
-            <blockquote className="mt-5 border-l-2 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.text}</blockquote>
+            <blockquote className="mt-5 border-l-2 pl-3 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">{c.text}</blockquote>
           ) : null}
           {c.thesisBy && c.thesisText ? (
-            <p className="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            <p className="mt-3 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
               <span className="font-bold text-foreground">The thesis it replied to, from {c.thesisBy}:</span> {c.thesisText}
             </p>
           ) : null}
@@ -70,11 +72,21 @@ export function CallDetailPage() {
           {c.verdict || c.reason ? (
             <div className="mt-5">
               <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">The fund manager's full reasons</div>
-              <p className="mt-1 leading-relaxed text-pretty whitespace-pre-line">{c.verdict || c.reason}</p>
+              <p className="mt-1 leading-relaxed text-pretty [overflow-wrap:anywhere] whitespace-pre-line">{c.verdict || c.reason}</p>
             </div>
           ) : null}
 
-          <dl className="mt-5">
+          {source ? (
+            <div className="mt-5">
+              <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">The numbers it judged on</div>
+              <p className="mt-1 text-sm leading-relaxed text-pretty">
+                <span className="font-bold">Data source: {source.name}.</span> Price, candles, volume, buyers and liquidity are {source.name}'s on-chain data
+                {source.pool ? <> for the {source.pool} pool</> : null}
+                {readAt ? <>, read {readAt}</> : null}.{source.perp ? " The perp's price and order book are read from Phoenix." : ""}
+              </p>
+            </div>
+          ) : null}
+          <dl className={source ? "mt-2" : "mt-5"}>
             {marketFacts(c.market).map((fact) => {
               const i = fact.lastIndexOf(" ")
               return <Row key={fact} label={fact.slice(0, i)} value={fact.slice(i + 1)} />

@@ -215,6 +215,21 @@ export function tradePoints(t: Trade): { s: number; p: number }[] {
   return points
 }
 
+/**
+ * Where a call's numbers came from, and when they were read: the snapshot the tag reader stored with the call.
+ * Every pool number (price, candles, volume, buyers, liquidity, pool age) is CoinGecko's on-chain data for that
+ * token's largest Solana pool. A perp's price and order book are read from Phoenix itself.
+ */
+export function marketSource(json: string | null | undefined): { name: string; pool: string | null; at: number | null; perp: boolean } | null {
+  if (!json) return null
+  try {
+    const m = JSON.parse(json)
+    return { name: "CoinGecko", pool: typeof m.pool?.name === "string" ? m.pool.name : null, at: typeof m.at === "number" ? m.at : null, perp: m.venue?.phoenix?.listed === true }
+  } catch {
+    return null
+  }
+}
+
 /** A few headline numbers from the market snapshot stored with a call. */
 export function marketFacts(json: string | null | undefined): string[] {
   if (!json) return []
@@ -224,8 +239,9 @@ export function marketFacts(json: string | null | undefined): string[] {
     if (m.pool?.liquidityUsd != null) facts.push("Liquidity " + usd(m.pool.liquidityUsd).replace(/\.\d\d$/, ""))
     if (m.pool?.ageDays != null) facts.push("Pool age " + Math.floor(m.pool.ageDays) + "d")
     if (m.price?.change?.h1 != null) facts.push("1h " + pct(m.price.change.h1))
-    if (m.computed?.volumeHourVsDayAvg != null) facts.push("Hour volume " + m.computed.volumeHourVsDayAvg + "x avg")
-    if (m.trades?.buys != null) facts.push(m.trades.buys + " buys / " + m.trades.sells + " sells")
+    // The value is everything after the last space: keep each value one word.
+    if (m.computed?.volumeHourVsDayAvg != null) facts.push("Hour volume against the day's average " + m.computed.volumeHourVsDayAvg + "x")
+    if (m.trades?.buys != null) facts.push("Buys and sells in the hour " + m.trades.buys + "/" + m.trades.sells)
     return facts
   } catch {
     return []

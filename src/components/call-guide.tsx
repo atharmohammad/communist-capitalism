@@ -73,7 +73,7 @@ export function CallGuide({ className }: { className?: string }) {
               </p>
             </div>
           ) : (
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
               <Button className="h-10 shrink-0 px-4" onClick={openJoin}>
                 {user ? "Connect X" : "Join the party"}
               </Button>

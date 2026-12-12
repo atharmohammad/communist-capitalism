@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { openPnl } from "@/lib/pot"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Link } from "react-router"
 
@@ -13,10 +14,7 @@ import { cn } from "@/lib/utils"
 const label = "text-[0.6875rem] font-bold tracking-wide text-muted-foreground uppercase"
 
 /** What an open trade is up or down right now, in dollars. */
-export function openPnl(t: Trade): number | null {
-  const move = tradeReturnPct(t)
-  return move == null ? null : (t.sizeUsd * move) / 100
-}
+export { openPnl }
 
 function xLink(t: { handle: string; callId: string }) {
   return `https://x.com/${t.handle}/status/${t.callId}`

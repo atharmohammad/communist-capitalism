@@ -23,7 +23,9 @@ Not built yet:
 - Anything for after the goal. The whole pot is paid out and the bot stops; what comes next is the creator's to decide. The rules freeze scores and refuse new buys and trades once the goal record exists.
 - The faster first view: dropped for now by the creator. Its work is on an unmerged branch.
 
-Unproven until it happens live: a `wins` record and its hook on mainnet, a 3x perp, the goal and a share payment (run only on a preview's simulated chain and in the rule tests).
+Run end to end on a preview's test chain on 2026-12-12, with the real tag reader on made-up tags (`functions/testFeed.ts`, `scripts/preview-policy.mjs`): a call, a yes, the buy, a win, the score and share; a no; a call made from a reply; a loss; the goal, the payout by share to the millionth, and the stop. The test chain swaps at a fixed price, so each win's gain was test money credited to the fund account before the win was recorded. A perp cannot be opened there: its rules (`perpopens`, a perp `wins`) are covered by the rule tests only.
+
+Unproven until it happens live: a `wins` record and its hook on mainnet, any perp, the goal and a share payment.
 
 ## Screens
 
