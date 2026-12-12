@@ -175,3 +175,71 @@
 }
 /* Kept for old markup: the torn edge is gone, a card ends on a straight rule. */
 @utility torn { border-bottom: 2px solid var(--foreground); }
+
+/*
+ * The opening's rabbit and three-step animation, copied from the design reference
+ * (docs/design-reference/final-brutalist.html): the same class names, values and timings, with the
+ * reference's layers of overrides settled into one rule each. Keep them as they are; the look is the creator's.
+ * Its colours: ink #131110, paper #e7ddc9, card #efe6d3, muted #5a5247, red #cf1319, green #0b7a41.
+ */
+.bun { position: absolute; right: 10px; bottom: 100%; width: 66px; height: auto; margin-bottom: -2px; }
+.bunt {
+  position: absolute; right: 84px; bottom: 100%; margin-bottom: 10px; display: block; background: #131110; color: #e7ddc9;
+  font: 400 15px/1 var(--font-heading); text-transform: uppercase; letter-spacing: .04em; padding: 6px 9px 4px; white-space: nowrap;
+}
+.bunt::after { content: ""; position: absolute; left: 100%; top: 50%; border: 6px solid transparent; border-left-color: #131110; transform: translateY(-50%); }
+@media (max-width: 900px) { .bun, .bunt { display: none; } }
+
+.flw { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.flw .f { flex: none; }
+.flw .tg {
+  display: flex; align-items: baseline; gap: .3em; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; margin-right: -24px; padding-right: 24px;
+  scrollbar-width: thin; scrollbar-color: #131110 transparent;
+  font: 400 17px/1 var(--font-heading); text-transform: uppercase; letter-spacing: .03em; opacity: .3; transition: opacity .3s;
+}
+.flw .tg em { font-style: normal; color: #cf1319; margin-right: .15em; }
+.flw .rw.on .tg { opacity: 1; }
+.flw .yw { position: relative; display: inline-block; transition: color .25s; }
+.flw .yw i { position: absolute; left: -4%; top: 52%; height: 3px; width: 0; background: #cf1319; transform: rotate(-4deg); transition: width .22s cubic-bezier(.7, 0, .3, 1); }
+.flw .rw.cx .yw { color: #5a5247; }
+.flw .rw.cx .yw i { width: 108%; }
+.flw .ow { display: inline-block; color: #cf1319; max-width: 0; opacity: 0; transform: translateY(6px); overflow: hidden; white-space: nowrap; }
+.flw .rw.co .ow { max-width: 3em; opacity: 1; transform: none; overflow: visible; transition: transform .2s ease-out, opacity .15s, max-width 0s; }
+.flw .fb { display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 6px; font-size: 18px; white-space: nowrap; opacity: .28; transition: opacity .3s; }
+.flw .rw.on .fb { opacity: 1; }
+.flw .fb u { text-decoration: none; color: #1d5fbf; }
+.flw .f:first-child .fb { min-width: 0; padding-right: 10px; border-bottom: 2px solid #131110; }
+.flw .ar2 { flex: 1; min-width: 24px; height: 2px; margin-bottom: 21px; background: color-mix(in oklab, #131110 22%, transparent); position: relative; }
+.flw .ar2::before { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: 0; background: #cf1319; transition: width .5s ease; }
+.flw .ar2::after {
+  content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid color-mix(in oklab, #131110 22%, transparent); border-right: 0;
+  transition: border-color .2s .4s;
+}
+.flw.a2 .a-1::before, .flw.a4 .a-2::before { width: 100%; }
+.flw.a2 .a-1::after, .flw.a4 .a-2::after { border-left-color: #cf1319; }
+.flw .stamp2 {
+  position: static; font: 400 15px/1 var(--font-heading); text-transform: uppercase; letter-spacing: .06em; border: 3px solid #cf1319; color: #cf1319; background: #efe6d3;
+  padding: 5px 8px 3px; transform: rotate(-5deg) scale(2); opacity: 0;
+}
+.flw.st2 .stamp2 { transform: rotate(-5deg) scale(1); opacity: 1; transition: transform .15s cubic-bezier(.3, 1.5, .5, 1), opacity .05s; }
+.flw .ch3 { display: inline-block; position: relative; width: 78px; height: 40px; margin: 0 0 0 2px; }
+.flw .ch3 svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.flw .ch3 path { clip-path: inset(-20% 100% -20% 0); }
+.flw.a3 .ch3 path { clip-path: inset(-20% -2% -20% 0); transition: clip-path 1.8s cubic-bezier(.3, .1, .3, 1); }
+.flw .pc3 { font: 700 20px ui-monospace, Menlo, monospace; color: #0b7a41; min-width: 78px; }
+.flw .ys { font-size: 15px; color: #5a5247; }
+.flw .sv { font: 700 22px ui-monospace, Menlo, monospace; color: #0b7a41; }
+.flw .wr { font-size: 15px; color: #5a5247; }
+.flw .wr b { color: #131110; }
+.flw .xm { display: inline-grid; place-items: center; width: 26px; height: 26px; background: #131110; color: #e7ddc9; font: 700 16px/1 "Helvetica Neue", Arial, sans-serif; flex: none; }
+.flw .bh { font-size: 15px; font-weight: 700; }
+.flw .car { display: inline-block; width: 2px; height: 1em; background: #131110; margin-left: 2px; vertical-align: -2px; animation: bl 1s steps(1) infinite; }
+@keyframes bl { 50% { opacity: 0; } }
+@media (max-width: 900px) {
+  .flw { flex-direction: column; align-items: flex-start; }
+  .flw .ar2 { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flw .car { display: none; }
+  .flw .yw i, .flw .ow, .flw .stamp2, .flw .ch3 path { transition: none !important; }
+}

@@ -205,7 +205,7 @@ export function callWords(call: Call | null | undefined): string {
 function BotSays({ handle, text, tag }: { handle: string; text: string; tag?: string }) {
   return (
     <div className="mt-2.5 flex gap-2.5">
-      <img src="/favicon.svg" alt="" className="mt-0.5 size-7 shrink-0" />
+      <img src="/logo.png" alt="" width={28} height={28} className="mt-0.5 size-7 shrink-0 rounded-full object-cover" />
       <div className="min-w-0 flex-1">
         <div className="text-xs">
           <span className="font-bold">@{handle}</span>
