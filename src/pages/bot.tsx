@@ -19,7 +19,7 @@ export function BotPage() {
   const title = "The fund manager"
   const what = "The bot that trades the one shared fund, trying to turn $100 into $100,000 without blowing up."
   const lead = notOpenYet(bot.data)
-    ? `${what} It is coming soon and not taking calls yet. ${handle ? `@${handle} is the account to tag on X once it opens.` : ""}`
+    ? `${what} ${handle ? `@${handle} is the account to tag on X once it opens.` : ""}`
     : handle
       ? `${what} It reads its tags as @${handle} on X, trades only what a call asked for, and keeps this record in public.`
       : `${what} Its X account is not connected yet, so it is not taking calls. Its fund, rules and record will show here.`

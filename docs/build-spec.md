@@ -6,7 +6,7 @@ The product changed on this day; docs/idea.md has the brief. This section says w
 
 Built:
 
-- The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is communistcapital.openapps.xyz (it was shillme.openapps.xyz until 2026-12-12).
+- The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is communistcapitalism.openapps.xyz (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
 - Create-a-bot is gone from the site and the menu; `/create` opens the home page. `create-bot/`, `template/`, `scripts/pack-template.mjs` and `scripts/test-template.mjs` are parked: the build no longer runs the packer, and they are not kept up with the rules.
 - Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.

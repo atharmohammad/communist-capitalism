@@ -3,4 +3,4 @@
 export const PLATFORM = true
 
 /** The site's own address: what a shared call links to. The address still carries the app's first name. */
-export const PLATFORM_URL = "https://communistcapital.openapps.xyz"
+export const PLATFORM_URL = "https://communistcapitalism.openapps.xyz"
