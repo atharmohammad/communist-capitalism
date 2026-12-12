@@ -187,7 +187,7 @@ export function HowRow({ handle }: { handle: string }) {
 export function DownArrow({ to }: { to: string }) {
   const go = () => document.getElementById(to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
   return (
-    <button type="button" onClick={go} aria-label="Scroll to the people's pot" className="mx-auto mt-2 hidden h-12 w-14 items-center justify-center text-primary motion-safe:animate-[hop_1.4s_infinite] md:flex">
+    <button type="button" onClick={go} aria-label="Scroll to the people's pot" className="mx-auto mt-7 hidden h-12 w-14 items-center justify-center text-primary motion-safe:animate-[hop_1.4s_infinite] md:flex">
       <svg viewBox="0 0 44 26" className="h-7 w-12" aria-hidden>
         <path d="M3 3l19 19L41 3" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="miter" strokeLinecap="butt" />
       </svg>

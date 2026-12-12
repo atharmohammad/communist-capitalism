@@ -33,7 +33,7 @@ export function Home() {
   return (
     <SiteShell>
       {/* The opening: one laptop screen. */}
-      <section className="flex flex-col md:min-h-[calc(100svh-7.5rem)] md:justify-between">
+      <section className="flex flex-col md:min-h-[calc(100svh-7.5rem)] md:justify-center">
         <div className="grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
           <div>
             <h1 className="text-[2.75rem] leading-[0.98] sm:text-6xl md:text-5xl lg:text-[3.25rem] xl:text-[4.75rem]">
@@ -47,7 +47,8 @@ export function Home() {
           </div>
           <PotNumbers pot={stats.error ? null : pot} />
         </div>
-        <div className="mt-8 md:mt-6">
+        {/* The spacing under the title and above the arrow is the design reference's. */}
+        <div className="mt-10 md:mt-14">
           <HowRow handle={handle} />
           <DownArrow to="pot" />
         </div>

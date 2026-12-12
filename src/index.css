@@ -227,6 +227,7 @@
 .flw .ch3 path { clip-path: inset(-20% 100% -20% 0); }
 .flw.a3 .ch3 path { clip-path: inset(-20% -2% -20% 0); transition: clip-path 1.8s cubic-bezier(.3, .1, .3, 1); }
 .flw .pc3 { font: 700 20px ui-monospace, Menlo, monospace; color: #0b7a41; min-width: 78px; }
+.flw.a3 .pc3 { transition: opacity .2s; }
 .flw .ys { font-size: 15px; color: #5a5247; }
 .flw .sv { font: 700 22px ui-monospace, Menlo, monospace; color: #0b7a41; }
 .flw .wr { font-size: 15px; color: #5a5247; }
