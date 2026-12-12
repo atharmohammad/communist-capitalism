@@ -179,7 +179,7 @@ export function HowRow({ handle }: { handle: string }) {
   const linePts: [number, number][] = [[0, 34], [14, 30], [26, 32], [40, 22], [52, 25], [66, 13], [78, 15], [100, 3]]
   const total = linePts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - linePts[i][0], p[1] - linePts[i][1]), 0)
   return (
-    <div ref={ref} className="border-t-2 border-foreground pt-4" role="img" aria-label={`How it works. 1: you tweet @${handle} a trade. 2: the bot approves it and makes the trade from our pot. 3: a win grows your share of the pot. The numbers shown are an example.`}>
+    <div ref={ref} role="img" aria-label={`How it works. 1: you tweet @${handle} a trade. 2: the bot approves it and makes the trade from our pot. 3: a win grows your share of the pot. The numbers shown are an example.`}>
       <ol className="flex flex-col gap-6 md:flex-row md:items-start md:gap-5 lg:gap-8" aria-hidden>
         <Step n={1} title="Your tweet">
           <div className="flex gap-2.5">
@@ -245,8 +245,8 @@ export function DownArrow({ to }: { to: string }) {
   const go = () => document.getElementById(to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
   return (
     <button type="button" onClick={go} aria-label="Scroll to the people's pot" className="mx-auto mt-2 hidden h-12 w-14 items-center justify-center text-primary motion-safe:animate-[hop_1.4s_infinite] md:flex">
-      <svg viewBox="0 0 40 36" className="h-9 w-10" aria-hidden>
-        <path d="M13 0h14v16h13L20 36 0 16h13z" fill="currentColor" />
+      <svg viewBox="0 0 44 26" className="h-7 w-12" aria-hidden>
+        <path d="M3 3l19 19L41 3" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="miter" strokeLinecap="butt" />
       </svg>
     </button>
   )

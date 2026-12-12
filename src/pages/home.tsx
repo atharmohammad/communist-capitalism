@@ -38,8 +38,10 @@ export function Home() {
         <div className="grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
           <div>
             {soon ? <p className="mb-3 inline-block border-2 border-foreground bg-foreground px-2 pt-1 pb-0.5 font-heading text-sm tracking-widest text-background uppercase">Coming soon</p> : null}
-            <h1 className="text-[3.25rem] leading-[0.95] sm:text-7xl md:text-[4.25rem] lg:text-[5.5rem] xl:text-[6.5rem]">
-              We gave an X bot <span className="text-primary">$100</span>. Goal: <span className="text-primary">$100,000</span>.
+            <h1 className="text-[2.75rem] leading-[0.98] sm:text-6xl md:text-5xl lg:text-[3.25rem] xl:text-[4.75rem]">
+              <span className="lg:whitespace-nowrap">We gave an X bot <span className="text-primary">$100</span>.</span>{" "}
+              <br className="hidden lg:block" />
+              <span className="lg:whitespace-nowrap">Goal: <span className="text-primary">$100,000</span>.</span>
             </h1>
             <p className="mt-4 max-w-[34rem] text-lg leading-snug font-bold sm:text-xl lg:text-[1.375rem]">
               Tweet @{handle} a trade. If it wins, you own a share of the $100,000.
