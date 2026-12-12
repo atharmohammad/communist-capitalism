@@ -90,13 +90,14 @@
     "fields": {
       "userId": "String",
       "wallet": "String",
+      "xId": "String?",
       "imageUrl": "String?",
       "linkedAt": "UInt?"
     },
     "rules": {
       "read": "true",
-      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl)",
-      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl)",
+      "create": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl) && (@newData.xId == null || @newData.xId == get(/__connections__/@user.id).xId)",
+      "update": "@user.id != null && $handle == get(/__connections__/@user.id).xHandle && $handle != get(/bots/official).xHandle && @newData.userId == @user.id && @newData.wallet == @user.address && (@newData.imageUrl == null || @newData.imageUrl == get(/__connections__/@user.id).xImageUrl) && (@newData.xId == null || @newData.xId == get(/__connections__/@user.id).xId)",
       "delete": "@user.id != null && (@data.userId == @user.id || @user.id == @const.AGENT_ADDRESS)"
     }
   },
@@ -163,7 +164,7 @@
     }
   },
   "trades/$tradeId": {
-    "description": "A trade the fund manager opened on a call. The rule refuses one whose wallet is not the wallet its caller connected, a perp above 3x, a spot trade whose wallet or stake differs from its buy record on chain, a perp whose wallet or stake differs from its open record on chain, and any new trade once the goal is recorded. The wallet and the caller never change afterwards.",
+    "description": "A trade the fund manager opened on a call. The caller is an X handle: no wallet is needed to make a call. The rule refuses a perp above 3x, a spot trade whose handle or stake differs from its buy record on chain, a perp whose handle or stake differs from its open record on chain, and any new trade once the goal is recorded. The handle never changes afterwards.",
     "fields": {
       "botId": "String!",
       "callId": "String!",
@@ -209,7 +210,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.id != null && @user.id == @const.AGENT_ADDRESS && (get(/stats/official) == null || get(/stats/official).goalReachedAt == null) && @newData.wallet != null && (@newData.leverage == null || (@newData.leverage >= 1 && @newData.leverage <= 3)) && @newData.wallet == get(/handles/@newData.handle).wallet && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && get(/fundbuys/$tradeId).wallet == @newData.wallet && get(/fundbuys/$tradeId).usdcIn == @newData.stakeUsdc) || (@newData.venue == 'phoenix' && get(/perpopens/$tradeId) != null && get(/perpopens/$tradeId).wallet == @newData.wallet && get(/perpopens/$tradeId).marginUsdc == @newData.stakeUsdc))",
+      "create": "@user.id != null && @user.id == @const.AGENT_ADDRESS && (get(/stats/official) == null || get(/stats/official).goalReachedAt == null) && (@newData.leverage == null || (@newData.leverage >= 1 && @newData.leverage <= 3)) && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && get(/fundbuys/$tradeId).handle == @newData.handle && get(/fundbuys/$tradeId).usdcIn == @newData.stakeUsdc) || (@newData.venue == 'phoenix' && get(/perpopens/$tradeId) != null && get(/perpopens/$tradeId).handle == @newData.handle && get(/perpopens/$tradeId).marginUsdc == @newData.stakeUsdc))",
       "update": "@user.id != null && @newData.wallet == @data.wallet && @newData.handle == @data.handle && @newData.stakeUsdc == @data.stakeUsdc && @newData.leverage == @data.leverage && (@user.id == @const.AGENT_ADDRESS || (@user.address == @const.BOT && @newData.status == @data.status && @newData.stop == @data.stop && @newData.target == @data.target && @newData.sizeUsd == @data.sizeUsd && @newData.exitPrice == @data.exitPrice && @newData.pnlUsd == @data.pnlUsd && @newData.payoutUsd == @data.payoutUsd && @newData.payoutRef == @data.payoutRef && @newData.deadline == @data.deadline))",
       "delete": "@user.id != null && @user.id == @const.AGENT_ADDRESS"
     },
@@ -322,18 +323,19 @@
     ]
   },
   "fundbuys/$id": {
-    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only. Kept on chain, written once: it holds what the trade put in and the wallet its caller connected, and the win rule checks a win record against it. Refused once the goal record exists: the bot has stopped.",
+    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only. Kept on chain, written once: it holds what the trade put in and the X handle of its caller, and the win rule checks a win record against it. Refused once the goal record exists: the bot has stopped. wallet is left from before 2026-12-12, when a call needed a connected wallet; new buys do not carry it.",
     "onchain": true,
     "fields": {
       "mint": "Address!",
       "usdcIn": "UInt!",
       "slippageBps": "UInt!",
       "tradeId": "String!",
-      "wallet": "Address!"
+      "wallet": "Address?",
+      "handle": "String?"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.usdcIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdcIn",
+      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.handle != null && @newData.handle != '' && @newData.usdcIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdcIn",
       "update": "false",
       "delete": "false"
     },
@@ -344,10 +346,10 @@
     }
   },
   "perpopens/$id": {
-    "description": "A perp the fund manager opened from the treasury, written once on chain when it opens, before its result is known: the wallet its caller connected, the margin put up, the side and the leverage (in tenths: 30 is 3x, the most). A perp's win record is checked against it, the way a spot win is checked against its buy record. Agent only. Refused once the goal record exists.",
+    "description": "A perp the fund manager opened from the treasury, written once on chain when it opens, before its result is known: the X handle of its caller, the margin put up, the side and the leverage (in tenths: 30 is 3x, the most). A perp's win record is checked against it, the way a spot win is checked against its buy record. Agent only. Refused once the goal record exists.",
     "onchain": true,
     "fields": {
-      "wallet": "Address!",
+      "handle": "String!",
       "marginUsdc": "UInt!",
       "leverageTenths": "UInt!",
       "side": "String!",
@@ -356,7 +358,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.tradeId == $id && @newData.marginUsdc > 0 && @newData.leverageTenths >= 10 && @newData.leverageTenths <= 30 && (@newData.side == 'long' || @newData.side == 'short')",
+      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.tradeId == $id && @newData.handle != '' && @newData.marginUsdc > 0 && @newData.leverageTenths >= 10 && @newData.leverageTenths <= 30 && (@newData.side == 'long' || @newData.side == 'short')",
       "update": "false",
       "delete": "false"
     }
@@ -429,26 +431,26 @@
       "delete": "false"
     }
   },
-  "shares/$wallet": {
-    "description": "One caller's score on chain, by the wallet they connected: points in hundredths of a percent (530 is 5.3), and what the pot paid them. Opened at zero by the agent; only a win record's hook adds points and only a share payment's hook marks it paid.",
+  "shares/$handle": {
+    "description": "One caller's score on chain, under their X handle (lower case): points in hundredths of a percent (530 is 5.3), and what the pot paid them. No wallet is needed to earn it. Opened at zero by the agent; only a win record's hook adds points and only a share payment's hook marks it paid.",
     "onchain": true,
     "fields": {
-      "wallet": "Address!",
+      "handle": "String!",
       "points": "UInt",
       "paidUsdc": "UInt"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && @newData.wallet == $wallet && @newData.points == 0 && @newData.paidUsdc == 0",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.handle == $handle && @newData.points == 0 && @newData.paidUsdc == 0",
       "update": "false",
       "delete": "false"
     }
   },
   "wins/$tradeId": {
-    "description": "A trade that closed in profit, written once. Its points are at most the gain on the stake in hundredths of a percent, and its hook adds them to the caller's share and to the pot. A loss has no record: it adds nothing and takes nothing away. For a spot trade the rule checks the wallet and the stake against the buy record and what came back against the fund account's balance. For a perp the rule checks the wallet and the stake against the open record written on chain when the perp opened, and what came back against the USDC the treasury holds. The chain cannot read Phoenix itself, so the exact amount that came back is the agent's, from the close's receipt. Refused once the goal is reached.",
+    "description": "A trade that closed in profit, written once. Its points are at most the gain on the stake in hundredths of a percent, and its hook adds them to the share of the caller's X handle and to the pot. A loss has no record: it adds nothing and takes nothing away. For a spot trade the rule checks the handle and the stake against the buy record and what came back against the fund account's balance. For a perp the rule checks the handle and the stake against the open record written on chain when the perp opened, and what came back against the USDC the treasury holds. The chain cannot read Phoenix itself, so the exact amount that came back is the agent's, from the close's receipt. Refused once the goal is reached.",
     "onchain": true,
     "fields": {
-      "wallet": "Address!",
+      "handle": "String!",
       "venue": "String!",
       "stakeUsdc": "UInt!",
       "backUsdc": "UInt!",
@@ -456,13 +458,13 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/shares/@newData.wallet) != null && @newData.stakeUsdc > 0 && @newData.backUsdc > @newData.stakeUsdc && @newData.points > 0 && @newData.points <= (@newData.backUsdc - @newData.stakeUsdc) * 10000 // @newData.stakeUsdc && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && @newData.wallet == get(/fundbuys/$tradeId).wallet && @newData.stakeUsdc == get(/fundbuys/$tradeId).usdcIn && @newData.backUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC)) || (@newData.venue == 'perp' && get(/perpopens/$tradeId) != null && @newData.wallet == get(/perpopens/$tradeId).wallet && @newData.stakeUsdc == get(/perpopens/$tradeId).marginUsdc && @newData.backUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC)))",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/shares/@newData.handle) != null && @newData.stakeUsdc > 0 && @newData.backUsdc > @newData.stakeUsdc && @newData.points > 0 && @newData.points <= (@newData.backUsdc - @newData.stakeUsdc) * 10000 // @newData.stakeUsdc && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && @newData.handle == get(/fundbuys/$tradeId).handle && @newData.stakeUsdc == get(/fundbuys/$tradeId).usdcIn && @newData.backUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC)) || (@newData.venue == 'perp' && get(/perpopens/$tradeId) != null && @newData.handle == get(/perpopens/$tradeId).handle && @newData.stakeUsdc == get(/perpopens/$tradeId).marginUsdc && @newData.backUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC)))",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "@DocumentPlugin.updateField(/shares/@newData.wallet, 'points', get(/shares/@newData.wallet).points + @newData.points) && @DocumentPlugin.updateField(/pot/official, 'points', get(/pot/official).points + @newData.points)"
+        "create": "@DocumentPlugin.updateField(/shares/@newData.handle, 'points', get(/shares/@newData.handle).points + @newData.points) && @DocumentPlugin.updateField(/pot/official, 'points', get(/pot/official).points + @newData.points)"
       }
     }
   },
@@ -484,21 +486,22 @@
       }
     }
   },
-  "sharepays/$wallet": {
-    "description": "A caller's part of the pot, from the fund account to the wallet on their share record. Refused before the goal record exists. Once per wallet, for at most their points' part of the whole fund as counted at the goal, and never more than that fund in total. Agent only.",
+  "sharepays/$handle": {
+    "description": "A caller's part of the pot, from the fund account to the wallet the owner of that X handle claimed it with (to). Refused before the goal record exists. Once per handle, for at most its points' part of the whole fund as counted at the goal, and never more than that fund in total. Agent only: the agent copies the wallet from the handle's own record, which only the person X confirmed as that handle's owner can write. A handle nobody has claimed yet is not paid until its owner signs in and connects X.",
     "onchain": true,
     "fields": {
-      "usdc": "UInt!"
+      "usdc": "UInt!",
+      "to": "Address!"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc > 0 && get(/pot/official).points > 0 && get(/shares/$wallet) != null && get(/shares/$wallet).paidUsdc == 0 && get(/shares/$wallet).points > 0 && @newData.usdc > 0 && @newData.usdc <= (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$wallet).points && get(/pot/official).paidUsdc + @newData.usdc <= get(/pot/official).payUsdc && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc > 0 && get(/pot/official).points > 0 && get(/shares/$handle) != null && get(/shares/$handle).paidUsdc == 0 && get(/shares/$handle).points > 0 && @newData.usdc > 0 && @newData.usdc <= (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points && get(/pot/official).paidUsdc + @newData.usdc <= get(/pot/official).payUsdc && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "@TokenPlugin.transfer('fund', get(/shares/$wallet).wallet, @TokenPlugin.USDC, @newData.usdc) && @DocumentPlugin.updateField(/shares/$wallet, 'paidUsdc', @newData.usdc) && @DocumentPlugin.updateField(/pot/official, 'paidUsdc', get(/pot/official).paidUsdc + @newData.usdc)"
+        "create": "@TokenPlugin.transfer('fund', @newData.to, @TokenPlugin.USDC, @newData.usdc) && @DocumentPlugin.updateField(/shares/$handle, 'paidUsdc', @newData.usdc) && @DocumentPlugin.updateField(/pot/official, 'paidUsdc', get(/pot/official).paidUsdc + @newData.usdc)"
       }
     }
   },

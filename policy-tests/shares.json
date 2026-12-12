@@ -58,9 +58,9 @@
    "op": "set",
    "path": "shares/mallory",
    "data": {
-    "wallet": "mallory",
     "points": 0,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "mallory"
    },
    "shouldFail": true
   },
@@ -155,9 +155,9 @@
    "op": "set",
    "path": "shares/xavi",
    "data": {
-    "wallet": "xavi",
     "points": 100,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -165,9 +165,9 @@
    "op": "set",
    "path": "shares/xavi",
    "data": {
-    "wallet": "yara",
     "points": 0,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -175,27 +175,27 @@
    "op": "set",
    "path": "shares/xavi",
    "data": {
-    "wallet": "xavi",
     "points": 0,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "xavi"
    }
   },
   {
    "op": "set",
    "path": "shares/yara",
    "data": {
-    "wallet": "yara",
     "points": 0,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "yara"
    }
   },
   {
    "op": "set",
    "path": "shares/xavi",
    "data": {
-    "wallet": "xavi",
     "points": 999,
-    "paidUsdc": 0
+    "paidUsdc": 0,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -207,7 +207,7 @@
     "usdcIn": 5000000,
     "slippageBps": 100,
     "tradeId": "t1",
-    "wallet": "xavi"
+    "handle": "xavi"
    }
   },
   {
@@ -218,7 +218,7 @@
     "usdcIn": 4000000,
     "slippageBps": 100,
     "tradeId": "t2",
-    "wallet": "yara"
+    "handle": "yara"
    }
   },
   {
@@ -229,18 +229,18 @@
     "usdcIn": 5000000,
     "slippageBps": 100,
     "tradeId": "t3",
-    "wallet": "xavi"
+    "handle": "xavi"
    }
   },
   {
    "op": "set",
    "path": "wins/t9",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -248,11 +248,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "yara",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -260,11 +260,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 1000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -272,11 +272,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 531
+    "points": 531,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -284,11 +284,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 11000000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -296,11 +296,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 4900000,
-    "points": 1
+    "points": 1,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -308,11 +308,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 0
+    "points": 0,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -320,11 +320,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "zed",
     "venue": "perp",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "zed"
    },
    "shouldFail": true
   },
@@ -336,11 +336,11 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -352,22 +352,22 @@
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    }
   },
   {
    "op": "set",
    "path": "wins/t1",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -375,22 +375,22 @@
    "op": "set",
    "path": "wins/t2",
    "data": {
-    "wallet": "yara",
     "venue": "spot",
     "stakeUsdc": 4000000,
     "backUsdc": 4400000,
-    "points": 1000
+    "points": 1000,
+    "handle": "yara"
    }
   },
   {
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "yara",
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470
+    "points": 470,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -398,12 +398,12 @@
    "op": "set",
    "path": "perpopens/perp1",
    "data": {
-    "wallet": "yara",
     "marginUsdc": 3000000,
     "leverageTenths": 31,
     "side": "long",
     "market": "SOL-PERP",
-    "tradeId": "perp1"
+    "tradeId": "perp1",
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -411,12 +411,12 @@
    "op": "set",
    "path": "perpopens/perp1",
    "data": {
-    "wallet": "yara",
     "marginUsdc": 3000000,
     "leverageTenths": 10,
     "side": "sideways",
     "market": "SOL-PERP",
-    "tradeId": "perp1"
+    "tradeId": "perp1",
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -424,24 +424,24 @@
    "op": "set",
    "path": "perpopens/perp1",
    "data": {
-    "wallet": "yara",
     "marginUsdc": 3000000,
     "leverageTenths": 30,
     "side": "long",
     "market": "SOL-PERP",
-    "tradeId": "perp1"
+    "tradeId": "perp1",
+    "handle": "yara"
    }
   },
   {
    "op": "set",
    "path": "perpopens/perp1",
    "data": {
-    "wallet": "zed",
     "marginUsdc": 9000000,
     "leverageTenths": 10,
     "side": "long",
     "market": "SOL-PERP",
-    "tradeId": "perp1"
+    "tradeId": "perp1",
+    "handle": "zed"
    },
    "shouldFail": true
   },
@@ -449,11 +449,11 @@
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "zed",
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470
+    "points": 470,
+    "handle": "zed"
    },
    "shouldFail": true
   },
@@ -461,11 +461,11 @@
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "yara",
     "venue": "perp",
     "stakeUsdc": 1000000,
     "backUsdc": 3300000,
-    "points": 470
+    "points": 470,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -473,11 +473,11 @@
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "yara",
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 10000001,
-    "points": 470
+    "points": 470,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -485,11 +485,11 @@
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "yara",
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 1001
+    "points": 1001,
+    "handle": "yara"
    },
    "shouldFail": true
   },
@@ -497,11 +497,11 @@
    "op": "set",
    "path": "wins/perp1",
    "data": {
-    "wallet": "yara",
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470
+    "points": 470,
+    "handle": "yara"
    }
   },
   {
@@ -520,7 +520,8 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 1
+    "usdc": 1,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -589,7 +590,8 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 1
+    "usdc": 1,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -620,7 +622,7 @@
     "usdcIn": 1000000,
     "slippageBps": 100,
     "tradeId": "t4",
-    "wallet": "xavi"
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -628,11 +630,11 @@
    "op": "set",
    "path": "wins/t3",
    "data": {
-    "wallet": "xavi",
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530
+    "points": 530,
+    "handle": "xavi"
    },
    "shouldFail": true
   },
@@ -644,7 +646,8 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 26500000000
+    "usdc": 26500000000,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -656,7 +659,8 @@
    "op": "set",
    "path": "sharepays/zed",
    "data": {
-    "usdc": 1000000
+    "usdc": 1000000,
+    "to": "zedwallet"
    },
    "shouldFail": true
   },
@@ -664,7 +668,8 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 26500000001
+    "usdc": 26500000001,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -672,7 +677,8 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 0
+    "usdc": 0,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -680,14 +686,16 @@
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 26500000000
+    "usdc": 26500000000,
+    "to": "xaviwallet"
    }
   },
   {
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
-    "usdc": 1
+    "usdc": 1,
+    "to": "xaviwallet"
    },
    "shouldFail": true
   },
@@ -695,7 +703,8 @@
    "op": "set",
    "path": "sharepays/yara",
    "data": {
-    "usdc": 73500000001
+    "usdc": 73500000001,
+    "to": "yarawallet"
    },
    "shouldFail": true
   },
@@ -703,7 +712,8 @@
    "op": "set",
    "path": "sharepays/yara",
    "data": {
-    "usdc": 73500000000
+    "usdc": 73500000000,
+    "to": "yarawallet"
    },
    "shouldFail": true
   },
@@ -716,7 +726,8 @@
    "op": "set",
    "path": "sharepays/yara",
    "data": {
-    "usdc": 73500000000
+    "usdc": 73500000000,
+    "to": "yarawallet"
    }
   },
   {

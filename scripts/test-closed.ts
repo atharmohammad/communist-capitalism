@@ -1,10 +1,13 @@
-// Checks that a bot that is not open yet ignores a stranger's tag. Runs the real tag reader against
+// Checks the gate (the switch that brings the listed handles back): with it on, the bot ignores a stranger's tag. Runs the real tag reader against
 // made-up tags, with stand-ins for the data store and for X that record every write and every reply.
 // Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-closed.ts
 import readMentions, { listedHandles } from "../functions/readMentions.ts"
 
 const M = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
 const tag = (id: string, authorUsername: string, text = `@shillmebot long ${M}`) => ({ id, authorUsername, text, createdAt: new Date().toISOString() })
+
+/** A market that passes the hard rules, so a test never reaches the network. */
+const GOOD = { symbol: "TEST", hardRules: { pass: true, long: { venue: "spot" }, short: { pass: false } } }
 
 async function run(bot: Record<string, unknown>, posts: any[], mentions?: () => Promise<any>, seed: [string, any][] = []) {
   const store = new Map<string, any>([...seed, ["bots/official", bot], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
@@ -21,6 +24,7 @@ async function run(bot: Record<string, unknown>, posts: any[], mentions?: () => 
       reply: async ({ postId }: any) => (replies.push(postId), { postId: "r" + postId }),
     },
     secrets: { get: async () => null },
+    marketData: async () => GOOD,
   }
   const out: any = await readMentions(null, ctx)
   return { out, writes, replies, store }
@@ -60,7 +64,7 @@ check("closed, empty list: no call, caller or day record, no doorbell", onlyCurs
 r = await run({ ...base, status: "closed", listen: "anyone", note: "@Friend, second" }, [tag("4", "stranger"), tag("5", "friend")])
 check("closed, with a list: stranger gets no reply", !r.replies.includes("4"), r.replies)
 check("closed, with a list: stranger leaves no record", !r.writes.some((w) => w.includes("stranger") || w === "calls/4"), r.writes)
-check("closed, with a list: the listed handle is acted on", r.replies.includes("5") && r.out.ignored === 1, r.out)
+check("closed, with a list: the listed handle is acted on", r.out.passed === 1 && r.out.ignored === 1, r.out)
 
 // A missing or empty author never passes.
 r = await run({ ...base, status: "closed", listen: "anyone", note: "friend" }, [{ id: "6", text: `long ${M}` }])
@@ -70,9 +74,9 @@ check("closed: a tag with no author is not acted on", r.replies.length === 0 && 
 r = await run({ ...base, status: "setup", listen: "anyone" }, [tag("7", "stranger")])
 check("setup: reader skips", r.out.skipped === "bot_not_live" && !r.writes.length && !r.replies.length, r.out)
 
-// Open: the same stranger is acted on (here: told to connect), so the test can tell the two states apart.
+// Open: the same stranger's call is stored for the agent, with no wallet and no sign-in, so the test can tell the two states apart.
 r = await run({ ...base, status: "live", listen: "anyone" }, [tag("8", "stranger")])
-check("live: a stranger's call is acted on", r.replies.includes("8"), r)
+check("live: a stranger's call is stored as new, with no reply from code", r.out.passed === 1 && r.store.get("calls/8")?.status === "new" && r.replies.length === 0, r.out)
 
 check("list reading", JSON.stringify(listedHandles("@A, b\n@@c")) === '["a","b","c"]')
 
@@ -95,13 +99,15 @@ async function runReply(post: any, lookups: Record<string, any>) {
     },
     ai: { run: async (_m: string, body: any) => ({ response: JSON.stringify(/replied to someone else/.test(body.messages[0].content) ? (/gm everyone/.test(body.messages[1].content) ? { call: true, direction: "none", tokens: [] } : { call: true, direction: "long", tokens: [M] }) : { call: true, direction: "none", tokens: [] }) }) },
     secrets: { get: async () => null },
+    marketData: async () => GOOD,
   }
   const out: any = await readMentions(null, ctx)
   return { out, replies, texts, asked, store }
 }
 const reply = (id: string, text = "@trycommunist take this") => ({ id, authorUsername: "stranger", text, createdAt: new Date().toISOString() })
 let q = await runReply(reply("1310000000000000900"), { "1310000000000000900": { in_reply_to_status_id_str: "1310000000000000800", in_reply_to_screen_name: "thesisguy" }, "1310000000000000800": { display_text: `long ${M}, volume is picking up`, author: { screen_name: "thesisguy" } } })
-check("reply tag: both posts looked up, parent read, tagger is the caller (no wallet: told to connect)", q.asked.join() === "1310000000000000900,1310000000000000800" && q.texts.length === 1 && /connected/i.test(q.texts[0]), { asked: q.asked, texts: q.texts })
+const rc = q.store.get("calls/1310000000000000900")
+check("reply tag: both posts looked up, parent read, tagger is the caller, stored as new with the thesis", q.asked.join() === "1310000000000000900,1310000000000000800" && rc?.status === "new" && rc?.handle === "stranger" && rc?.thesisBy === "thesisguy" && rc?.mint === M && q.texts.length === 0, { asked: q.asked, texts: q.texts, rc })
 q = await runReply(reply("1310000000000000901"), { "1310000000000000901": { in_reply_to_status_id_str: "1310000000000000801", in_reply_to_screen_name: "thesisguy" }, "1310000000000000801": { display_text: "gm everyone, great weather", author: { screen_name: "thesisguy" } } })
 check("reply tag: a parent with no token gets the no-token reply", q.texts.length === 1 && /names no token/.test(q.texts[0]), q.texts)
 q = await runReply(reply("1310000000000000902"), { "1310000000000000902": { in_reply_to_status_id_str: null } })

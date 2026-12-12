@@ -2,8 +2,12 @@
 // account together. Close every trade first: the whole fund is paid out, and after this record the bot stops
 // (the rules refuse every new buy, trade and win). Tell the creator before any of it: this pays real money out.
 // STEP "goal": once. readPaths: ["pot/official", "goal/official"].
-// STEP "pay": once per wallet with points, after the whole fund is in the fund account.
-//             readPaths: ["pot/official", "shares/<wallet>", "sharepays/<wallet>"].
+// STEP "pay": once per handle with points, after the whole fund is in the fund account.
+//             readPaths: ["pot/official", "shares/<handle>", "sharepays/<handle>", "handles/<handle>"].
+//             A share is paid to the wallet the handle's owner claimed it with: `handles/<handle>.wallet`, a record only
+//             the person X confirmed as that handle's owner can write. The script reads it; nobody types a wallet.
+//             A handle nobody has claimed yet cannot be paid: its part stays in the fund account until its owner signs in
+//             on the site and connects X. Never pay a handle's share to a wallet from anywhere else.
 const STEP = "goal"
 const pot = get("pot/official")
 assert(pot !== null, "no_pot")
@@ -14,12 +18,14 @@ if (STEP === "goal") {
   set("goal/official", { fundUsdc })
 }
 if (STEP === "pay") {
-  const wallet = "WALLET"
-  const share = get("shares/" + wallet)
+  const handle = "HANDLE"
+  const share = get("shares/" + handle)
   assert(pot.reachedUsdc > 0 && pot.points > 0, "goal_not_written")
   assert(share !== null && share.points > 0 && share.paidUsdc === 0, "nothing_owed_or_already_paid")
-  assert(get("sharepays/" + wallet) === null, "already_paid")
-  // The rule's own sum: the whole fund as counted at the goal, divided by all points, rounded down, times this wallet's points.
+  assert(get("sharepays/" + handle) === null, "already_paid")
+  const link = get("handles/" + handle)
+  assert(link !== null && typeof link.wallet === "string" && link.wallet.length > 30, "handle_not_claimed_yet")
+  // The rule's own sum: the whole fund as counted at the goal, divided by all points, rounded down, times this handle's points.
   const usdc = Math.floor(pot.payUsdc / pot.points) * share.points
-  set("sharepays/" + wallet, { usdc })
+  set("sharepays/" + handle, { usdc, to: link.wallet })
 }

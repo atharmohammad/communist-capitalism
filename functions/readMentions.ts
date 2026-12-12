@@ -1,4 +1,5 @@
-import { BLOCK_SECONDS, MIN_TRADE_USD, PLATFORM_API, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
+import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
+import { CALLS_TO_JUDGE_PER_DAY, MARKET_READS_PER_DAY, READER_REPLIES_PER_DAY, REPLIES_PER_HANDLE_DAY, TAGS_PER_HANDLE_DAY, counter } from "./lib/caps"
 import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData } from "./lib/market"
@@ -7,6 +8,10 @@ import { marketData } from "./lib/market"
 // (code for the plainest, AI for the rest: functions/lib/read.ts), asks when it cannot tell,
 // drops what the bot cannot trade and says why, stores the calls that pass, and rings the agent once
 // for the batch. It never trades.
+// Anyone on X can call: a caller is their X handle, and no sign-in or wallet is needed. Signing in on the site
+// and connecting X is only how the owner of a handle claims what it earned.
+// The gate is a switch: `bots/official.status` `closed` (or `listen` `list`) brings back the listed handles only.
+// Daily caps (functions/lib/caps.ts) keep a flood of tags from draining the credits.
 
 const BOT_ID = "official"
 const rows = (raw: any): any[] => (Array.isArray(raw) ? raw : raw?.data || raw?.documents || [])
@@ -17,8 +22,8 @@ export default async function (_args: unknown, ctx: any) {
   const read = (path: string) => db.get(path).catch(() => null)
   const state = await read("botstate/mentions")
   const bot = await read(`bots/${BOT_ID}`)
-  // `closed`: the X account is linked but the bot is not open to everyone yet. It reads its tags so its place
-  // in the feed keeps up, and acts only on handles in its list, whatever `listen` says. An empty list means nobody.
+  // `closed`: the gate is on. The bot reads its tags so its place in the feed keeps up, and acts only on
+  // handles in its list, whatever `listen` says. An empty list means nobody.
   const closed = bot?.status === "closed"
   if (!bot || (bot.status !== "live" && !closed)) return { ok: true, skipped: "bot_not_live" }
   // Once the goal is recorded the bot stops: no tag is read, stored or answered.
@@ -66,7 +71,13 @@ export default async function (_args: unknown, ctx: any) {
     return { path: dayCount.path, document: { botId: BOT_ID, day, calls: dayCount.calls, updatedAt: now() } }
   }
 
-  const reply = async (postId: string, text: string): Promise<string | null> => {
+  const readerReplies = counter(db, "replies", READER_REPLIES_PER_DAY)
+  const marketReads = counter(db, "market", MARKET_READS_PER_DAY)
+  const toJudge = counter(db, "judge", CALLS_TO_JUDGE_PER_DAY)
+  // A set reply, inside the day's caps: per handle first, then for everyone together. Past a cap nothing is posted.
+  const reply = async (postId: string, text: string, handle: string): Promise<string | null> => {
+    if (!(await counter(db, `hr-${handle}`, REPLIES_PER_HANDLE_DAY).take())) return null
+    if (!(await readerReplies.take())) return null
     try {
       const out = await ctx.x.reply({ postId, text })
       const id = out?.postId ?? out?.id ?? null
@@ -78,16 +89,31 @@ export default async function (_args: unknown, ctx: any) {
     }
   }
 
+  // The per-handle count taken for the tag in hand: given back when the tag has to wait for the next read,
+  // so a tag that waits is counted once, not once a minute.
+  let counted: ReturnType<typeof counter> | null = null
   const handleOne = async (post: any): Promise<string | void> => {
     const postId = String(post.id)
     const handle = String(post.authorUsername ?? "").toLowerCase()
     if (!handle || handle === own) return
+    // A handle is the key a caller's record, score and share are kept under: only X's own form of one is taken.
+    if (!/^[a-z0-9_]{1,15}$/.test(handle)) {
+      counts.ignored++
+      return
+    }
     // The list comes before anything else: a tag from a handle outside it costs no reply, no record and no further read.
     if (listOnly && !listed.includes(handle)) {
       counts.ignored++
       return
     }
     if (await read(`calls/${postId}`)) return
+    // One handle's tags a day: past the cap they are skipped unread, so one account cannot use up the day's reads.
+    const tags = counter(db, `h-${handle}`, TAGS_PER_HANDLE_DAY)
+    if (!(await tags.take())) {
+      counts.ignored++
+      return
+    }
+    counted = tags
     const t = now()
     const caller = (await read(`callers/${handle}`)) ?? {}
     if ((caller.blockedUntil ?? 0) > t) {
@@ -143,9 +169,9 @@ export default async function (_args: unknown, ctx: any) {
     if (reading.kind === "ask") {
       const incomplete = (caller.incomplete ?? 0) + 1
       const update: Record<string, unknown> = { incomplete, updatedAt: t }
-      if (incomplete <= STRIKES_BEFORE_WARNING) await reply(postId, replies.ask(reading.ask))
+      if (incomplete <= STRIKES_BEFORE_WARNING) await reply(postId, replies.ask(reading.ask), handle)
       else if (incomplete === STRIKES_BEFORE_WARNING + 1) {
-        await reply(postId, replies.warning())
+        await reply(postId, replies.warning(), handle)
         update.warned = true
       } else {
         update.blockedUntil = t + BLOCK_SECONDS
@@ -174,37 +200,28 @@ export default async function (_args: unknown, ctx: any) {
       createdAt: t,
     }
     const drop = async (reason: string, say: boolean, extra: Record<string, unknown> = {}) => {
-      const replyId = say ? await reply(postId, lead + reason) : null
+      const replyId = say ? await reply(postId, lead + reason, handle) : null
       await db.setMany([
         { path: `calls/${postId}`, document: { ...base, ...extra, status: "dropped", reason, judgedAt: now(), ...(replyId ? { replyId, replyText: lead + reason } : {}) } },
-        { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t, ...(extra.told ? { toldToConnect: true } : {}) } },
+        { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
         await dayWrite(),
       ])
       counts.dropped++
     }
 
-    // The wallet each handle connected: where their share of the pot is paid at the goal.
-    const link = bot.official === false ? await platformWallet(handle) : await read(`handles/${handle}`)
-    // No answer: leave the tag for the next read rather than take a call with no wallet behind it.
-    if (link === "unreachable") return "wallet_lookup"
-    if (!link?.wallet) {
-      // One reply per unconnected handle; later calls are dropped quietly.
-      const first = caller.toldToConnect !== true
-      if (first) {
-        await reply(postId, replies.notConnected())
-        await db.set(`callers/${handle}`, { toldToConnect: true, updatedAt: t }).catch(() => null)
-      }
-      // A call from a handle with no wallet is still a call the bot got. It keeps no record of its own, so it is counted here.
-      const count = await dayWrite()
-      await db.set(count.path, count.document).catch(() => null)
-      counts.dropped++
-      return
-    }
+    // No wallet is needed to call. When the handle's owner has already signed in and connected X, the wallet they
+    // claimed it with is saved on the call for the record; the score is kept under the handle either way.
+    const link = await read(`handles/${handle}`)
     const sameMint = rows(await db.get("calls", { filter: { mint: parsed.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
     const live = sameMint.find((c) => c.status === "new" || c.status === "taken")
     if (live) {
       if (live.handle === handle) counts.ignored++
       else await drop(replies.calledFirst(), true)
+      return
+    }
+    // The day's market reads are capped: past it the call is skipped with no record and no reply.
+    if (!(await marketReads.take())) {
+      counts.ignored++
       return
     }
     let market: any
@@ -222,7 +239,7 @@ export default async function (_args: unknown, ctx: any) {
     const snapshot = JSON.stringify(market)
     const extra = {
       token: market.symbol ?? null,
-      ...(link.wallet ? { wallet: link.wallet, callerId: link.userId } : {}),
+      ...(link?.wallet ? { wallet: link.wallet, callerId: link.userId } : {}),
       market: snapshot,
     }
     if (!market.hardRules?.pass) {
@@ -241,6 +258,11 @@ export default async function (_args: unknown, ctx: any) {
       await drop(replies.noCash(), true, extra)
       return
     }
+    // The agent judges a capped number of calls a day; past it a good call is told so, not left hanging.
+    if (!(await toJudge.take())) {
+      await drop(replies.fullToday(), true, extra)
+      return
+    }
     await db.setMany([
       { path: `calls/${postId}`, document: { ...base, ...extra, status: "new" } },
       { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
@@ -254,12 +276,14 @@ export default async function (_args: unknown, ctx: any) {
   for (const post of posts) {
     // A step failing must not lose the tag or hide it: the tag waits for the next read, and the wait is recorded with its reason.
     let waiting: string | void
+    counted = null
     try {
       waiting = await handleOne(post)
     } catch (error) {
       waiting = `error:${error instanceof Error && error.message ? error.message : "unknown"}`
     }
     if (waiting) {
+      await (counted as ReturnType<typeof counter> | null)?.giveBack()
       await health(db, `tag_waiting:${waiting}`, String(post.id))
       return { ...(await finish(db, state, passed, counts, done)), waiting, postId: String(post.id) }
     }
@@ -272,20 +296,6 @@ export default async function (_args: unknown, ctx: any) {
 /** The handles a bot listens to, from its list: lower case, without the @, split on spaces and commas. */
 export function listedHandles(note: unknown): string[] {
   return String(note ?? "").toLowerCase().split(/[\s,]+/).map((h) => h.replace(/^@+/, "")).filter(Boolean)
-}
-
-/** The wallet a handle connected, null when it has none, "unreachable" when the lookup gave no answer. */
-async function platformWallet(handle: string): Promise<{ wallet: string; userId: string | null } | null | "unreachable"> {
-  if (!/^[a-z0-9_]{1,15}$/.test(handle)) return null
-  try {
-    const res = await fetch(`${PLATFORM_API}/wallet/${handle}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) })
-    if (res.status === 404) return null
-    if (!res.ok) return "unreachable"
-    const body: any = await res.json()
-    return body?.connected === true && typeof body.wallet === "string" && body.wallet ? { wallet: body.wallet, userId: body.userId ?? null } : "unreachable"
-  } catch {
-    return "unreachable"
-  }
 }
 
 /** What X said was wrong, when a read or a reply came back refused; null when nothing says so. */

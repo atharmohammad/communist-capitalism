@@ -1,15 +1,16 @@
 // Data script: open the records a score is kept in. Both start at zero; only a win record's hook adds points.
 // STEP "pot": once ever. readPaths: ["pot/official"].
-// STEP "share": once per caller, the first time they win. readPaths: ["shares/<wallet>", "handles/<handle>"].
+// STEP "share": once per caller, the first time they win. readPaths: ["shares/<handle>"].
+// A share is kept under the caller's X handle, lower case. No wallet is needed to earn it: the handle's owner
+// claims it later by signing in on the site and connecting X.
 const STEP = "pot"
 if (STEP === "pot") {
   assert(get("pot/official") === null, "pot_already_open")
   set("pot/official", { points: 0, reachedUsdc: 0, payUsdc: 0, paidUsdc: 0 })
 }
 if (STEP === "share") {
-  // The wallet is read from the handle's own record, the one the caller wrote when they connected X. Never typed.
-  const link = get("handles/HANDLE")
-  assert(link !== null && typeof link.wallet === "string" && link.wallet.length > 30, "caller_has_no_wallet")
-  assert(get("shares/" + link.wallet) === null, "share_already_open")
-  set("shares/" + link.wallet, { wallet: link.wallet, points: 0, paidUsdc: 0 })
+  const handle = "HANDLE" // exactly as on the trade's buy or open record
+  assert(/^[a-z0-9_]{1,15}$/.test(handle), "bad_handle")
+  assert(get("shares/" + handle) === null, "share_already_open")
+  set("shares/" + handle, { handle, points: 0, paidUsdc: 0 })
 }

@@ -63,8 +63,8 @@
         "mint": "m",
         "direction": "long",
         "venue": "spot",
-        "sizeUsd": 1.0,
-        "entryPrice": 1.0,
+        "sizeUsd": 1,
+        "entryPrice": 1,
         "stop": 0.9,
         "target": 1.1,
         "deadline": 1800000000,
@@ -77,7 +77,7 @@
       "op": "set",
       "path": "stats/official",
       "data": {
-        "fundUsd": 1000000.0
+        "fundUsd": 1000000
       },
       "shouldFail": true
     },
@@ -85,7 +85,7 @@
       "op": "set",
       "path": "callers/mallory",
       "data": {
-        "paidUsd": 99.0
+        "paidUsd": 99
       },
       "shouldFail": true
     },
@@ -164,6 +164,27 @@
         "userId": "xavi",
         "wallet": "xavi",
         "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg"
+      }
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi",
+        "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg",
+        "xId": "42"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "handles/xavi",
+      "data": {
+        "userId": "xavi",
+        "wallet": "xavi",
+        "imageUrl": "https://pbs.twimg.com/profile_images/1/x_normal.jpg",
+        "xId": "1234567890"
       }
     },
     {
