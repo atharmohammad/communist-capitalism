@@ -1,0 +1,70 @@
+import { useEffect, useMemo, useRef } from "react"
+import { Link } from "react-router"
+
+import { Emblem } from "@/components/emblem"
+import { startReel } from "@/film/reel"
+import reel from "@/film/reel.svg.html?raw"
+import { potUsd } from "@/lib/data"
+
+/** Opens X with the bot's tag typed, ready for a trade. */
+export const tweetUrl = (handle: string) => `https://x.com/intent/post?text=${encodeURIComponent("@" + handle + " ")}`
+
+/**
+ * The opening: the strip (name, the live pot, the goal, the cost, the red button) and under it the newsreel film.
+ * The film is the design reference's, as it is: its drawing (src/film/reel.svg.html) and its clock (src/film/reel.js).
+ * It shows one example call, with example numbers. The strip above it carries the live pot.
+ */
+export function Hero({ handle, pot, stopped }: { handle: string; pot: number | null; stopped?: boolean }) {
+  const film = useRef<HTMLDivElement>(null)
+  // The drawing goes in once and React never touches it again: the film's clock moves its parts itself.
+  const drawing = useMemo(() => ({ __html: reel }), [])
+  useEffect(() => startReel(), [])
+  return (
+    <header className="hero">
+      <Link className="brand ru" to="/" aria-label="Communist Capitalism">
+        <Emblem />
+        <span>Communist Capitalism</span>
+      </Link>
+      <div className="facts tw">
+        <span>POT<b>{pot == null ? "$-" : potUsd(pot)}</b></span>
+        <i />
+        <span>GOAL<b>$100,000</b></span>
+        <i />
+        <span>COST TO CALL<b>$0</b></span>
+      </div>
+      <a className="cta ru" href={tweetUrl(handle)} target="_blank" rel="noopener noreferrer" aria-disabled={stopped || undefined}>
+        Tweet @{handle}
+      </a>
+      <div className="film" id="film" ref={film}>
+        <div className="weave" id="weave" dangerouslySetInnerHTML={drawing} />
+        <canvas className="fx" id="grain" />
+        <div className="gate" />
+      </div>
+    </header>
+  )
+}
+
+/** The bulletin under the film. The first four lines are the record; the rest are the reference's jokes. */
+export function Ticker({ pot, won }: { pot: number | null; won: number | null }) {
+  const items = [
+    `Pot: ${pot == null ? "$-" : potUsd(pot)}`,
+    "Goal: $100,000",
+    "Cost to call: $0",
+    `Calls won: ${won ?? "-"}`,
+    "Queue to tweet: none",
+    "Committee of one bot now in session",
+    "Carrots: strong buy",
+    "Opening bell rung by a rabbit",
+    "Five year plan shortened to one tweet",
+    "Morale: sideways",
+    "Bread: not listed",
+    "Ownership of the pot: everyone",
+  ]
+  return (
+    <div className="tick" aria-hidden="true">
+      <div className="run">
+        {[0, 1].map((k) => items.map((t) => <span key={k + t}>{t}</span>))}
+      </div>
+    </div>
+  )
+}

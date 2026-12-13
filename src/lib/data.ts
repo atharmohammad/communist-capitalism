@@ -247,3 +247,22 @@ export function marketFacts(json: string | null | undefined): string[] {
     return []
   }
 }
+
+/** Whole dollars for the big numbers once they are large; cents while the pot is small. */
+export function potUsd(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "$-"
+  const cents = value < 1000 && !Number.isInteger(value)
+  return "$" + value.toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })
+}
+
+/**
+ * The caller's own words, as plain text: the bot's tag dropped from the front, the token's name in place of a long
+ * address, white space folded. Their text is never rendered as markup or a link.
+ */
+export function callWords(call: Call | null | undefined): string {
+  if (!call?.text) return ""
+  let words = call.text
+  if (call.mint && call.token) words = words.split(call.mint).join(call.token)
+  words = words.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, (addr) => `${addr.slice(0, 4)}…${addr.slice(-4)}`)
+  return words.replace(/^(\s*@\w+)+\s*/, "").replace(/\s+/g, " ").trim()
+}

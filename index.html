@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="bounded-app-id" content="9d975d710234fd0e52829af6" />
     <meta name="openapps-starter" content="openapps.starter-app.v3" />
-    <meta name="theme-color" content="#e7ddc9" />
+    <meta name="theme-color" content="#0b0a09" />
     <!-- The live data connection: open it while the page loads. -->
     <link rel="preconnect" href="https://realtime.openapps.xyz" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Communist Capitalism: we gave an X bot $100. Goal: $100,000.</title>
@@ -17,7 +18,20 @@
     <meta property="og:image" content="https://communistcapitalism.openapps.xyz/card-pot.png" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body style="background:#0b0a09">
+    <!-- The rabbit emblem, the logo: the design reference's own symbol. Pages draw it with <use href="#emb">. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="emb" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/>
+        <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <g transform="rotate(-40 50 60)"><line x1="50" y1="26" x2="50" y2="90" stroke="currentColor" stroke-width="2.5"/><rect x="45.5" y="38" width="9" height="38" fill="currentColor"/></g>
+        <g transform="rotate(40 50 60)"><path d="M44.5,44 L55.5,44 L50,90Z" fill="#d3281c"/></g>
+        <path d="M42,45 C35,30 37,13 43,10 C49,15 49,32 47.5,45Z M58,45 C65,30 63,13 57,10 C51,15 51,32 52.5,45Z" fill="currentColor"/>
+        <ellipse cx="50" cy="54" rx="16" ry="14" fill="currentColor"/>
+        <circle cx="44" cy="52" r="2.2" fill="#0b0a09"/><circle cx="56" cy="52" r="2.2" fill="#0b0a09"/>
+        <path d="M47,59 L53,59 L50,62.5Z" fill="#0b0a09"/>
+      </symbol>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

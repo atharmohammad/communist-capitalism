@@ -11,7 +11,7 @@ Built:
 - Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.
 - The header shows the signed-in caller's share. Their panel says "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." and lists their winning calls. Withdraw and the wallet balance show only once `goalReachedAt` is set. The win banner is removed.
-- The Callers page is "Who owns the pot": the fund against the goal, the viewer's own share, then every caller's share, largest first, own row marked (`src/components/callers-board.tsx`).
+- The Callers page is "Who owns the pot": the fund against the goal, the viewer's own share, then every caller's share, largest first, own row marked (`src/components/comrades.tsx`).
 - A call's page shows the replies as posted, then the full reasons (`verdict`), then the trade with the money put in, where, the leverage and what it added to the caller's score.
 - Perps up to 3x: `marketData` takes `leverage` and answers the lots, margin, position and `overCap`; the trade rule refuses leverage above 3. A trade's `sizeUsd` is the stake; the site's profit figures multiply the price move by the leverage.
 - Share pictures (`functions/card.ts`): the new name, the gain on a win and "@handle OWNS x% OF THE POT". Each is saved as the public file `cards/<callId>` and the call's `shareImage` points at it. The plain one is `/card-pot.png`, shipped with the site.
@@ -19,7 +19,7 @@ Built:
 
 Not built yet:
 
-- The home page's brutalist design (creator's steer 46, 2026-12-11) is built: `src/components/opening.tsx` (title, four numbers with the rabbit, the animated three-step row, the red arrow), `src/components/peoples-pot.tsx` (live pot, its line, started with, calls won, comrades, paid out at the goal), the trades as one sideways row and All calls in `src/components/home-board.tsx`. The whole site wears the look (`src/index.css`, `DESIGN.md`). The creator's reference file could not be opened from the agent's folder, so it was built from their written description; the rabbit is the agent's own drawing until the creator's art arrives. A new logo is coming.
+- The whole site wears the newsreel look (creator's steer 59, 2026-12-13), built from `docs/design-reference/newsreel-v37.html`: the hero film (`src/components/film.tsx`, `src/film/`), how it works, the people's pot with its line from real history (`src/components/pot-report.tsx`), trade cards (`src/components/trade-cards.tsx`), all calls with filters (`src/components/calls-list.tsx`), comrades (`src/components/comrades.tsx`) and how to join (`src/components/how-to-join.tsx`). See `DESIGN.md`.
 - Anything for after the goal. The whole pot is paid out and the bot stops; what comes next is the creator's to decide. The rules freeze scores and refuse new buys and trades once the goal record exists.
 - The faster first view: dropped for now by the creator. Its work is on an unmerged branch.
 
@@ -32,7 +32,7 @@ Unproven until it happens live: a `wins` record and its hook on mainnet, any per
 Built:
 
 - Home: the pitch in one line, the trades open right now, the two steps to make a call (connect X, tag the fund manager), the fund manager's totals and its calls a day, the latest calls.
-- Open trades on the home page (`src/components/live-trade.tsx`): one card a trade, with the caller's X picture and handle linked to the call on X, token, direction, size, profit or loss so far in colour, a line of the price since entry with entry, stop and target drawn across it, the price now, and the time left. It redraws when the watcher saves a price, with no reload. When nothing is open it shows the last closed trade with its result and what the caller was paid. The line comes from `trades.ticks`. The picture is `handles/<handle>.imageUrl`, saved from the caller's X connection when they open the site signed in; until then the card shows their initial.
+- Open trades on the home page (`src/components/trade-cards.tsx`): one card a trade, with the caller's X picture and handle linked to the call on X, token, direction, size, profit or loss so far in colour, a line of the price since entry with entry, stop and target drawn across it, the price now, and the time left. It redraws when the watcher saves a price, with no reload. When nothing is open it shows the last closed trade with its result and what the caller was paid. The line comes from `trades.ticks`. The picture is `handles/<handle>.imageUrl`, saved from the caller's X connection when they open the site signed in; until then the card shows their initial.
 - The fund manager (a bot's own page on its site): totals, calls a day, open trades, closed trades, every call with its verdict, the hard rules.
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
 - There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Shill Me. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
@@ -286,7 +286,7 @@ Built on the creator's request, before the bot opens to the public.
 
 Built on the creator's request. The home page is unchanged: no leaderboard there for now.
 
-- One block, `CallersBoard` in `src/components/callers-board.tsx`, built as one component so it can go on the home page later. Then the full ranking under it (`src/pages/callers.tsx`).
+- One block, `ShareTable` in `src/components/comrades.tsx`, built as one component so it can go on the home page later. Then the full ranking under it (`src/pages/callers.tsx`).
 - The block: the total paid to callers this week, very large, with how many callers. On the right the signed-in caller's own place and amount; signed out, "Your name here" with Connect X; connected but not paid, that, with how to make a call. Under it two halves: the top three callers, and the last three payouts, live, each opening its call.
 - The ranking (`src/lib/board.ts`, checked by `scripts/test-board.ts`): by USDC really paid, summed from closed trades' `payoutUsd`, which the agent writes at the close as what was paid. Ties go to more wins, then to who was paid first. Open trades never count. A week runs Monday 00:00 UTC to Monday.
 - Fewer than three callers paid this week: the payouts show, no top three. Nobody paid this week: all time shows. Nobody paid ever: one line, "No caller has been paid yet. The first winning call takes first place.", with how to make a call, and the callers so far with their calls.

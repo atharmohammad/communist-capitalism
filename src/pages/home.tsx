@@ -1,17 +1,19 @@
 import { useMemo } from "react"
 import { Link } from "react-router"
 
-import { pickLiveTrades } from "@/components/live-trade"
-import { CallsFeed, Rail, TradeTicket } from "@/components/home-board"
-import { CallGuide } from "@/components/call-guide"
-import { DownArrow, HowRow, PotNumbers } from "@/components/opening"
-import { PeoplesPot, potNow } from "@/components/peoples-pot"
-import { Blank, LoadError } from "@/components/receipts"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Section, SiteShell } from "@/components/site-shell"
+import { CallsList } from "@/components/calls-list"
+import { ShareTable } from "@/components/comrades"
+import { Hero, Ticker } from "@/components/film"
+import { HowToJoin } from "@/components/how-to-join"
+import { JoinCard } from "@/components/join-card"
+import { PotReport } from "@/components/pot-report"
+import { Foot, Places } from "@/components/site-shell"
+import { TradeCard, pickTrades } from "@/components/trade-cards"
+import { UserButton } from "@/components/user-button"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
 import { BOT_HANDLE, OFFICIAL, type Bot, type Stats, type Trade } from "@/lib/data"
+import { potNow } from "@/lib/pot"
 
 export function useTradesByCall() {
   const trades = useLive<Trade[]>("trades", { sort: { openedAt: -1 }, limit: 200 })
@@ -21,73 +23,91 @@ export function useTradesByCall() {
   return { ...trades, data, byCall }
 }
 
+/**
+ * The home page, in the reference's order: the film, the bulletin, how it works, the people's pot, the people's
+ * trades, all calls, comrades, how to join. Every number under the film is the record, live.
+ */
 export function Home() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const handle = bot.data?.xHandle || BOT_HANDLE
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const { byCall, data: trades, loading: tradesLoading, error: tradesError } = useTradesByCall()
-  const live = useMemo(() => pickLiveTrades(trades), [trades])
-  const shown = useMemo(() => [...live.closing, ...live.open], [live])
-  const pot = potNow(stats.data, live.open)
+  const live = useMemo(() => pickTrades(trades), [trades])
+  const pot = stats.error ? null : potNow(stats.data, live.open)
+  const stopped = !!stats.data?.goalReachedAt
 
   return (
-    <SiteShell>
-      {/* The opening: one laptop screen. */}
-      <section className="flex flex-col md:min-h-[calc(100svh-7.5rem)] md:justify-center">
-        <div className="grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-          <div>
-            <h1 className="text-[2.75rem] leading-[0.98] sm:text-6xl md:text-5xl lg:text-[3.25rem] xl:text-[4.75rem]">
-              <span className="lg:whitespace-nowrap">We gave an X bot <span className="text-primary">$100</span>.</span>{" "}
-              <br className="hidden lg:block" />
-              <span className="lg:whitespace-nowrap">Goal: <span className="text-primary">$100,000</span>.</span>
-            </h1>
-            <p className="mt-4 max-w-[34rem] text-lg leading-snug font-bold sm:text-xl lg:text-[1.375rem]">
-              Tweet @{handle} a trade. If it wins, you own a share of the $100,000.
-            </p>
+    <div className="nr" id="top">
+      <Hero handle={handle} pot={pot} stopped={stopped} />
+      <Ticker pot={pot} won={stats.data ? (stats.data.wins ?? 0) : null} />
+      <div className="strip">
+        <Places />
+        <div className="me">
+          <UserButton />
+        </div>
+      </div>
+
+      <main>
+        <section className="sec how" id="how">
+          <div className="wrap">
+            <div className="kick">Reel 2. How it works.</div>
+            <ol className="how3">
+              <li><span className="n">1</span><div><h3>Tweet a trade at the bot</h3><p>Tag @{handle}. $0. No sign-up.</p></div></li>
+              <li><span className="n">2</span><div><h3>The bot checks live data</h3><p>If it likes the trade, it buys with the pot.</p></div></li>
+              <li><span className="n">3</span><div><h3>If it wins, you earn a share</h3><p>At $100,000 the whole pot is paid out.</p></div></li>
+            </ol>
           </div>
-          <PotNumbers pot={stats.error ? null : pot} />
-        </div>
-        {/* The spacing under the title and above the arrow is the design reference's. */}
-        <div className="mt-10 md:mt-14">
-          <HowRow handle={handle} />
-          <DownArrow to="pot" />
-        </div>
-      </section>
+        </section>
 
-      <Section id="pot" title="The people's pot" aside={<Link to="/bot" className="underline underline-offset-4 hover:text-primary">Rules and full record</Link>}>
-        {stats.error ? <LoadError /> : <PeoplesPot stats={stats.data} open={live.open} loading={stats.loading} />}
-      </Section>
+        <section className="sec" id="pot">
+          <div className="wrap">
+            <div className="kick">Reel 3. Production report.</div>
+            <h2>The people's pot</h2>
+            <p className="lede">One pot of real money. Everyone can see it. The bot is the only one who can spend it. <Link to="/bot" className="underline underline-offset-4">Rules and full record.</Link></p>
+            {stats.error ? <p className="empty">This did not load. Check your connection and reload the page.</p> : <PotReport stats={stats.data} open={live.open} loading={stats.loading} />}
+          </div>
+        </section>
 
-      <Section
-        title="The people's trades"
-        aside={[live.open.length ? `${live.open.length} open` : null, live.closing.length ? `${live.closing.length} closing` : null].filter(Boolean).join(" · ") || (live.last ? "Nothing open. The last one:" : undefined)}
-      >
-        {shown.length ? (
-          <Rail count={shown.length}>
-            {shown.map((trade) => (
-              <TradeTicket key={trade.id} trade={trade} single={shown.length === 1} />
-            ))}
-          </Rail>
-        ) : live.last ? (
-          <Rail count={1}>
-            <TradeTicket trade={live.last} single />
-          </Rail>
-        ) : tradesError ? (
-          <LoadError />
-        ) : tradesLoading || trades === undefined ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <Blank title="No trades yet">The first call @{handle} takes shows here, live.</Blank>
-        )}
-      </Section>
+        <section className="sec" id="trades">
+          <div className="wrap">
+            <div className="kick">Reel 4. On the floor.</div>
+            <h2>The people's trades</h2>
+            <p className="lede">Trades the bot took with the pot. Each one carries the name of the comrade who called it.</p>
+            {live.shown.length ? (
+              <div className="trades">
+                {live.shown.map((trade) => <TradeCard key={trade.id} trade={trade} />)}
+              </div>
+            ) : tradesError ? (
+              <p className="empty">This did not load. Check your connection and reload the page.</p>
+            ) : tradesLoading || trades === undefined ? (
+              <p className="empty">Reading the floor…</p>
+            ) : (
+              <p className="empty"><b>No trades yet</b>The first call @{handle} takes shows here, live.</p>
+            )}
+          </div>
+        </section>
 
-      <Section title="All calls">
-        <CallsFeed byCall={byCall} />
-      </Section>
+        <section className="sec" id="calls">
+          <div className="wrap">
+            <div className="kick">Reel 5. The timeline.</div>
+            <h2>All calls</h2>
+            <p className="lede">Every call sent to the bot, newest first, with what it said back.</p>
+            <CallsList byCall={byCall} stats={stats.data} />
+          </div>
+        </section>
 
-      <Section title="How to call" aside="Free. Nobody but the creator puts money in.">
-        <CallGuide className="max-w-xl" />
-      </Section>
-    </SiteShell>
+        <section className="sec" id="comrades">
+          <div className="wrap">
+            <div className="kick">Reel 6. The roll.</div>
+            <h2>Comrades</h2>
+            <ShareTable limit={10} />
+          </div>
+        </section>
+
+        <HowToJoin />
+      </main>
+      <Foot />
+      <JoinCard />
+    </div>
   )
 }

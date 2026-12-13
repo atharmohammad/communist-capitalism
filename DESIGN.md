@@ -1,79 +1,79 @@
 ---
 version: alpha
 name: Communist Capitalism
-description: Brutalist red, beige and black. Heavy condensed capitals, plain Helvetica, 2px black rules, no rounded corners, no shadows.
+description: A 1930s black and white newsreel with one red spot colour. Russo One capitals, PT Serif text, typewriter labels, cream rules on black, no rounded corners.
 colors:
-  primary: "#cf1319"
-  on-primary: "#fff8ea"
-  background: "#e7ddc9"
-  on-background: "#131110"
-  surface: "#efe6d3"
-  on-surface: "#131110"
-  muted: "#ddd2ba"
-  on-muted: "#5a5247"
-  accent: "#ddd2ba"
-  border: "#131110"
-  input: "#131110"
-  ring: "#131110"
-  error: "#cf1319"
-  success: "#17803d"
-  warning: "#cf1319"
-  chart-1: "#cf1319"
-  chart-2: "#131110"
-  chart-3: "#17803d"
-  chart-4: "#5a5247"
-  chart-5: "#cf1319"
+  primary: "#d3281c"
+  on-primary: "#ffffff"
+  background: "#0b0a09"
+  on-background: "#ece7d8"
+  surface: "#131210"
+  on-surface: "#ece7d8"
+  muted: "#2b2926"
+  on-muted: "#b8b3a5"
+  accent: "#2b2926"
+  border: "#ece7d8"
+  input: "#ece7d8"
+  ring: "#ece7d8"
+  error: "#d3281c"
+  success: "#ece7d8"
+  warning: "#d3281c"
+  chart-1: "#d3281c"
+  chart-2: "#ece7d8"
+  chart-3: "#b8b3a5"
+  chart-4: "#6e6a62"
+  chart-5: "#d3281c"
 typography:
   display:
-    fontFamily: Anton
+    fontFamily: Russo One
     fontSize: 48px
     fontWeight: 500
     lineHeight: 1.05
     letterSpacing: -0.03em
   headline-lg:
-    fontFamily: Anton
+    fontFamily: Russo One
     fontSize: 36px
     fontWeight: 500
     lineHeight: 1.1
     letterSpacing: -0.025em
   headline-md:
-    fontFamily: Anton
+    fontFamily: Russo One
     fontSize: 24px
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: -0.015em
   title:
-    fontFamily: Anton
+    fontFamily: Russo One
     fontSize: 18px
     fontWeight: 600
     lineHeight: 1.35
   body-lg:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 18px
     fontWeight: 400
     lineHeight: 1.6
   body-md:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.55
   body-sm:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.5
   label-md:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 14px
     fontWeight: 500
     lineHeight: 1.25
   label-sm:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 12px
     fontWeight: 500
     lineHeight: 1.3
   numeric:
-    fontFamily: Helvetica
+    fontFamily: PT Serif
     fontSize: 16px
     fontWeight: 500
     lineHeight: 1.2
@@ -179,13 +179,14 @@ components:
 
 # Communist Capitalism: the look
 
-Brutalist: red, beige and black. The creator's design of 2026-12-11 (steer 46). The tokens live in `src/index.css`; this file says what they are and why.
+A 1930s black and white newsreel with one red spot colour. The creator's design of 2026-12-13 (steer 59), from `docs/design-reference/newsreel-v37.html`. The tokens live in `src/index.css`; the reference's own styles live in `src/newsreel.css`.
 
-- Page `#e7ddc9`, cards `#efe6d3`, ink `#131110`, red `#cf1319`. Green (`#17803d`) only for profit.
-- Headlines and big numbers: Anton, capitals, tight. Text: plain Helvetica/Arial, often bold. No monospace.
-- No rounded corners, 2px black rules, no shadows. One look, light only.
-- Words: callers are "Comrades", sign-in is "Join the party", a refused call is DENIED.
-- Home: the opening fits one laptop screen (nav, title with both numbers red, four numbers on rules with the rabbit, the animated three-step row, the red arrow). Below: The people's pot, The people's trades (one row, sideways scroll), All calls.
-- Motion respects reduced motion: the animated row rests on its finished picture and the arrow stands still.
-- The logo is the creator's M1 picture, shown round: `public/logo.png` in the nav and beside the bot's replies, `public/favicon.png` and `favicon.ico` as the tab icon. The source is `docs/design-reference/logo-m1-512.png`.
-- The rabbit and the three-step animation are copied from the creator's reference, `docs/design-reference/final-brutalist.html`: the same markup, styles (`src/index.css`, under `.flw`, `.bun`, `.bunt`) and clock (a 9 second loop). Do not restyle them; change them only from a new reference. The one difference: on a phone the small chart narrows, then hides, so the second step fits.
+- Black `#0b0a09`, greys `#2b2926` `#6e6a62` `#b8b3a5`, cream `#ece7d8`, red `#d3281c`. No green: a win is cream, red is for the one thing to press and for losses and marks.
+- Headlines and big numbers: Russo One capitals. Text: PT Serif. Labels and small print: Special Elite (typewriter). All three and gsap ship with the site; nothing loads from an outside host.
+- No rounded corners. Cream rules on black, double frames, hard offset shadows on buttons. One look, dark only. Receipts are cream paper (`.slip`).
+- Words: callers are "Comrades", sign-in is "Join the party", a refused call is DENIED. Say X or tweet, never telegram or wire. No leverage in any example.
+- The logo is the rabbit emblem: the `#emb` symbol in `index.html`, drawn with `src/components/emblem.tsx`; `public/favicon.svg`, `favicon.png`, `favicon.ico`, `apple-touch-icon.png` and `logo.png` are made from `docs/design-reference/rabbit-emblem.png`.
+- Home: the hero film, the facts strip with the live pot, the ticker, a strip with the places and Join the party, then Reel 2 to 6: how it works, the people's pot, the people's trades, all calls, comrades, and how to join.
+- The film is the reference's, unchanged: `src/film/reel.svg.html` is its drawing and `src/film/reel.js` its script (same scenes, words and timing, example numbers kept). Change them only from a new reference. It pauses off screen, and reduced motion gets the still title card.
+- Every number below the film is live. Charts are drawn from saved history only: the pot line from closed trades, each trade's line from its saved prices. No history, no chart.
+- The pictures made for sharing (`functions/card.ts`, `public/card-pot.png`) still wear the old look.

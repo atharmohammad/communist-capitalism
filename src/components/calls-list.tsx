@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useState } from "react"
+import { Link } from "react-router"
+
+import { TradeTag } from "@/components/trade-cards"
+import { useLive } from "@/hooks/use-live"
+import { BOT_HANDLE, ago, callWords, type Call, type Stats, type Trade } from "@/lib/data"
+
+export type Filter = "all" | "open" | "win" | "loss" | "denied"
+const PAGE = 20
+const LONG_CALL = 220
+
+/** The word on a call: its trade's word once it has one, else Denied or In review. */
+export function CallTag({ call, trade, to }: { call: Call | null; trade?: Trade | null; to?: string }) {
+  if (trade) return <TradeTag trade={trade} to={to} />
+  const [cls, word] =
+    call?.status === "taken" ? ["tag open", "Open"] : call?.status === "dropped" ? ["tag denied", "Denied"] : call?.status === "closed" ? ["tag", "Closed"] : ["tag quiet", "In review"]
+  return to ? <Link to={to} className={cls} aria-label={`${word}. Open this call`}>{word}</Link> : <span className={cls}>{word}</span>
+}
+
+/** One call: who said what, and what the bot posted back on X, at the verdict and at the close. */
+export function CallRow({ callId, handle, trade, call: given }: { callId: string; handle: string; trade?: Trade | null; call: Call | null }) {
+  const fetched = useLive<Call>(given ? null : `calls/${callId}`)
+  const call = given ?? fetched.data ?? null
+  const [all, setAll] = useState(false)
+  const words = callWords(call) || [call?.direction ?? trade?.direction, call?.token ?? trade?.token].filter(Boolean).join(" ")
+  const long = words.length > LONG_CALL
+  const reply = call?.replyText?.trim() || null
+  const closing = call?.closeReplyText?.trim() || null
+  const xPost = closing && call?.closeReplyId ? call.closeReplyId : (call?.replyId ?? null)
+  const xUrl = xPost ? `https://x.com/${BOT_HANDLE}/status/${xPost}` : `https://x.com/${handle}/status/${callId}`
+  const when = ago(call?.createdAt ?? trade?.openedAt)
+  return (
+    <article className="call">
+      <div className="meta">
+        <span className="by"><Link to={`/callers/${handle}`}>@{handle}</Link></span>
+        <CallTag call={call} trade={trade} to={`/calls/${callId}`} />
+      </div>
+      <div>
+        <p className="said">
+          "{long && !all ? words.slice(0, LONG_CALL).trimEnd() + "…" : words}"
+          {long ? (
+            <>
+              {" "}
+              <button type="button" onClick={() => setAll((v) => !v)} className="underline underline-offset-2">{all ? "less" : "more"}</button>
+            </>
+          ) : null}
+        </p>
+        {call?.thesisBy && call.thesisText ? (
+          <p className="bot"><span>THESIS</span>{`From ${call.thesisBy}: ${call.thesisText.replace(/\s+/g, " ").slice(0, 200)}`}</p>
+        ) : null}
+        {reply ? <p className="bot"><span>BOT</span>{reply}</p> : null}
+        {closing ? <p className="bot"><span>AT THE CLOSE</span>{closing}</p> : null}
+        <div className="more">
+          {when ? <span>{when}</span> : null}
+          <Link to={`/calls/${callId}`}>Full reasons</Link>
+          <a href={xUrl} target="_blank" rel="noreferrer">View on X</a>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/** Every call, newest first, with filter chips. The counts are the fund manager's own totals. */
+export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats: Stats | null | undefined }) {
+  const [filter, setFilter] = useState<Filter>("all")
+  const [limit, setLimit] = useState(PAGE)
+  const tradeMode = filter === "win" || filter === "loss"
+  const callFilter = filter === "open" ? { status: "taken" } : filter === "denied" ? { status: "dropped" } : undefined
+  const calls = useLive<Call[]>(tradeMode ? null : "calls", { ...(callFilter ? { filter: callFilter } : {}), sort: { createdAt: -1 }, limit })
+  const trades = useLive<Trade[]>(tradeMode ? "trades" : null, { filter: { status: "closed" }, sort: { closedAt: -1 }, limit })
+
+  const rawCount = tradeMode ? (trades.data?.length ?? 0) : (calls.data?.length ?? 0)
+  const more = rawCount >= limit
+  const shownTrades = useMemo(() => (trades.data ?? []).filter((t) => (filter === "win" ? (t.pnlUsd ?? 0) > 0 : (t.pnlUsd ?? 0) <= 0)), [trades.data, filter])
+  const shown = tradeMode ? shownTrades.length : rawCount
+  const loading = tradeMode ? trades.loading : calls.loading
+  const error = tradeMode ? trades.error : calls.error
+
+  // Win and loss are split from closed trades here, so fetch further when a page holds too few.
+  useEffect(() => {
+    if (tradeMode && more && !loading && shown < 6) setLimit((n) => n + PAGE * 2)
+  }, [tradeMode, more, loading, shown])
+
+  const s = stats
+  const n = (v: number | null | undefined) => (s ? Math.max(0, v ?? 0) : null)
+  const chips: [Filter, string, number | null][] = [
+    ["all", "All", n(s?.calls)],
+    ["open", "Open", n((s?.taken ?? 0) - (s?.wins ?? 0) - (s?.losses ?? 0))],
+    ["win", "Win", n(s?.wins)],
+    ["loss", "Loss", n(s?.losses)],
+    ["denied", "Denied", n(s?.dropped)],
+  ]
+  const pick = (f: Filter) => {
+    setFilter(f)
+    setLimit(PAGE)
+  }
+  return (
+    <>
+      <div className="chips" role="group" aria-label="Filter calls by status">
+        {chips.map(([key, name, count]) => (
+          <button key={key} className="chip" type="button" aria-pressed={filter === key} onClick={() => pick(key)}>
+            {name} {count == null ? null : <i>{count}</i>}
+          </button>
+        ))}
+      </div>
+      <div className="calls">
+        {loading && !shown ? (
+          <p className="none">Reading the record…</p>
+        ) : error ? (
+          <p className="none">This did not load. Check your connection and reload the page.</p>
+        ) : !shown ? (
+          <p className="none">{filter === "all" ? "No calls yet. The first one is yours to make." : filter === "win" ? "No calls here yet. The first win is still open." : "No calls here yet."}</p>
+        ) : tradeMode ? (
+          shownTrades.map((t) => <CallRow key={t.id} callId={t.callId} handle={t.handle} trade={t} call={null} />)
+        ) : (
+          (calls.data ?? []).map((c) => <CallRow key={c.id} callId={c.id} handle={c.handle} trade={byCall.get(c.id)} call={c} />)
+        )}
+      </div>
+      {more && shown ? (
+        <div className="chips">
+          <button className="chip" type="button" onClick={() => setLimit((v) => v + PAGE)}>Show older calls</button>
+        </div>
+      ) : null}
+    </>
+  )
+}

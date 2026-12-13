@@ -23,7 +23,7 @@ export function UserButton() {
 
   if (loading || (user && link.loading)) return <Skeleton className="h-10 w-28" />
 
-  const button = "h-10 border-2 border-foreground px-3 pt-0.5 font-heading text-[0.9375rem] tracking-wide uppercase sm:px-4 sm:text-base"
+  const button = "h-10 rounded-none border-2 border-foreground px-3 pt-0.5 font-heading text-[0.8125rem] tracking-[0.08em] uppercase shadow-[3px_3px_0_var(--w)] sm:px-4 sm:text-[0.9375rem]"
   if (!user) {
     return (
       <Button onClick={openJoin} className={button}>

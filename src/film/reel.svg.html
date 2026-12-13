@@ -1,0 +1,303 @@
+      <svg id="reel" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A 1930s style newsreel. A rabbit in a cap tweets a trade to a giant machine. The machine buys. Candlesticks parade. The rabbit gets a medal. Silos fill with coins up to 100,000 dollars.">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8b80"/><stop offset="1" stop-color="#d8d3c4"/></linearGradient>
+          <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5a195"/><stop offset="1" stop-color="#e2ddce"/></linearGradient>
+          <pattern id="coins" width="26" height="20" patternUnits="userSpaceOnUse">
+            <rect width="26" height="20" fill="#8d897e"/>
+            <ellipse cx="13" cy="5" rx="11" ry="4.5" fill="#ece7d8" stroke="#0b0a09" stroke-width="1.8"/>
+            <ellipse cx="0" cy="15" rx="11" ry="4.5" fill="#ece7d8" stroke="#0b0a09" stroke-width="1.8"/>
+            <ellipse cx="26" cy="15" rx="11" ry="4.5" fill="#ece7d8" stroke="#0b0a09" stroke-width="1.8"/>
+          </pattern>
+          <pattern id="win" width="22" height="28" patternUnits="userSpaceOnUse"><rect x="6" y="6" width="10" height="15" fill="#d8d3c4"/></pattern>
+          <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="12" stroke="#0b0a09" stroke-width="3" opacity=".35"/></pattern>
+          <clipPath id="openclip"><rect id="tOpenClip" x="200" y="455" width="0" height="120"/></clipPath>
+          <clipPath id="cardclip"><rect x="792" y="200" width="760" height="520"/></clipPath>
+          <clipPath id="eyeL"><circle cx="435" cy="236" r="41"/></clipPath>
+          <clipPath id="eyeR"><circle cx="585" cy="236" r="41"/></clipPath>
+        </defs>
+
+        <rect width="1600" height="900" fill="#0b0a09"/>
+
+        <!-- ============ COUNTDOWN LEADER ============ -->
+        <g class="scene" id="sLead"><g class="cam">
+          <rect width="1600" height="900" fill="#8a867c"/>
+          <line x1="0" y1="450" x2="1600" y2="450" stroke="#0b0a09" stroke-width="3"/>
+          <line x1="800" y1="0" x2="800" y2="900" stroke="#0b0a09" stroke-width="3"/>
+          <circle id="sweep" cx="800" cy="450" r="165" fill="none" stroke="#0b0a09" stroke-opacity=".38" stroke-width="330" stroke-dasharray="1037 1037" stroke-dashoffset="1037" transform="rotate(-90 800 450)"/>
+          <circle cx="800" cy="450" r="330" fill="none" stroke="#0b0a09" stroke-width="7"/>
+          <circle cx="800" cy="450" r="286" fill="none" stroke="#ece7d8" stroke-width="4"/>
+          <text id="lead3" x="800" y="592" text-anchor="middle" font-size="400" fill="#0b0a09">3</text>
+          <text id="lead2" x="800" y="592" text-anchor="middle" font-size="400" fill="#0b0a09">2</text>
+          <text x="250" y="130" class="ty" font-size="28" fill="#0b0a09" letter-spacing="4">PICTURE START</text>
+          <text x="1350" y="800" text-anchor="end" class="ty" font-size="28" fill="#0b0a09" letter-spacing="4">REEL 1. POT: $100.</text>
+        </g></g>
+
+        <!-- ============ TITLE CARD ============ -->
+        <g class="scene" id="sTitle"><g class="cam">
+          <rect width="1600" height="900" fill="#0b0a09"/>
+          <rect x="215" y="70" width="1170" height="750" fill="none" stroke="#ece7d8" stroke-width="5"/>
+          <rect x="231" y="86" width="1138" height="718" fill="none" stroke="#ece7d8" stroke-width="1.5"/>
+          <g fill="#ece7d8"><rect x="250" y="112" width="10" height="26"/><rect x="254" y="102" width="2" height="46"/><rect x="1340" y="112" width="10" height="26"/><rect x="1344" y="102" width="2" height="46"/><rect x="250" y="752" width="10" height="26"/><rect x="254" y="742" width="2" height="46"/><rect x="1340" y="752" width="10" height="26"/><rect x="1344" y="742" width="2" height="46"/></g>
+          <text id="tPre" x="800" y="142" text-anchor="middle" class="ty" font-size="26" letter-spacing="6" fill="#ece7d8">THE PEOPLE'S EXCHANGE PRESENTS</text>
+          <g id="tEmb"><use href="#emb" x="742" y="166" width="116" height="116" style="color:#ece7d8"/></g>
+          <g id="tComr"><text x="800" y="436" text-anchor="middle" font-size="150" fill="#ece7d8" data-max="1060">COMRADES!</text></g>
+          <g clip-path="url(#openclip)"><text x="800" y="545" text-anchor="middle" font-size="84" fill="#ece7d8" data-max="1060">THE MARKET IS OPEN</text></g>
+          <rect id="tBar" x="420" y="580" width="760" height="12" fill="#d3281c"/>
+          <text id="tName" x="800" y="660" text-anchor="middle" font-size="30" letter-spacing="4" fill="#ece7d8" data-max="1040">COMMUNIST CAPITALISM NEWSREEL No. 1</text>
+          <text id="tAdm" x="800" y="730" text-anchor="middle" class="ty" font-size="26" letter-spacing="3" fill="#b8b3a5">REEL 1 OF 1. ADMISSION: $0.</text>
+        </g></g>
+
+        <!-- ============ SCENE 1: THE CROWD AND THE WIRE ============ -->
+        <g class="scene" id="s1"><g class="cam">
+          <rect width="1600" height="900" fill="url(#sky)"/>
+          <g id="s1rays"></g>
+          <g fill="#8d897e">
+            <path d="M0,660 L0,480 L60,440 L60,480 L120,440 L120,480 L180,440 L180,660Z"/>
+            <rect x="34" y="300" width="34" height="180"/><rect x="108" y="350" width="28" height="130"/>
+            <rect x="770" y="390" width="44" height="270"/><rect x="826" y="440" width="96" height="220"/><rect x="850" y="330" width="26" height="120"/>
+            <path d="M1370,446 L1500,366 L1630,446Z"/><rect x="1380" y="446" width="240" height="16"/>
+            <rect x="1396" y="462" width="22" height="200"/><rect x="1436" y="462" width="22" height="200"/><rect x="1500" y="462" width="22" height="200"/><rect x="1540" y="462" width="22" height="200"/><rect x="1580" y="462" width="22" height="200"/>
+          </g>
+          <g id="s1smoke"></g>
+          <!-- board -->
+          <rect x="262" y="486" width="22" height="240" fill="#0b0a09"/><rect x="636" y="486" width="22" height="240" fill="#0b0a09"/>
+          <path d="M273,496 L647,640 M647,496 L273,640" stroke="#0b0a09" stroke-width="8"/>
+          <rect x="200" y="70" width="520" height="420" fill="#0b0a09"/>
+          <rect x="218" y="124" width="484" height="348" fill="#191816" stroke="#ece7d8" stroke-width="2.5"/>
+          <text x="460" y="108" text-anchor="middle" fill="#ece7d8" font-size="27" letter-spacing="3" data-max="470">PEOPLE'S EXCHANGE</text>
+          <g id="bgrid"></g><g id="bcandles"></g>
+          <g id="crowdA"></g><g id="crowdB"></g>
+          <!-- wire and pole -->
+          <rect x="1470" y="150" width="16" height="580" fill="#0b0a09"/><rect x="1440" y="170" width="76" height="10" fill="#0b0a09"/>
+          <rect x="1444" y="158" width="10" height="14" fill="#ece7d8" stroke="#0b0a09" stroke-width="3"/><rect x="1502" y="158" width="10" height="14" fill="#ece7d8" stroke="#0b0a09" stroke-width="3"/>
+          <path d="M965,474 L1478,176 L1620,104" stroke="#0b0a09" stroke-width="4" fill="none"/>
+          <g id="sparks"></g>
+          <!-- desk -->
+          <line x1="965" y1="640" x2="965" y2="470" stroke="#0b0a09" stroke-width="7"/><rect x="957" y="462" width="16" height="14" fill="#ece7d8" stroke="#0b0a09" stroke-width="3"/>
+          <path d="M970,652 L962,716 M1124,652 L1132,716" stroke="#0b0a09" stroke-width="9"/>
+          <rect x="946" y="638" width="200" height="16" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+          <circle cx="1000" cy="616" r="20" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/><circle cx="1000" cy="616" r="6" fill="#0b0a09"/>
+          <rect x="1030" y="626" width="96" height="12" fill="#0b0a09"/>
+          <g id="keyLever"><line x1="1042" y1="622" x2="1096" y2="614" stroke="#0b0a09" stroke-width="7" stroke-linecap="round"/><circle cx="1096" cy="612" r="9" fill="#ece7d8" stroke="#0b0a09" stroke-width="4"/></g>
+          <!-- hero rabbit -->
+          <g transform="translate(1235,712) scale(.92)"><g id="hero1in">
+            <g id="h1earB"><path d="M18,-318 C20,-390 52,-440 74,-446 C86,-420 70,-360 50,-312 Z" fill="#b8b3a5" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/></g>
+            <path d="M-78,4 L-84,-150 C-84,-200 -46,-222 0,-222 C46,-222 80,-200 82,-150 L76,4 Z" fill="#6e6a62" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M-78,4 L-84,-150 C-84,-200 -46,-222 0,-222 C46,-222 80,-200 82,-150 L76,4 Z" fill="url(#hatch)" opacity=".5"/>
+            <path d="M-18,-216 L-22,4" stroke="#0b0a09" stroke-width="4"/>
+            <circle cx="-38" cy="-150" r="6" fill="#0b0a09"/><circle cx="-40" cy="-100" r="6" fill="#0b0a09"/><circle cx="-42" cy="-50" r="6" fill="#0b0a09"/>
+            <g id="h1scarf"><path d="M48,-226 C90,-236 122,-212 156,-232 L162,-198 C126,-182 94,-202 54,-194 Z" fill="#d3281c" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/></g>
+            <path d="M-64,-238 C-30,-216 30,-216 64,-238 L68,-204 C30,-184 -30,-184 -68,-204 Z" fill="#d3281c" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+            <ellipse cx="-6" cy="-284" rx="66" ry="56" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+            <ellipse cx="-62" cy="-268" rx="30" ry="24" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+            <ellipse cx="-38" cy="-274" rx="34" ry="27" fill="#ece7d8"/>
+            <circle cx="-88" cy="-274" r="8" fill="#0b0a09"/>
+            <circle cx="-30" cy="-294" r="8.5" fill="#0b0a09"/><circle cx="-33" cy="-297" r="2.5" fill="#ece7d8"/>
+            <path d="M-84,-254 C-70,-244 -56,-246 -48,-256" stroke="#0b0a09" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M-62,-262 L-110,-250 M-62,-258 L-106,-236" stroke="#0b0a09" stroke-width="2"/>
+            <path d="M-72,-306 C-62,-356 44,-360 62,-312 C20,-326 -30,-326 -72,-306 Z" fill="#2b2926" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M-70,-308 L-122,-292 C-120,-306 -98,-318 -64,-320 Z" fill="#0b0a09"/>
+            <g id="h1earA"><path d="M-14,-332 C-30,-402 -10,-454 14,-464 C32,-438 28,-382 14,-328 Z" fill="#ece7d8" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/><path d="M-4,-346 C-14,-400 0,-436 12,-444 C20,-424 18,-386 8,-344 Z" fill="#b8b3a5"/></g>
+            <g id="h1arm"><path d="M-30,-176 C-70,-172 -112,-152 -150,-130" stroke="#0b0a09" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M-30,-176 C-70,-172 -112,-152 -150,-130" stroke="#6e6a62" stroke-width="24" stroke-linecap="round" fill="none"/><circle cx="-154" cy="-128" r="16" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/></g>
+          </g></g>
+          <g id="crowdC"></g>
+          <!-- the telegram -->
+          <g id="tgram">
+            <rect x="-274" y="-94" width="560" height="200" fill="#0b0a09" opacity=".35"/>
+            <rect x="-280" y="-100" width="560" height="200" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+            <rect x="-280" y="-100" width="560" height="46" fill="#0b0a09"/>
+            <text x="-262" y="-66" fill="#ece7d8" font-size="26" letter-spacing="6">POSTED ON X</text>
+            <text x="262" y="-67" text-anchor="end" class="ty" fill="#ece7d8" font-size="20" letter-spacing="2">TO: THE BOT</text>
+            <text x="-256" y="-6" class="ty" font-size="40" fill="#0b0a09" data-max="380">@TRYCOMMUNIST</text>
+            <text x="-256" y="64" font-size="50" fill="#0b0a09" data-max="390">LONG $SOL, IT'S COOKING</text>
+            <g transform="translate(208,22) rotate(12)"><circle r="52" fill="none" stroke="#d3281c" stroke-width="5"/><circle r="44" fill="none" stroke="#d3281c" stroke-width="1.5"/><text y="-8" text-anchor="middle" fill="#d3281c" font-size="20" letter-spacing="3">FEE</text><text y="28" text-anchor="middle" fill="#d3281c" font-size="36">$0</text></g>
+          </g>
+          <g data-cap="A CITIZEN TWEETS A TRADE.|COST OF THE TWEET: $0."></g>
+        </g></g>
+
+        <!-- ============ SCENE 2: THE MACHINE ============ -->
+        <g class="scene" id="s2"><g class="cam">
+          <rect width="1600" height="900" fill="#77736a"/>
+          <g id="s2rays"></g>
+          <rect x="0" y="696" width="1600" height="204" fill="#0b0a09"/>
+          <g id="s2gears"></g>
+          <g id="s2smoke"></g>
+          <g id="machShake"><g id="machIn">
+            <!-- printer tower -->
+            <rect x="742" y="180" width="18" height="54" fill="#2b2926" stroke="#0b0a09" stroke-width="5"/><rect x="768" y="198" width="16" height="36" fill="#2b2926" stroke="#0b0a09" stroke-width="5"/>
+            <rect x="726" y="230" width="66" height="470" fill="#2b2926" stroke="#0b0a09" stroke-width="6"/>
+            <rect x="782" y="246" width="8" height="400" fill="#0b0a09"/>
+            <!-- ears -->
+            <path d="M440,154 C418,104 426,62 450,54 C472,66 472,108 464,154Z" fill="#b8b3a5" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M556,154 C548,108 548,66 570,54 C594,62 602,104 580,154Z" fill="#b8b3a5" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M447,140 C436,104 440,80 450,72 C460,82 460,108 456,140Z M564,140 C560,108 560,82 570,72 C580,80 584,104 573,140Z" fill="#6e6a62"/>
+            <!-- neck and body -->
+            <rect x="468" y="338" width="84" height="26" fill="#2b2926" stroke="#0b0a09" stroke-width="5"/>
+            <path d="M468,346 H552 M468,354 H552" stroke="#0b0a09" stroke-width="3"/>
+            <rect x="250" y="362" width="490" height="338" fill="#2b2926" stroke="#0b0a09" stroke-width="6"/>
+            <rect x="240" y="352" width="510" height="22" fill="#6e6a62" stroke="#0b0a09" stroke-width="5"/>
+            <g id="rivets" fill="#b8b3a5"></g>
+            <!-- head -->
+            <rect x="350" y="150" width="320" height="190" rx="24" fill="#b8b3a5" stroke="#0b0a09" stroke-width="6"/>
+            <circle cx="372" cy="172" r="6" fill="#0b0a09"/><circle cx="648" cy="172" r="6" fill="#0b0a09"/><circle cx="372" cy="318" r="6" fill="#0b0a09"/><circle cx="648" cy="318" r="6" fill="#0b0a09"/>
+            <circle cx="435" cy="236" r="44" fill="#ece7d8" stroke="#0b0a09" stroke-width="6"/><circle cx="585" cy="236" r="44" fill="#ece7d8" stroke="#0b0a09" stroke-width="6"/>
+            <g id="pupils"><circle cx="435" cy="246" r="15" fill="#0b0a09"/><circle cx="585" cy="246" r="15" fill="#0b0a09"/></g>
+            <g clip-path="url(#eyeL)"><rect class="lid" x="390" y="190" width="90" height="92" fill="#6e6a62" stroke="#0b0a09" stroke-width="5"/></g>
+            <g clip-path="url(#eyeR)"><rect class="lid" x="540" y="190" width="90" height="92" fill="#6e6a62" stroke="#0b0a09" stroke-width="5"/></g>
+            <rect x="452" y="294" width="116" height="32" rx="6" fill="#0b0a09"/>
+            <g id="mouth" fill="#ece7d8"></g>
+            <!-- chest -->
+            <rect x="290" y="402" width="220" height="140" rx="8" fill="#191816" stroke="#ece7d8" stroke-width="3"/>
+            <g id="mini"></g>
+            <text x="400" y="572" text-anchor="middle" font-size="19" letter-spacing="3" fill="#ece7d8">LIVE MARKET DATA</text>
+            <circle cx="625" cy="470" r="62" fill="#ece7d8" stroke="#0b0a09" stroke-width="6"/>
+            <g id="gticks" stroke="#0b0a09" stroke-width="4"></g>
+            <g id="needle"><line x1="625" y1="470" x2="625" y2="420" stroke="#d3281c" stroke-width="6" stroke-linecap="round"/></g>
+            <circle cx="625" cy="470" r="8" fill="#0b0a09"/>
+            <g id="bulbs"></g>
+            <rect x="290" y="636" width="300" height="42" fill="#ece7d8" stroke="#0b0a09" stroke-width="4"/>
+            <text x="440" y="666" text-anchor="middle" font-size="24" letter-spacing="2" fill="#0b0a09" data-max="280">@TRYCOMMUNIST</text>
+            <circle cx="662" cy="630" r="30" fill="#b8b3a5" stroke="#0b0a09" stroke-width="5"/><line x1="662" y1="630" x2="680" y2="612" stroke="#0b0a09" stroke-width="5" stroke-linecap="round"/>
+            <!-- intake funnel -->
+            <path d="M252,440 L186,404 L186,506 L252,482Z" fill="#6e6a62" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M200,420 L200,492" stroke="#0b0a09" stroke-width="4"/>
+          </g></g>
+          <g id="tgIn"><rect x="-46" y="-28" width="92" height="56" fill="#ece7d8" stroke="#0b0a09" stroke-width="4"/><rect x="-46" y="-28" width="92" height="14" fill="#0b0a09"/><path d="M-34,-2 H30 M-34,12 H12" stroke="#0b0a09" stroke-width="4"/></g>
+          <!-- reply slip -->
+          <g clip-path="url(#cardclip)"><g id="card">
+            <rect x="808" y="258" width="580" height="390" fill="#0b0a09" opacity=".35"/>
+            <rect x="800" y="250" width="580" height="390" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+            <rect x="800" y="250" width="580" height="52" fill="#0b0a09"/>
+            <text x="826" y="286" fill="#ece7d8" font-size="24" letter-spacing="3" data-max="530">REPLY FROM @TRYCOMMUNIST</text>
+            <text class="ty type" x="830" y="372" font-size="44" fill="#0b0a09" id="rep1">ANNOYINGLY, YOU'RE</text>
+            <text class="ty type" x="830" y="430" font-size="44" fill="#0b0a09" id="rep2">RIGHT. I'M IN.</text>
+            <path d="M826,462 H1354" stroke="#0b0a09" stroke-width="3" stroke-dasharray="10 8"/>
+          </g></g>
+          <g transform="translate(1090,552) rotate(-7)"><g id="stamp">
+            <rect x="-216" y="-72" width="432" height="134" rx="12" fill="none" stroke="#d3281c" stroke-width="9"/>
+            <rect x="-202" y="-58" width="404" height="106" rx="6" fill="none" stroke="#d3281c" stroke-width="2.5"/>
+            <text x="0" y="6" text-anchor="middle" font-size="78" letter-spacing="6" fill="#d3281c" data-max="380">BOUGHT</text>
+            <text x="0" y="36" text-anchor="middle" font-size="21" letter-spacing="2" fill="#d3281c" data-max="380">WITH THE POT'S REAL MONEY</text>
+          </g></g>
+          <g id="s2op"></g>
+          <g data-cap="THE MACHINE CHECKS|THE LIVE MARKET."></g>
+        </g></g>
+
+        <!-- ============ SCENE 3: THE PARADE ============ -->
+        <g class="scene" id="s3"><g class="cam">
+          <rect width="1600" height="900" fill="url(#sky2)"/>
+          <g id="s3rays"></g>
+          <g id="s3sky"></g>
+          <g id="conf"></g>
+          <g id="march"></g>
+          <path d="M-20,682.3 L1620,497.8 L1620,900 L-20,900Z" fill="#2b2926" stroke="#0b0a09" stroke-width="6"/>
+          <path d="M-20,682.3 L1620,497.8 L1620,900 L-20,900Z" fill="url(#hatch)"/>
+          <path d="M-20,700 L1620,515.5" stroke="#ece7d8" stroke-width="4" stroke-dasharray="40 26"/>
+          <g id="s3crowd"></g>
+          <g data-cap="THE TRADE WINS.|THE CANDLES PARADE."></g>
+        </g></g>
+
+        <!-- ============ SCENE 4: THE MEDAL ============ -->
+        <g class="scene" id="s4"><g class="cam">
+          <rect width="1600" height="900" fill="#a29e92"/>
+          <g id="s4rays"></g>
+          <rect x="0" y="700" width="1600" height="200" fill="#0b0a09"/>
+          <!-- placard -->
+          <g id="plac"><g id="placIn">
+            <path d="M330,-20 L330,196 M600,-20 L600,196" stroke="#0b0a09" stroke-width="5"/>
+            <rect x="238" y="198" width="470" height="372" fill="#0b0a09" opacity=".35"/>
+            <rect x="230" y="190" width="470" height="372" fill="#ece7d8" stroke="#0b0a09" stroke-width="6"/>
+            <rect x="244" y="204" width="442" height="344" fill="none" stroke="#0b0a09" stroke-width="2"/>
+            <text x="465" y="262" text-anchor="middle" font-size="32" letter-spacing="5" fill="#0b0a09">ORDER OF THE</text>
+            <text x="465" y="318" text-anchor="middle" font-size="50" fill="#0b0a09" data-max="410">CORRECT CALL</text>
+            <path d="M270,342 H660" stroke="#0b0a09" stroke-width="4"/>
+            <text x="465" y="388" text-anchor="middle" class="ty" font-size="27" letter-spacing="3" fill="#0b0a09">SHARE OF THE POT</text>
+            <g id="placPct"><text x="465" y="518" text-anchor="middle" font-size="130" fill="#d3281c" data-max="400">2.0%</text></g>
+          </g></g>
+          <!-- front rabbit -->
+          <g transform="translate(1010,500) scale(.72)"><g id="frIn">
+            <path d="M-236,340 L-206,-60 C-196,-132 -96,-156 0,-156 C96,-156 196,-132 206,-60 L236,340 Z" fill="#6e6a62" stroke="#0b0a09" stroke-width="7" stroke-linejoin="round"/>
+            <path d="M-236,340 L-206,-60 C-196,-132 -96,-156 0,-156 C96,-156 196,-132 206,-60 L236,340 Z" fill="url(#hatch)" opacity=".45"/>
+            <path d="M0,-150 L-74,-30 L0,40 L74,-30Z" fill="#2b2926" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M0,40 L0,340" stroke="#0b0a09" stroke-width="6"/>
+            <circle cx="-22" cy="110" r="10" fill="#0b0a09"/><circle cx="-22" cy="200" r="10" fill="#0b0a09"/><circle cx="-22" cy="290" r="10" fill="#0b0a09"/>
+            <path d="M-150,-30 C-176,80 -180,220 -172,340 M150,-30 C176,80 180,220 172,340" stroke="#0b0a09" stroke-width="6" fill="none"/>
+            <path d="M-22,-112 L-56,14 L-8,-14 L12,24 L30,-110Z" fill="#d3281c" stroke="#0b0a09" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M-116,-176 C-50,-138 50,-138 116,-176 L124,-122 C50,-86 -50,-86 -124,-122Z" fill="#d3281c" stroke="#0b0a09" stroke-width="7" stroke-linejoin="round"/>
+            <ellipse cx="0" cy="-268" rx="136" ry="112" fill="#ece7d8" stroke="#0b0a09" stroke-width="7"/>
+            <ellipse cx="0" cy="-222" rx="62" ry="44" fill="#ece7d8" stroke="#0b0a09" stroke-width="4"/>
+            <path d="M-15,-254 L15,-254 L0,-236Z" fill="#0b0a09"/>
+            <path d="M0,-236 L0,-222 M0,-222 C-10,-206 -32,-206 -38,-220 M0,-222 C10,-206 32,-206 38,-220" stroke="#0b0a09" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <rect x="-11" y="-213" width="22" height="20" fill="#ece7d8" stroke="#0b0a09" stroke-width="4"/><line x1="0" y1="-213" x2="0" y2="-193" stroke="#0b0a09" stroke-width="3"/>
+            <path d="M-66,-226 L-150,-240 M-66,-216 L-148,-206 M66,-226 L150,-240 M66,-216 L148,-206" stroke="#0b0a09" stroke-width="3"/>
+            <g id="eyesOpen"><ellipse cx="-52" cy="-290" rx="13" ry="18" fill="#0b0a09"/><ellipse cx="52" cy="-290" rx="13" ry="18" fill="#0b0a09"/><circle cx="-48" cy="-296" r="4.5" fill="#ece7d8"/><circle cx="56" cy="-296" r="4.5" fill="#ece7d8"/></g>
+            <g id="eyesHappy"><path d="M-70,-284 C-62,-304 -42,-304 -34,-284 M34,-284 C42,-304 62,-304 70,-284" stroke="#0b0a09" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+            <path d="M-130,-336 C-126,-412 126,-412 130,-336 C60,-354 -60,-354 -130,-336Z" fill="#2b2926" stroke="#0b0a09" stroke-width="7" stroke-linejoin="round"/>
+            <path d="M-142,-340 C-60,-314 60,-314 142,-340 C100,-298 -100,-298 -142,-340Z" fill="#0b0a09"/>
+            <g id="frEarL"><path d="M-72,-366 C-112,-470 -96,-580 -60,-600 C-28,-580 -22,-470 -30,-362 Z" fill="#ece7d8" stroke="#0b0a09" stroke-width="7" stroke-linejoin="round"/><path d="M-62,-386 C-86,-470 -76,-548 -60,-566 C-46,-548 -42,-470 -44,-384Z" fill="#b8b3a5"/></g>
+            <g id="frEarR"><path d="M72,-366 C112,-470 96,-580 60,-600 C28,-580 22,-470 30,-362 Z" fill="#ece7d8" stroke="#0b0a09" stroke-width="7" stroke-linejoin="round"/><path d="M62,-386 C86,-470 76,-548 60,-566 C46,-548 42,-470 44,-384Z" fill="#b8b3a5"/></g>
+          </g></g>
+          <!-- medal -->
+          <g transform="translate(1084,484)"><g id="medalPos"><g id="medalSwing">
+            <path d="M-28,0 L28,0 L20,66 L0,52 L-20,66Z" fill="#d3281c" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="0" cy="116" r="60" fill="#ece7d8" stroke="#0b0a09" stroke-width="6"/>
+            <circle cx="0" cy="116" r="49" fill="none" stroke="#0b0a09" stroke-width="2" stroke-dasharray="4 5"/>
+            <text x="0" y="129" text-anchor="middle" font-size="36" fill="#0b0a09">2.0%</text>
+            <rect x="-30" y="-8" width="60" height="12" fill="#0b0a09"/>
+          </g></g>
+          <g id="spark" stroke="#ece7d8" stroke-width="7" stroke-linecap="round"></g>
+          <g id="claw">
+            <rect x="60" y="-18" width="900" height="36" fill="#2b2926" stroke="#0b0a09" stroke-width="6"/>
+            <path d="M120,-18 V18 M180,-18 V18 M240,-18 V18 M300,-18 V18 M360,-18 V18 M420,-18 V18" stroke="#0b0a09" stroke-width="4"/>
+            <circle cx="62" cy="0" r="24" fill="#b8b3a5" stroke="#0b0a09" stroke-width="6"/><circle cx="62" cy="0" r="7" fill="#0b0a09"/>
+            <path d="M50,-14 C28,-30 8,-24 2,-8" stroke="#0b0a09" stroke-width="11" fill="none" stroke-linecap="round"/>
+            <path d="M50,14 C28,30 8,24 2,8" stroke="#0b0a09" stroke-width="11" fill="none" stroke-linecap="round"/>
+          </g></g>
+          <g data-cap="THE CALLER EARNS|A SHARE OF THE POT."></g>
+        </g></g>
+
+        <!-- ============ SCENE 5: THE SILOS ============ -->
+        <g class="scene" id="s5"><g class="cam">
+          <rect width="1600" height="900" fill="url(#sky)"/>
+          <g id="s5rays"></g>
+          <rect x="0" y="700" width="1600" height="200" fill="#2b2926"/>
+          <path d="M0,700 H1600" stroke="#0b0a09" stroke-width="6"/>
+          <path d="M1180,247 L1300,247 L1300,140 L1640,140" stroke="#0b0a09" stroke-width="32" fill="none" stroke-linejoin="round"/>
+          <path d="M1180,247 L1300,247 L1300,140 L1640,140" stroke="#6e6a62" stroke-width="20" fill="none" stroke-linejoin="round"/>
+          <g id="silos"></g>
+          <rect x="250" y="236" width="940" height="22" fill="#6e6a62" stroke="#0b0a09" stroke-width="5"/>
+          <rect x="444" y="214" width="14" height="24" fill="#0b0a09"/><rect x="922" y="214" width="14" height="24" fill="#0b0a09"/>
+          <path d="M215,372 H1165" stroke="#d3281c" stroke-width="5" stroke-dasharray="16 10"/>
+          <rect x="1162" y="352" width="118" height="40" fill="#d3281c" stroke="#0b0a09" stroke-width="4"/>
+          <text x="1221" y="381" text-anchor="middle" font-size="24" letter-spacing="3" fill="#fff">GOAL</text>
+          <g id="potBoard">
+            <rect x="390" y="62" width="600" height="153" fill="#0b0a09" stroke="#ece7d8" stroke-width="4"/>
+            <rect x="400" y="72" width="580" height="133" fill="none" stroke="#ece7d8" stroke-width="1.5"/>
+            <text x="690" y="104" text-anchor="middle" class="ty" font-size="23" letter-spacing="6" fill="#ece7d8">THE PEOPLE'S POT</text>
+            <g id="potNumG"><text id="potNum" x="690" y="190" text-anchor="middle" font-size="92" fill="#ece7d8">$100</text></g>
+          </g>
+          <g id="burst"></g>
+          <g id="s5rb"></g>
+          <g id="sign">
+            <line x1="1290" y1="528" x2="1290" y2="600" stroke="#0b0a09" stroke-width="8"/>
+            <rect x="1168" y="408" width="216" height="124" fill="#ece7d8" stroke="#0b0a09" stroke-width="5"/>
+            <text x="1276" y="448" text-anchor="middle" font-size="23" letter-spacing="2" fill="#0b0a09">A 2.0% SHARE</text>
+            <text x="1276" y="506" text-anchor="middle" font-size="44" fill="#d3281c" data-max="190">= $2,000</text>
+          </g>
+          <g data-cap="AT $100,000 THE WHOLE|POT IS PAID OUT."></g>
+        </g></g>
+
+        <!-- ============ END CARD ============ -->
+        <g class="scene" id="sEnd"><g class="cam">
+          <rect width="1600" height="900" fill="#0b0a09"/>
+          <rect x="215" y="70" width="1170" height="750" fill="none" stroke="#ece7d8" stroke-width="5"/>
+          <rect x="231" y="86" width="1138" height="718" fill="none" stroke="#ece7d8" stroke-width="1.5"/>
+          <text x="800" y="150" text-anchor="middle" class="ty" font-size="26" letter-spacing="6" fill="#b8b3a5">A CORRECTION FROM THE COMMITTEE</text>
+          <g id="eMy"><text x="800" y="318" text-anchor="middle" font-size="124" fill="#8d897e" data-max="1000">MY TRADE</text></g>
+          <rect id="eStrike" x="440" y="262" width="720" height="18" fill="#d3281c" transform="rotate(-2 800 271)"/>
+          <g id="eOur"><text x="800" y="490" text-anchor="middle" font-size="156" fill="#ece7d8" data-max="1060"><tspan fill="#d3281c">OUR</tspan> TRADE</text></g>
+          <g id="eTweet"><text x="800" y="602" text-anchor="middle" font-size="40" letter-spacing="2" fill="#ece7d8" data-max="1040">TWEET @TRYCOMMUNIST. IT COSTS $0.</text></g>
+          <text id="eEnd" x="800" y="720" text-anchor="middle" class="ty" font-size="26" letter-spacing="3" fill="#b8b3a5">END OF REEL. THE REEL STARTS AGAIN.</text>
+          <circle id="cue" cx="1320" cy="140" r="20" fill="#ece7d8"/>
+        </g></g>
+      </svg>

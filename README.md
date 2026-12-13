@@ -11,7 +11,7 @@ The app's agent and its creator shape it together; releases reach the live app t
   Replace it with the app, and add pages as routes in `src/App.tsx`.
 - `src/components/ui/` holds ready shadcn/ui components (Button, Card, Field, Input, Dialog, Sheet, DropdownMenu, Tabs, Empty, Skeleton, Toaster and more).
   More: `npx shadcn@latest add <name>`.
-- `src/components/app-shell.tsx`, `user-button.tsx` and `error-boundary.tsx` are the app frame, the sign-in button with its account menu, and the crash screen.
+- `src/components/site-shell.tsx`, `user-button.tsx` and `error-boundary.tsx` are the app frame, the sign-in button with its account menu, and the crash screen.
 - `src/lib/bounded.ts` is the OpenApps client, already set up.
   It loads the SDK only when something first uses it.
 - `src/hooks/use-user.ts` and `src/hooks/use-live.ts` give components the signed-in user and live data.
@@ -73,7 +73,7 @@ Use as they are (no need to open):
   Never edit it and never install `@bounded-sh/client`.
 - `src/hooks/use-user.ts`: `useUser()` returns `{ user: { id, address, email, isAnonymous } | null, loading, signInError }`.
 - `src/hooks/use-live.ts`: `useLive<T>(path | null, { filter?, sort?, limit? })` returns `{ data, loading, error }`; a collection path gives `T[]` (each with `id`), a document path `T | null`, and a null path waits.
-- `src/components/app-shell.tsx`: `<AppShell title actions? width?>` with width `narrow`, `default` (the default) or `wide`; a sticky header whose title links home.
+- `src/components/site-shell.tsx`: `<SiteShell>` with the header (emblem, places, sign-in) and the footer; `PageTitle` and `Section` for page headings.
   `user-button.tsx`: `<UserButton />`, no props.
   `error-boundary.tsx`; `src/lib/utils.ts` exports `cn(...)`.
 - `src/components/ui/<file>`: button (`variant` default, outline, secondary, ghost, destructive, link; `size` default, xs, sm, lg, icon, icon-xs, icon-sm, icon-lg; `asChild`), badge (`variant` default, secondary, destructive, outline, ghost, link), card (`size` default or sm; CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter), dialog (DialogTrigger, DialogContent with `showCloseButton`, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose), alert-dialog, sheet (SheetContent `side`), field (Field `orientation` vertical, horizontal or responsive; FieldLabel, FieldDescription, FieldError with `errors`, FieldGroup, FieldSet, FieldLegend), input, textarea, label, select, checkbox, radio-group, switch, slider, toggle, toggle-group, tabs (TabsList `variant` default or line), item, empty (EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent), skeleton, spinner, progress, separator, scroll-area, avatar, tooltip, popover, dropdown-menu, alert (`variant` default or destructive) and sonner (`Toaster`; call `toast()` from `sonner`).

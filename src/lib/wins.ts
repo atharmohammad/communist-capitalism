@@ -1,7 +1,7 @@
 // A caller's winning calls, and the words to share one. Every number is the trade's own record.
 
 import { BOT_HANDLE, tradeReturnPct, type Trade } from "@/lib/data"
-import { PLATFORM_URL } from "@/lib/mode"
+import { siteUrl } from "@/lib/mode"
 import { gainPct, sharePct } from "@/lib/shares"
 
 /** Closed trades that won, newest first. */
@@ -27,7 +27,7 @@ export function winLine(t: Trade): string {
 
 /** The page a shared win links to: that call's receipt. */
 export function callUrl(callId: string): string {
-  return `${PLATFORM_URL}/calls/${callId}`
+  return `${siteUrl()}/calls/${callId}`
 }
 
 /** The words of the post, which the person can still edit on X. `share` is the caller's share of the pot now, in percent. */
