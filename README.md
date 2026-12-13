@@ -101,7 +101,7 @@ Deploy your own copy on OpenApps:
 5. Link the bot's X account in the app's Settings on OpenApps. The functions read tags and post replies through that link, so there is no X key to set.
 6. `openapps site build`, then `openapps site deploy ./dist`.
 
-Keys are listed in `.env.example`. There is one secret, `COINGECKO_API_KEY`, and it lives in the app's secret store, never in a file in this repo.
+Keys are listed in `env.example`: copy `env.example` to `.env`. There is one secret, `COINGECKO_API_KEY`, and it lives in the app's secret store, never in a file in this repo.
 
 Two honest notes. The repo is the site, the rules and the functions. The judge and trader is the app's AI agent on OpenApps, which follows `OPENAPPS.md` and `docs/trading.md`: the code alone reads tags and prices but never trades. And these deploy steps are the ones this app uses for its own previews and releases. Nobody has yet run them from a fresh clone into a new account.
 
