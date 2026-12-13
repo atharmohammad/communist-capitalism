@@ -49,7 +49,7 @@ In this order, for each new tag, oldest first:
 1. Its own posts, a tag already stored, and a handle that is blocked: skipped, no reply.
 2. A handle the bot does not listen to: skipped, no reply.
 3. The tag is read for which token and which direction it asks for (see "How a tag is read" below). Chatter, thanks and comments that ask for no trade are skipped: no reply, no strike. A tag that reads as a call but leaves the token or the direction missing or unsure gets a reply that asks for it, and counts as incomplete: reply on 1 to 4, warn on 5, block for 7 days from 6.
-4. No sign-in is needed (since 2026-12-12): a handle that never connected on the site is taken like any other. The day's caps apply (`functions/lib/caps.ts`): 10 tags a handle, 3 set replies a handle, 250 set replies, 400 market reads and 100 calls handed to the agent. Past a cap the reader does less and says nothing.
+4. No sign-in is needed (since 2026-12-12): a handle that never connected on the site is taken like any other. The day's caps apply (`functions/lib/caps.ts`): 15 tags a handle, 15 set replies a handle, 250 set replies, 400 market reads and 100 calls handed to the agent. Past a cap the reader does less and says nothing.
 5. Another caller's call on the same token is still new or taken: dropped with a reply. The same caller repeating their own live call is skipped.
 6. No pool found for the address: dropped with a reply.
 7. A hard rule fails (liquidity, pool age): dropped with a reply that gives the number and the floor.

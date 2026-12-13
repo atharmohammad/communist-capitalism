@@ -3,9 +3,9 @@
 // X itself charges per tag read and per reply posted; the app's X limits (reads and posts a day) sit above these.
 
 /** Tags from one handle the reader looks at in a day. Past it that handle's tags are skipped unread: no AI, no lookup, no reply. */
-export const TAGS_PER_HANDLE_DAY = 10
+export const TAGS_PER_HANDLE_DAY = 15
 /** Set replies (asks and drops) the reader posts to one handle in a day. Past it that handle's tags are handled without a reply. */
-export const REPLIES_PER_HANDLE_DAY = 3
+export const REPLIES_PER_HANDLE_DAY = 15
 /** Set replies the reader posts in a day, to everyone together. Past it drops are recorded without a reply. */
 export const READER_REPLIES_PER_DAY = 250
 /** Market data reads the reader makes in a day. Past it a call is skipped unrecorded. */

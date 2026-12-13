@@ -73,8 +73,8 @@ check("the count is kept for the day", r.store.get(`botstate/h-flooder-${day}`)?
 
 // 5. One handle sends many calls the hard rules refuse: it gets a few set replies, then silence, and the calls stay on record.
 flood = Array.from({ length: 8 }, () => tag("thinpools", `@trycommunist long ${M2}`))
-r = await run(flood)
-check(`one handle, 8 refused calls: ${REPLIES_PER_HANDLE_DAY} replies at most`, r.replies.length === REPLIES_PER_HANDLE_DAY, r.replies.length)
+r = await run(flood, [[`botstate/hr-thinpools-${day}`, { n: REPLIES_PER_HANDLE_DAY - 3 }]])
+check(`one handle, 8 refused calls with 3 replies left of ${REPLIES_PER_HANDLE_DAY}: 3 replies`, r.replies.length === 3, r.replies.length)
 check("all 8 are on record as dropped", flood.every((p) => r.store.get(`calls/${p.id}`)?.status === "dropped"))
 
 // 6. The day's reply cap for everyone: once reached, drops are recorded without a reply.
