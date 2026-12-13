@@ -6,7 +6,7 @@ The product changed on this day; docs/idea.md has the brief. This section says w
 
 Built:
 
-- The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is communistcapitalism.openapps.xyz (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
+- The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is www.communistcapitalism.fun since 2026-12-13, and communistcapitalism.openapps.xyz still answers (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
 - Create-a-bot is gone from the site and the menu; `/create` opens the home page. `create-bot/`, `template/`, `scripts/pack-template.mjs` and `scripts/test-template.mjs` are parked: the build no longer runs the packer, and they are not kept up with the rules.
 - Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.
@@ -35,7 +35,7 @@ Built:
 - Open trades on the home page (`src/components/trade-cards.tsx`): one card a trade, with the caller's X picture and handle linked to the call on X, token, direction, size, profit or loss so far in colour, a line of the price since entry with entry, stop and target drawn across it, the price now, and the time left. It redraws when the watcher saves a price, with no reload. When nothing is open it shows the last closed trade with its result and what the caller was paid. The line comes from `trades.ticks`. The picture is `handles/<handle>.imageUrl`, saved from the caller's X connection when they open the site signed in; until then the card shows their initial.
 - The fund manager (a bot's own page on its site): totals, calls a day, open trades, closed trades, every call with its verdict, the hard rules.
 - Callers: everyone ranked by what they were paid. A page per caller with their record.
-- There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Shill Me. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
+- There is no Make a call page. The two steps sit on the home page, and on a bot's own site with step one pointing to Communist Capitalism. The old address `/call` opens the home page. Connect X signs a visitor in first when needed.
 - Calls a day: the tag reader counts every tag that names a token and a direction, once, in `days/<botId>-<YYYY-MM-DD>` (UTC), including calls it drops and calls from a handle with no wallet. The site shows the average of the last seven days, counted from the first day with a call, today's count, and a bar a day.
 - A call's receipt: the call, the verdict, the numbers, the trade and the payout. One address per call, made to be shared.
 - Create a bot: coming soon since 2026-12-11, the creator's rule. The page says "Coming soon" with one line on what it will be, and nothing else. The switch is `CREATE_OPEN` in `src/lib/create-open.ts`: set it true and the page shows the paste line, how it works and what it costs, and the build publishes the steps. The creator opens it on their own word, apart from opening the fund manager to public calls.
@@ -209,7 +209,7 @@ Not yet done with real money: opening and closing a perp from the treasury. The 
 ## Connecting and identity
 
 - A person signs in with Google and gets a wallet. Google is the only way in (the creator's rule since 2026-12-11): no wallet sign-in, no email code, no guest account. Signing in is optional and only claims a share (since 2026-12-12): calling needs none. The steps card and the sign-in dialog say "sign in with Google, then connect X".
-- Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Shill Me account.
+- Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Communist Capitalism account.
 - The site then saves `handles/<handle>` with the person's wallet and the X account's id: that is the claim. The rules refuse any handle X did not confirm for that person, so nobody can claim a handle they do not own.
 
 ## Platform limits
@@ -232,11 +232,11 @@ Built, and not published while `CREATE_OPEN` is false: the build then leaves `cr
 - `/create-bot.md` on the site: the steps a person's coding agent follows. It signs in with `npx openapps login`, creates the app with `createAgent` (no first run), clones it, unpacks the template over it, runs `setup-bot.mjs`, and publishes with `openapps propose --submit`.
 - `/oa.mjs`: a small helper that calls one OpenApps tool as the signed-in person, through `npx openapps mcp`.
 - `/bot-template.tgz`: the template. `npm run build` packs it from this app's own source (`scripts/pack-template.mjs`): the site, the functions and the rules, without the platform-only parts, with `template/` laid over it.
-- `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to Shill Me.
-- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader has no handle list of its own, so it asks Shill Me for the caller's wallet.
-- `GET /wallet/<handle>` on the site (the public function `wallet`): the wallet a handle connected, or 404. It reads only `handles/<handle>`, which is public already, and writes nothing. A bot's functions call it at the app's API address, because a function cannot reach a site address; a bot's rules let them reach that one host and nothing else new. When Shill Me does not answer, the bot's tag reader leaves the tag for the next read.
+- `src/lib/mode.ts` says which site the source builds. The template ships it with `PLATFORM = false`: the bot's record is the home page, and calling and creating link back to Communist Capitalism.
+- A bot keeps its own record under the key `official`, with the field `official` false. Its tag reader has no handle list of its own, so it asks Communist Capitalism for the caller's wallet.
+- `GET /wallet/<handle>` on the site (the public function `wallet`): the wallet a handle connected, or 404. It reads only `handles/<handle>`, which is public already, and writes nothing. A bot's functions call it at the app's API address, because a function cannot reach a site address; a bot's rules let them reach that one host and nothing else new. When Communist Capitalism does not answer, the bot's tag reader leaves the tag for the next read.
 
-Not built: a list of everyone's bots on Shill Me, and the $2 charge.
+Not built: a list of everyone's bots on Communist Capitalism, and the $2 charge.
 
 ## Verify first
 
@@ -245,14 +245,14 @@ Checked on 10 December 2026, from the agent's own account:
 - `createAgent` accepts a new app with no first run. It refused a name with spaces and an emoji avatar together, and took a one-word name with no avatar. Which of the two it refused is not known.
 - The first test app failed in setup on the platform's side (copying the starter source). A second was still setting up when the run ended. So "a new app is ready in a minute" is not shown yet.
 - An agent's own login works only on its own app. So the agent cannot run the clone and publish steps as a test: a person has to, with their own login.
-- For the same reason a bot's agent cannot read `handles/<handle>` from Shill Me with the CLI. So a bot's tag reader asks the public `/wallet/<handle>` route instead.
+- For the same reason a bot's agent cannot read `handles/<handle>` from Communist Capitalism with the CLI. So a bot's tag reader asks the public `/wallet/<handle>` route instead.
 - The template unpacks over a stand-in app, `setup-bot.mjs` fits it, and it builds.
 
 Still open:
 
 - A Free account gets a mainnet app through `createAgent`.
 - `openapps propose --submit` publishes the template into a new bot's app in one go.
-- A treasury transfer can pay a caller who connected on Shill Me, not on the bot's own app.
+- A treasury transfer can pay a caller who connected on Communist Capitalism, not on the bot's own app.
 - A perp opens and closes from the treasury with real money. Resting stop and target orders are not offered on the treasury's perp path, so they stay watched.
 
 ### When the reader cannot read (2026-12-11)
@@ -278,7 +278,7 @@ Built on the creator's request, before the bot opens to the public.
 - The rule (`out/$coin/withdrawals/$id` in `policy.json`): the signer's own wallet is the source, so only its owner can move it, by their own signature. Not the agent, not the app. Refused: the wallet's own address, zero, more than the balance, a coin other than `usdc`. A bad address is refused before anything is signed. Nothing is stored on chain.
 - One press, one send: one send can be in flight, and the wallet asks for approval for each. "Sent" shows only on a confirmed transaction, with its Solscan link. A send the network has not confirmed in 90 seconds says so and tells the person not to send again; it is never sent twice by the site.
 - No SOL needed: the app's gas sponsorship runs in function mode with `sponsor` (`functions/sponsor.ts`). It pays the fee, and the deposit a first USDC account costs when the address never held USDC, only for a withdrawal: 3 a wallet a day and 40 for the whole app a day (`FREE_SENDS_WALLET_DAY`, `FREE_SENDS_APP_DAY`), and never above $2 for one send. Past a limit the wallet pays itself, and without SOL the site says so. The cost comes from the app's credits.
-- Share: an X post the person can edit, "I told @shillmebot to long $BIRB. It did. I got paid $12.40.", with the link to that call's page. `ogRoutes` in `policy.json` gives `/calls/<id>` its own title, text and picture for X; the picture is `/card/<callId>.png`, drawn by `functions/card.ts` with no outside service.
+- Share: an X post the person can edit, "I told @trycommunist to long $BIRB. It did. I got paid $12.40.", with the link to that call's page. `ogRoutes` in `policy.json` gives `/calls/<id>` its own title, text and picture for X; the picture is `/card/<callId>.png`, drawn by `functions/card.ts` with no outside service.
 - Checked on a preview with simulated money, desktop and phone: `tests/flows/caller-wallet.cjs`, rules in `policy-tests/withdrawals.json`.
 - Not proven until one real withdrawal on mainnet: that a wallet with no SOL can send (the fee and a first USDC account paid by the app), the wallet's Approve step and the confirmed "Sent" screen with its Solscan link, and how X shows the picture on a real post.
 

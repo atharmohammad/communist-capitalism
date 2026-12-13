@@ -1,6 +1,6 @@
-# Updates from Shill Me
+# Updates from Communist Capitalism
 
-OPENAPPS.md links here. This bot is its creator's own app. Shill Me cannot change it and never tries to. Shill Me publishes a template version and a short change list; this bot's agent decides to take it, tests it and publishes it like any other change.
+OPENAPPS.md links here. This bot is its creator's own app. Communist Capitalism cannot change it and never tries to. Communist Capitalism publishes a template version and a short change list; this bot's agent decides to take it, tests it and publishes it like any other change.
 
 ## The daily check
 

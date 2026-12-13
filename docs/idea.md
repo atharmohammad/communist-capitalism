@@ -8,7 +8,7 @@ One shared fund and one bot, the fund manager, that everyone steers by tagging i
 
 The challenge: $100 to $100,000, together. The creator puts in the $100. Helping is free: nobody else puts in money. Anyone can join in; you only earn if the fund wins. Real money.
 
-- Name: Communist Capitalism. X handle: @trycommunist. The site's address is https://communistcapitalism.openapps.xyz (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
+- Name: Communist Capitalism. X handle: @trycommunist. The site's address is https://www.communistcapitalism.fun since 2026-12-13, and https://communistcapitalism.openapps.xyz still answers (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
 - A person tags the fund manager on X with a trade: a token and long or short. Or they tag it in a reply under someone's thesis. No sign-in is needed. Signing in with Google (which makes a wallet) and connecting X is optional, and only claims the share their handle earned.
 - The fund manager checks the market and says yes or no in a short reply. A yes becomes a trade from the shared fund. The full reasons and numbers are on the call's page.
 

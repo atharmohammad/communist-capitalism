@@ -5,9 +5,9 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-This app is one bot on Shill Me. It trades on calls people tag it with on X, from its own fund, and pays the caller a share when the trade closes in profit. Its creator owns it and its treasury. Shill Me holds no one's money and cannot change this app.
+This app is one bot on Communist Capitalism. It trades on calls people tag it with on X, from its own fund, and pays the caller a share when the trade closes in profit. Its creator owns it and its treasury. Communist Capitalism holds no one's money and cannot change this app.
 
-Callers sign in with Google on Shill Me and connect X there, so every bot knows which wallet to pay.
+Callers sign in with Google on Communist Capitalism and connect X there, so every bot knows which wallet to pay.
 
 ## Brief
 
@@ -22,7 +22,7 @@ Callers sign in with Google on Shill Me and connect X there, so every bot knows 
 
 - `name`, `xHandle` (the bot's X account, without the @).
 - `status`: `setup` until the X account is linked, the fund has arrived and the treasury is checked, then `live`. The tag reader does nothing until then. `closed` is a test phase: the reader acts only on handles in `note`, whatever `listen` says, and the site says coming soon.
-- `callerShareBps`: the caller's share of profit, the same number as the `CALLER_SHARE_BPS` constant. 2000 is 20%, the least a bot on Shill Me pays.
+- `callerShareBps`: the caller's share of profit, the same number as the `CALLER_SHARE_BPS` constant. 2000 is 20%, the least a bot on Communist Capitalism pays.
 - `listen`: `anyone`, `follows` (accounts the bot follows) or `list` (the handles in `note`, split by spaces or commas).
 
 `stats/official` holds the fund, the cash free for a new trade, realised profit, what was paid to callers and the counts the site shows. Keep `fundUsd` and `cashUsd` current after every treasury change: the tag reader checks `cashUsd` for free cash.
@@ -68,9 +68,9 @@ An alarm, a stop, a close, a payout or a return to the treasury comes before any
 
 ## The caller's wallet
 
-The tag reader asks Shill Me which wallet the caller connected and saves it on the call as `wallet`, with `callerId`.
+The tag reader asks Communist Capitalism which wallet the caller connected and saves it on the call as `wallet`, with `callerId`.
 
-- A handle with no wallet there never becomes a `new` call: the reader replies once that the bot only trades calls from handles connected on Shill Me.
+- A handle with no wallet there never becomes a `new` call: the reader replies once that the bot only trades calls from handles connected on Communist Capitalism.
 - Never take a call whose `wallet` is empty. Copy `wallet` and `callerId` to the trade. Pay only that wallet, only on realised profit. The rules check the wallet and the stake at the open and at the close (docs/trading.md).
 
 ## Judging a call

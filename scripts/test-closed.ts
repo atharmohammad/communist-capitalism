@@ -4,7 +4,7 @@
 import readMentions, { listedHandles } from "../functions/readMentions.ts"
 
 const M = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
-const tag = (id: string, authorUsername: string, text = `@shillmebot long ${M}`) => ({ id, authorUsername, text, createdAt: new Date().toISOString() })
+const tag = (id: string, authorUsername: string, text = `@trycommunist long ${M}`) => ({ id, authorUsername, text, createdAt: new Date().toISOString() })
 
 /** A market that passes the hard rules, so a test never reaches the network. */
 const GOOD = { symbol: "TEST", hardRules: { pass: true, long: { venue: "spot" }, short: { pass: false } } }
@@ -35,11 +35,11 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
   if (!ok) bad++
   console.log(ok ? "ok  " : "FAIL", name, detail === undefined ? "" : JSON.stringify(detail))
 }
-const base = { name: "Shill Me fund manager", xHandle: "shillmebot", official: true, callerShareBps: 5000 }
+const base = { name: "Communist Capitalism fund manager", xHandle: "trycommunist", official: true, callerShareBps: 5000 }
 const onlyCursor = (writes: string[]) => writes.every((w) => w === "botstate/mentions")
 
 // X refuses the read (the 09:03 UTC tag on 2026-12-11: the account link had stopped working). Never "no new tags".
-const open = { name: "Shill Me fund manager", xHandle: "shillmebot", official: true, callerShareBps: 5000, status: "closed", note: "friend" }
+const open = { name: "Communist Capitalism fund manager", xHandle: "trycommunist", official: true, callerShareBps: 5000, status: "closed", note: "friend" }
 let f = await run(open, [], async () => ({ ok: false, error: "x_account_relink_required" }))
 check("X refuses the read, as an answer: the run says so", f.out.ok === false && f.out.error === "x_account_relink_required", f.out)
 check("X refuses the read: the reason is recorded", f.store.get("botstate/reader")?.value === "x_read:x_account_relink_required" && f.store.get("botstate/reader")?.n === 1, f.store.get("botstate/reader"))
@@ -55,7 +55,7 @@ f = await run(open, [])
 check("a good empty read writes nothing", f.writes.length === 0, f.writes)
 
 // Not open, empty list: a full call, an unreadable tag and plain chatter from strangers.
-let r = await run({ ...base, status: "closed", listen: "anyone", note: "" }, [tag("1", "stranger"), tag("2", "Other_One", "@shillmebot buy this"), tag("3", "third", "gm")])
+let r = await run({ ...base, status: "closed", listen: "anyone", note: "" }, [tag("1", "stranger"), tag("2", "Other_One", "@trycommunist buy this"), tag("3", "third", "gm")])
 check("closed, empty list: three strangers ignored", r.out.ignored === 3 && r.out.passed === 0 && r.out.dropped === 0 && r.out.incomplete === 0, r.out)
 check("closed, empty list: no reply sent", r.replies.length === 0, r.replies)
 check("closed, empty list: no call, caller or day record, no doorbell", onlyCursor(r.writes), r.writes)

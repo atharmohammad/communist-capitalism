@@ -88,7 +88,7 @@ export const plain = (path, body) => (path === "index.html" ? Buffer.from(body.t
 export const appIdOf = (html) => html.match(/<meta name="bounded-app-id" content="([^"]*)"/)?.[1] ?? ""
 export const withAppId = (html, id) => html.replace(APP_ID, `$1${id}$2`)
 
-/** Reads a .tgz made by Shill Me's packer: path -> Buffer. Regular files only; anything else is refused. */
+/** Reads a .tgz made by Communist Capitalism's packer: path -> Buffer. Regular files only; anything else is refused. */
 export function untar(gz) {
   const tar = gunzipSync(gz)
   const files = new Map()

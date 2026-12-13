@@ -1,5 +1,5 @@
 {
-  "note": "Addresses and ids that are Shill Me's own. None may appear in the bot template: scripts/pack-template.mjs refuses to pack and scripts/test-template.mjs fails when one does. The agent, BOT, TREASURY and app id are read from policy.json and openapps.json as well. Add any new address of ours here.",
+  "note": "Addresses and ids that are Communist Capitalism's own. None may appear in the bot template: scripts/pack-template.mjs refuses to pack and scripts/test-template.mjs fails when one does. The agent, BOT, TREASURY and app id are read from policy.json and openapps.json as well. Add any new address of ours here.",
   "addresses": {
     "agent": "FfA2eAK4ADbnXzg17FzZjCNQBUcevZBDnxUoiT4nom6E",
     "bot": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",

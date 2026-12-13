@@ -1,4 +1,4 @@
-// Fits the Shill Me bot template to the app it was unpacked into.
+// Fits the Communist Capitalism bot template to the app it was unpacked into.
 // Run it once from the root of the app's clone, after unpacking the template over it:
 //   node setup-bot.mjs --share 20
 // --share is the caller's share of profit in percent, the number the creator picked: 20 at least.
@@ -37,7 +37,7 @@ if (shareArg !== null) {
   shareBps = Math.round(percent * 100)
 }
 if (shareBps === null) fail("Say the caller's share the creator picked: node setup-bot.mjs --share 20")
-if (shareBps < 2000) fail("The caller's share is 20% at least. A bot on Shill Me never pays less.")
+if (shareBps < 2000) fail("The caller's share is 20% at least. A bot on Communist Capitalism never pays less.")
 if (shareBps > 10000) fail("The caller's share cannot be more than 100%.")
 
 // The bot's code writes as its own address. A fresh one is made here and its key is thrown away:

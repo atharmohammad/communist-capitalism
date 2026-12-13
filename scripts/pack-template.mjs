@@ -5,7 +5,7 @@
 //       src/lib/create-open.ts is true; while it is false it removes them, so the live site serves none.
 //   node scripts/pack-template.mjs --out <folder> [--base <site address>] [--api <api address>]
 //       Writes the four files to a local folder whatever CREATE_OPEN says, for testing while closed.
-//       --base replaces Shill Me's site address in the steps and the template; --api replaces the address
+//       --base replaces Communist Capitalism's site address in the steps and the template; --api replaces the address
 //       a bot's code asks for a caller's wallet.
 //
 // The template is this app's own source with the platform-only parts left out, the files under
@@ -84,7 +84,7 @@ delete policy["profiles/$userId"]
 delete policy["handles/$handle"]
 delete policy.auth?.connections
 delete policy.functions.wallet
-// Callers hold their money on Shill Me, so a bot has no withdrawals, win banner or share picture of its own.
+// Callers hold their money on Communist Capitalism, so a bot has no withdrawals, win banner or share picture of its own.
 delete policy.functions.card
 delete policy.functions.sponsor
 delete policy["seen/$userId"]
@@ -92,7 +92,7 @@ delete policy["out/$coin/withdrawals/$id"]
 delete policy.ogRoutes
 delete policy.constants.FREE_SENDS_WALLET_DAY
 delete policy.constants.FREE_SENDS_APP_DAY
-// A bot's code calls Shill Me's wallet lookup, so its functions may reach that one address.
+// A bot's code calls Communist Capitalism's wallet lookup, so its functions may reach that one address.
 for (const egress of policy.boundaries.egress) egress.allow.push(new URL(api).hostname)
 // setup-bot.mjs sets the first three. TREASURY stays unset until the bot's agent has checked it.
 policy.constants = { ...policy.constants, AGENT_ADDRESS: "SET_BY_SETUP_BOT", BOT: "SET_BY_SETUP_BOT", CALLER_SHARE_BPS: "SET_BY_SETUP_BOT", TREASURY: "UNSET", TREASURY_CHECKED: false }
@@ -111,7 +111,7 @@ lock("fundpays/$id", "@newData.to == @const.TREASURY")
 lock("fundbuys/$id", "@newData.usdcIn > 0")
 must(policy["closes/$tradeId"].rules.create.includes("@const.CALLER_SHARE_BPS // 10000"), "the closes rule no longer uses CALLER_SHARE_BPS")
 must(policy["closes/$tradeId"].rules.create.includes("get(/fundbuys/$tradeId).wallet"), "the closes rule no longer checks the buy record")
-// A bot keeps no list of connected handles: the wallet a caller connected on Shill Me is saved on the call by the tag reader.
+// A bot keeps no list of connected handles: the wallet a caller connected on Communist Capitalism is saved on the call by the tag reader.
 {
   const rules = policy["trades/$tradeId"].rules
   const ours = "get(/handles/@newData.handle).wallet"
@@ -131,7 +131,7 @@ text(
   "index.html",
   plain("index.html", readFileSync(join(stage, "index.html")))
     .toString("utf8")
-    .replace(/<title>[^<]*<\/title>/, "<title>A bot on Shill Me</title>")
+    .replace(/<title>[^<]*<\/title>/, "<title>A bot on Communist Capitalism</title>")
     .replace(/(<meta name="description" content=")[^"]*(")/, "$1A bot that trades on calls made on X and pays the caller a share of the profit.$2")
 )
 text(".gitignore", readFileSync(join(stage, ".gitignore"), "utf8").trimEnd() + "\n\n# Left by update-bot.mjs for a merge by hand; delete after.\n.template-new/\n")

@@ -10,7 +10,7 @@
       "address": "holder",
       "x": {
         "id": "99",
-        "handle": "shillmebot"
+        "handle": "trycommunist"
       }
     },
     "Xavi": {
@@ -33,7 +33,7 @@
       "path": "bots/official",
       "data": {
         "name": "Fund manager",
-        "xHandle": "shillmebot",
+        "xHandle": "trycommunist",
         "ownerId": "agent",
         "official": true,
         "status": "closed",
@@ -48,7 +48,7 @@
     },
     {
       "op": "set",
-      "path": "handles/shillmebot",
+      "path": "handles/trycommunist",
       "data": {
         "userId": "holder",
         "wallet": "holder"
@@ -73,7 +73,7 @@
     },
     {
       "op": "expect",
-      "expr": "get(/handles/shillmebot) == null"
+      "expr": "get(/handles/trycommunist) == null"
     }
   ]
 }

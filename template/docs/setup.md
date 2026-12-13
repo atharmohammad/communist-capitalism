@@ -8,7 +8,7 @@ They are constants in `policy.json`. A template update never changes them.
 
 - `AGENT_ADDRESS`: this app's agent. Set when the template was put in.
 - `BOT`: the identity the bot's code writes as (the tag reader and the price watcher). Made fresh for this bot when the template was put in; nobody holds a key for it.
-- `CALLER_SHARE_BPS`: the caller's share of profit the creator picked. 2000 is 20%, the least a bot on Shill Me pays. `bots/official.callerShareBps` must say the same number.
+- `CALLER_SHARE_BPS`: the caller's share of profit the creator picked. 2000 is 20%, the least a bot on Communist Capitalism pays. `bots/official.callerShareBps` must say the same number.
 - `TREASURY` and `TREASURY_CHECKED`: where money leaving the bot's `fund` account goes. The template ships them unset, and the rules refuse every spot buy and every payment to the treasury until both are set.
 
 ## First run

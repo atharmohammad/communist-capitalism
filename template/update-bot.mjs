@@ -1,4 +1,4 @@
-// Checks for, and applies, a newer version of the Shill Me bot template. See docs/updates.md.
+// Checks for, and applies, a newer version of the Communist Capitalism bot template. See docs/updates.md.
 //   node update-bot.mjs --check            reads the published version file; changes nothing
 //   node update-bot.mjs --apply            brings this bot to the published version
 //   ... --from <address | folder>          read from there instead of the address in template.json
@@ -15,7 +15,7 @@ const done = (code, out) => {
   process.exit(code)
 }
 if (!mode) done(2, { ok: false, error: "usage: node update-bot.mjs --check | --apply [--from <address | folder>]" })
-if (!existsSync("template.json")) done(1, { ok: false, error: "template.json is missing: this folder was not made from the Shill Me bot template." })
+if (!existsSync("template.json")) done(1, { ok: false, error: "template.json is missing: this folder was not made from the Communist Capitalism bot template." })
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"))
 const installed = readJson("template.json")
