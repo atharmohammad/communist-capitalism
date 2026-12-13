@@ -56,7 +56,7 @@ export function PotNumbers({ pot }: { pot: number | null }) {
 
 // ---------------------------------------------------------------- The animated row
 
-const TWEET = "long $SOL, stop at $55"
+const TWEET = "long $SOL, it's cooking"
 
 /**
  * How it works, in three steps that play by themselves: a tweet types itself, the bot approves it and the line draws up,

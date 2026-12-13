@@ -236,7 +236,7 @@
 .flw .bh { font-size: 15px; font-weight: 700; }
 .flw .car { display: inline-block; width: 2px; height: 1em; background: #131110; margin-left: 2px; vertical-align: -2px; animation: bl 1s steps(1) infinite; }
 @keyframes bl { 50% { opacity: 0; } }
-/* The example tweet carries a stop, so the three steps need about 1170px side by side: below that they stack. */
+/* The example tweet is a full casual line, so the three steps need about 1170px side by side: below that they stack. */
 @media (max-width: 1180px) {
   .flw { flex-direction: column; align-items: flex-start; }
   .flw .ar2 { display: none; }
