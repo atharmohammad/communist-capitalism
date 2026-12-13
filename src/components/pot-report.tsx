@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo } from "react"
 
+import { useCallCount } from "@/components/facts"
 import { useLive } from "@/hooks/use-live"
 import { potUsd, type Call, type Caller, type Stats, type Trade } from "@/lib/data"
 import { potNow, potSeries, potStart, type PotPoint } from "@/lib/pot"
@@ -38,13 +39,10 @@ function markOf(call: Call, trade: Trade | undefined): Pick<Mark, "kind" | "word
 /**
  * The pot over time, from the record: what it started with, moved by every trade as its price moved and kept at each
  * result. The newest calls are marked where they came in, evenly spaced, and the line between two marks is that stretch
- * of time. Nothing here is drawn for looks: with no trade yet the line is flat at the start.
+ * of time. Nothing here is drawn for looks: with no trade yet the line is flat at the start. The line and its marks are
+ * always on the page: they once waited for the reader to scroll to them, and a page that never told them so stayed empty.
  */
 function PotChart({ trades, calls, older, start, now }: { trades: Trade[]; calls: Call[]; older: boolean; start: number; now: number }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<"drawn" | "hold" | "go">("drawn")
-  const [waiting, setWaiting] = useState(false)
-
   const view = useMemo(() => {
     const line = potSeries(trades, start)
     const clock = Math.max(Math.floor(Date.now() / 1000), line[line.length - 1]?.t ?? 0)
@@ -54,8 +52,13 @@ function PotChart({ trades, calls, older, start, now }: { trades: Trade[]; calls
     // The window opens at the start of the record, or just before the oldest call it names.
     const t0 = firstT - 1
     const v0 = all ? start : valueAt(line, t0, start)
-    const n = shown.length
-    const nodes = [{ t: t0, x: 0 }, ...shown.map((c, i) => ({ t: Math.max(c.createdAt, t0 + 1 + i), x: ((i + 1) / (n + 0.65)) * 100 })), { t: Math.max(clock, t0 + n + 2), x: 100 }]
+    // The stops along the bottom: each named call, and the close of each of their trades. They are evenly spaced, so a
+    // trade's stretch (from its call to its close) is wide enough to read, however short it was against the whole record.
+    const ids = new Set(shown.map((c) => c.id))
+    const closes = trades.filter((tr) => ids.has(tr.callId) && tr.status === "closed" && tr.closedAt).map((tr) => tr.closedAt as number)
+    const events = [...shown.map((c) => ({ t: c.createdAt, call: c as Call | null })), ...closes.map((t) => ({ t, call: null as Call | null }))].sort((a, b) => a.t - b.t)
+    const n = events.length
+    const nodes = [{ t: t0, x: 0 }, ...events.map((e, i) => ({ t: Math.max(e.t, t0 + 1 + i), x: ((i + 1) / (n + 0.65)) * 100 })), { t: Math.max(clock, t0 + n + 2), x: 100 }]
     const xAt = (t: number) => {
       if (t <= nodes[0].t) return 0
       for (let i = 1; i < nodes.length; i++) {
@@ -74,53 +77,20 @@ function PotChart({ trades, calls, older, start, now }: { trades: Trade[]; calls
     const cents = half < 20
     const d = "M" + pts.map((p) => `${xAt(p.t).toFixed(2)},${yAt(p.v).toFixed(2)}`).join(" L")
     const byCall = new Map(trades.map((t) => [t.callId, t]))
-    const marks: Mark[] = shown.map((c, i) => ({
-      x: nodes[i + 1].x,
-      y: yAt(valueAt(pts, nodes[i + 1].t, v0)),
-      token: String(c.token ?? "call").replace(/^\$/, ""),
-      ...markOf(c, byCall.get(c.id)),
-    }))
+    const marks: Mark[] = events.flatMap((e, i) =>
+      e.call
+        ? [{ x: nodes[i + 1].x, y: yAt(valueAt(pts, nodes[i + 1].t, v0)), token: String(e.call.token ?? "call").replace(/^\$/, ""), ...markOf(e.call, byCall.get(e.call.id)) }]
+        : []
+    )
     // The "now" label sits clear above the last stretch of the line, so it never covers it.
     const tail = Math.min(...pts.filter((p) => xAt(p.t) >= 76).map((p) => yAt(p.v)), yAt(now))
     return { d, marks, all, yNow: tail, top: axisUsd(v0 + half, cents), mid: axisUsd(v0, cents), low: axisUsd(v0 - half, cents) }
   }, [trades, calls, older, start, now])
 
-  // The line is drawn by default. It replays once, the first time the reader scrolls it into view (as in the reference).
-  useEffect(() => {
-    const el = box.current
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return
-    let io: IntersectionObserver | null = null
-    let timer = 0
-    const arm = () => {
-      window.removeEventListener("scroll", arm)
-      const r = el.getBoundingClientRect()
-      if (r.top < window.innerHeight && r.bottom > 0) return
-      setPhase("hold")
-      setWaiting(true)
-      io = new IntersectionObserver(
-        (es) => {
-          if (!es[0].isIntersecting) return
-          io?.disconnect()
-          setPhase("go")
-          timer = window.setTimeout(() => setWaiting(false), 1500)
-        },
-        { threshold: 0.45 }
-      )
-      io.observe(el)
-    }
-    window.addEventListener("scroll", arm, { passive: true })
-    return () => {
-      window.removeEventListener("scroll", arm)
-      io?.disconnect()
-      clearTimeout(timer)
-    }
-  }, [])
-
   const said = view.marks.map((m) => `${m.token} ${m.word}`).join(", ")
   return (
     <div
-      ref={box}
-      className={"chart" + (waiting ? " wait" : "")}
+      className="chart"
       role="img"
       aria-label={`Line chart of the pot over time. It started at ${potUsd(start)} and is ${potUsd(now)} now.${said ? ` The newest calls: ${said}.` : ""}`}
     >
@@ -135,7 +105,7 @@ function PotChart({ trades, calls, older, start, now }: { trades: Trade[]; calls
             <span>{m.token}<i>{m.word}</i></span>
           </div>
         ))}
-        <svg className={"draw" + (phase === "hold" ? " hold" : phase === "go" ? " go" : "")} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="draw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d={view.d} />
         </svg>
         <div className={"now" + (view.yNow < 16 ? " under" : "")} style={{ top: `${view.yNow}%` }}>{potUsd(now)} now</div>
@@ -162,7 +132,7 @@ export function PotReport({ stats, open, loading }: { stats: Stats | null | unde
   const start = potStart(stats, open)
   const comrades = (callers.data ?? []).filter((c) => (c.calls ?? 0) > 0 || (c.score ?? 0) > 0).length
   const text = loading || now == null ? "$-" : potUsd(now)
-  const total = stats?.calls ?? null
+  const total = useCallCount(stats)
   // The chart names at most MARKS calls; one more is read only to know whether older ones exist.
   const marks = useMemo(() => (calls.data ?? []).slice(0, MARKS), [calls.data])
   const older = (calls.data?.length ?? 0) > MARKS
@@ -188,6 +158,7 @@ export function PotReport({ stats, open, loading }: { stats: Stats | null | unde
             ) : (
               <div className="chart" aria-hidden="true" />
             )}
+            <div className="src">Data source: CoinGecko</div>
           </div>
         </div>
         <div className="rail">

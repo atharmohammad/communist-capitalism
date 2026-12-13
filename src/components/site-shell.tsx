@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router"
 
 import { Emblem } from "@/components/emblem"
+import { Facts } from "@/components/facts"
 import { JoinCard } from "@/components/join-card"
 import { UserButton } from "@/components/user-button"
 import { APP_NAME, BOT_HANDLE } from "@/lib/data"
@@ -35,7 +36,7 @@ export function Foot() {
 }
 
 /**
- * The frame of every page but the home page: the film's strip as a top bar (emblem, name, the places, the join button),
+ * The frame of every page but the home page: the film's strip as a top bar (emblem, name, the places, the join button, and the pot, goal, cost and calls under them),
  * one column, and the footer. The home page builds its own top from the film (pages/home.tsx).
  */
 export function SiteShell({ children, width = "default" }: { children: ReactNode; width?: "default" | "narrow" }) {
@@ -50,6 +51,7 @@ export function SiteShell({ children, width = "default" }: { children: ReactNode
         <div className="me">
           <UserButton />
         </div>
+        <Facts className="row" />
       </header>
       <main className={"page flex-1" + (width === "narrow" ? " thin" : "")}>
         <div className="wrap">{children}</div>

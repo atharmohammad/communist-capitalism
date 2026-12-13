@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { Link } from "react-router"
 
 import { Emblem } from "@/components/emblem"
+import { Facts } from "@/components/facts"
 import { startReel } from "@/film/reel"
 import reel from "@/film/reel.svg.html?raw"
 import { potUsd } from "@/lib/data"
@@ -10,7 +11,7 @@ import { potUsd } from "@/lib/data"
 export const tweetUrl = (handle: string) => `https://x.com/intent/post?text=${encodeURIComponent("@" + handle + " ")}`
 
 /**
- * The opening: the strip (name, the live pot, the goal, the cost, the red button) and under it the newsreel film.
+ * The opening: the strip (name, the live pot, the goal, the cost, the count of calls, the red button) and under it the newsreel film.
  * The film is the design reference's, as it is: its drawing (src/film/reel.svg.html) and its clock (src/film/reel.js).
  * It shows one example call, with example numbers. The strip above it carries the live pot.
  */
@@ -25,13 +26,7 @@ export function Hero({ handle, pot, stopped }: { handle: string; pot: number | n
         <Emblem />
         <span>Communist Capitalism</span>
       </Link>
-      <div className="facts tw">
-        <span>POT<b>{pot == null ? "$-" : potUsd(pot)}</b></span>
-        <i />
-        <span>GOAL<b>$100,000</b></span>
-        <i />
-        <span>COST TO CALL<b>$0</b></span>
-      </div>
+      <Facts pot={pot} />
       <a className="cta ru" href={tweetUrl(handle)} target="_blank" rel="noopener noreferrer" aria-disabled={stopped || undefined}>
         Tweet @{handle}
       </a>
