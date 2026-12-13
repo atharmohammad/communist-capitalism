@@ -56,7 +56,7 @@ export function PotNumbers({ pot }: { pot: number | null }) {
 
 // ---------------------------------------------------------------- The animated row
 
-const TWEET = "long $SOL 3x"
+const TWEET = "long $SOL, stop at $55"
 
 /**
  * How it works, in three steps that play by themselves: a tweet types itself, the bot approves it and the line draws up,
@@ -115,7 +115,7 @@ export function HowRow({ handle }: { handle: string }) {
         const iv = window.setInterval(() => {
           ty.textContent = TWEET.slice(0, ++k)
           if (k >= TWEET.length) clearInterval(iv)
-        }, 70)
+        }, 50)
         T.push(iv)
       })
       at(1500, () => {
