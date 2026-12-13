@@ -53,7 +53,7 @@ export function CallGuide({ className }: { className?: string }) {
             <p className="font-heading text-lg leading-none tracking-wide uppercase">Tag the bot on X</p>
             <p className="mt-1 text-sm leading-snug text-muted-foreground">That is the whole call. No sign-in. Name the token, say long or short. Or tag it in a reply under someone's thesis.</p>
             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-              <p className="min-w-0 flex-1 basis-[14rem] truncate rounded-sm border border-dashed border-input bg-background px-2.5 py-2 font-mono text-[0.8125rem] whitespace-nowrap">
+              <p className="min-w-0 flex-1 basis-[14rem] rounded-sm border border-dashed border-input bg-background px-2.5 py-2 font-mono text-[0.8125rem] leading-snug">
                 {who} long $SOL, stop at $55 <span className="text-muted-foreground">because…</span>
               </p>
               {stopped ? (
