@@ -109,7 +109,7 @@ function PotChart({ trades, calls, older, start, now }: { trades: Trade[]; calls
           <path d={view.d} />
         </svg>
         <div className={"now" + (view.yNow < 16 ? " under" : "")} style={{ top: `${view.yNow}%` }}>{potUsd(now)} now</div>
-        <div className="x0">{view.all ? "Start" : "Earlier"}</div>
+        <div className={"x0" + ((view.marks[0]?.x ?? 100) < 20 ? " near" : "")}>{view.all ? "Start" : "Earlier"}</div>
       </div>
     </div>
   )
