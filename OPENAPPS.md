@@ -78,9 +78,9 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 - A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
 - On chain: `pot/official` (all points), `shares/<handle>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's handle and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
-- The count of open trades is on chain: `book/official.open`. A buy or a perp's open record adds one; `ends/<tradeId>` (`agent/scripts/end.js`) takes one off. Write the end record at every close, win or loss.
-- The goal: `goal/official` can be written only when the treasury alone holds $100,000 in USDC, `fund` holds none and `book/official.open` is 0. Then the creator approves one move of exactly `pot/official.payUsdc` from the treasury into the account `payout`. The agent pays nobody: no record type lets it. Each handle's owner withdraws on the site, once, with the wallet saved in `handles/<handle>` (`sharedraws/<handle>`; the hook works out the amount and sends it). An unclaimed handle's part waits in `payout`. The only other way out of `payout` is back to the treasury (`payoutreturns`, `agent/scripts/payout-return.js`): only on the creator's word, filed for their approval. After the goal the bot stops: no call, no trade. On the day, post the one goal tweet, word for word as docs/trading.md gives it; the site shows the same line. Steps: docs/trading.md.
-- The BIRB loss and the WIF pass stay in the record. Nobody had a score on 2026-12-11.
+- Open trades are counted on chain (`book/official.open`): a buy or a perp's open record adds one, `ends/<tradeId>` takes one off. Write the end record at every close, win or loss.
+- The goal: `goal/official` needs $100,000 in USDC in the treasury alone, `fund` empty and no trade counted open. Then the creator approves one move of the pot into the account `payout`. The agent pays nobody: each handle's owner withdraws on the site, once (`sharedraws/<handle>`). The only other way out of `payout` is back to the treasury, on the creator's word. After the goal the bot stops: no call, no trade. On the day, post the one goal tweet, word for word. Steps: docs/trading.md.
+- The BIRB loss and the WIF pass stay in the record.
 
 ## Records the agent keeps
 
@@ -95,7 +95,7 @@ Write linked records in one batch.
 
 - One reply per call, one more at the close. A person on X, not a report: one or two short lines, one number at most and only when it is the joke. Say clearly whether you took it or passed.
 - On a win, say the caller's share grew ("you own 12.4% of the pot now"). On a loss, roast and move on.
-- Before posting, pass every reply through `checkReply` (`{ callId, kind: yes|no|win|loss, text }`): post only what comes back `ok`.
+- Before posting, pass every reply through `checkReply` (`{ callId, kind, text }`): post only what comes back `ok`.
 - No links. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
 - Read [docs/voice.md](docs/voice.md) first.
 
