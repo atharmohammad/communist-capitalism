@@ -74,7 +74,7 @@ export function Home() {
             <h2>The people's trades</h2>
             <p className="lede">Trades the bot took with the pot. Each one carries the name of the comrade who called it.</p>
             {live.shown.length ? (
-              <div className="trades">
+              <div className="trades" role="region" aria-label="The people's trades, open ones first, then newest first. Scroll sideways for older trades." tabIndex={0}>
                 {live.shown.map((trade) => <TradeCard key={trade.id} trade={trade} />)}
               </div>
             ) : tradesError ? (

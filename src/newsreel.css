@@ -115,27 +115,35 @@ section.sec.how { padding-top: 34px; }
 .stats b { font-family: var(--font-heading); font-weight: 400; font-size: 21px; letter-spacing: .02em; color: var(--w); margin: 0 3px; vertical-align: -1px; }
 .stats div b:first-child { margin-left: 0; }
 
-/* the people's trades */
-.trades { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.trade { background: var(--w); color: var(--k); display: flex; flex-direction: column; box-shadow: 7px 7px 0 #3a3733; min-width: 0; }
-.trade .top { background: var(--k); color: var(--w); border: 2px solid var(--w); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px 8px 14px; }
-.trade .top b { font-family: var(--font-heading); font-weight: 400; font-size: 20px; letter-spacing: .06em; text-transform: uppercase; }
-.trade .who { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 16px 18px 0; }
-.trade .lab { color: #4d4943; font-size: 12px; }
-.trade .by { font-family: var(--font-mono); font-size: 17px; margin-top: 3px; overflow-wrap: anywhere; }
-.trade .pnl { font-family: var(--font-heading); font-size: 34px; line-height: 1; text-align: right; white-space: nowrap; }
-.spk { position: relative; height: 92px; margin: 14px 18px 0; border-top: 1px solid #9a958a; }
-.spk svg { position: absolute; left: 0; top: 0; width: calc(100% - 62px); height: 100%; overflow: visible; }
-.spk path { fill: none; stroke: var(--k); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* the people's trades: compact cards in one row that scrolls sideways, like All calls */
+.trades { margin-top: 24px; padding: 0 0 12px; display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--m) transparent; }
+.trades:focus-visible { outline: 2px solid var(--w); outline-offset: 4px; }
+/* Three cards across with the fourth peeking in. */
+.trade { flex: 0 0 calc((100% - 42px - 64px) / 3); min-width: 0; scroll-snap-align: start; background: var(--w); color: var(--k); display: flex; flex-direction: column; }
+.trade .top { background: var(--k); color: var(--w); border: 2px solid var(--w); display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 8px 6px 11px; }
+.trade .top b { font-family: var(--font-heading); font-weight: 400; font-size: 16px; letter-spacing: .05em; text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; }
+.trade .top .tag { flex: none; font-size: 11px; padding: 5px 7px 4px; }
+.trade .who { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 10px 12px 0; }
+.trade .who > div { min-width: 0; }
+.trade .lab { color: #4d4943; font-size: 11px; }
+.trade .by { font-family: var(--font-mono); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+.trade .pnl { font-family: var(--font-heading); font-size: 24px; line-height: 1; text-align: right; white-space: nowrap; }
+.spk { position: relative; height: 60px; margin: 10px 12px 0; border-top: 1px solid #9a958a; }
+.spk svg { position: absolute; left: 0; top: 0; width: calc(100% - 54px); height: 100%; overflow: visible; }
+.spk path { fill: none; stroke: var(--k); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .lv { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed #6e6a62; }
-.lv span { position: absolute; right: 0; top: -6px; width: 50px; text-align: right; font-family: var(--font-mono); font-size: 10px; line-height: 1; letter-spacing: .14em; text-transform: uppercase; color: #4d4943; background: var(--w); padding: 1px 0 0 0; }
-.end { position: absolute; right: 58px; width: 9px; height: 9px; margin-top: -4.5px; background: var(--k); transform: rotate(45deg); }
+.lv span { position: absolute; right: 0; top: -5px; width: 46px; text-align: right; font-family: var(--font-mono); font-size: 9px; line-height: 1; letter-spacing: .12em; text-transform: uppercase; color: #4d4943; background: var(--w); padding: 1px 0 0 0; }
+.end { position: absolute; right: 50px; width: 8px; height: 8px; margin-top: -4px; background: var(--k); transform: rotate(45deg); }
 .end.live { background: var(--r); }
-.thesis { margin: 14px 18px 0; padding-top: 12px; border-top: 2px dashed #8d897e; flex: 1; }
-.thesis p { font-family: var(--font-mono); font-size: 18px; line-height: 1.3; margin-top: 4px; overflow-wrap: anywhere; }
-.px { margin: 14px 18px 18px; padding-top: 12px; border-top: 2px dashed #8d897e; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.px .lab { font-size: 11px; letter-spacing: .14em; }
-.px b { display: block; font-family: var(--font-heading); font-weight: 400; font-size: 18px; line-height: 1.2; margin-top: 3px; white-space: nowrap; }
+.thesis { margin: 10px 12px 0; padding-top: 8px; border-top: 2px dashed #8d897e; }
+.thesis p { font-family: var(--font-mono); font-size: 13px; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.px { margin: 10px 12px 10px; padding-top: 8px; border-top: 2px dashed #8d897e; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 8px; }
+.px > div { min-width: 0; }
+.px .lab { font-size: 10px; letter-spacing: .1em; white-space: nowrap; }
+.px b { display: block; font-family: var(--font-heading); font-weight: 400; font-size: 13px; line-height: 1.2; margin-top: 2px; white-space: nowrap; }
+.tfoot { margin: auto 12px 0; padding: 8px 0 9px; border-top: 1px solid #9a958a; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #4d4943; }
+.trade a:hover { text-decoration: underline; }
+.trade .top a:hover { text-decoration: none; }
 
 /* all calls */
 .chips { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -286,9 +294,8 @@ section.sec.how { padding-top: 34px; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stats div:nth-child(2) { border-right: 0; }
   .stats div:nth-child(-n+2) { border-bottom: 1px solid var(--m); }
-  .trades { grid-template-columns: 1fr; max-width: 620px; }
   /* Two cards and a peek. */
-  .call { flex-basis: calc((100% - 28px - 56px) / 2); }
+  .call, .trade { flex-basis: calc((100% - 28px - 56px) / 2); }
   .cells { grid-template-columns: 1fr 1fr; }
   .cells > div:nth-child(2n) { border-right: 0; }
   .cells > div:nth-child(n+3) { border-top: 1px solid var(--m); }
@@ -337,13 +344,8 @@ section.sec.how { padding-top: 34px; }
   .stops span { font-size: 12px; }
   .stats div { padding: 13px 12px 11px; font-size: 12px; letter-spacing: .04em; }
   .stats b { font-size: 19px; }
-  .trade .pnl { font-size: 30px; }
-  .trade .who { padding: 14px 14px 0; }
-  .spk { margin: 12px 14px 0; }
-  .thesis { margin: 12px 14px 0; }
-  .px { margin: 12px 14px 16px; grid-template-columns: 1fr 1fr; }
   /* One card and a peek of the next. The row scrolls; the page never does. */
-  .call { flex-basis: calc(100% - 14px - 44px); }
+  .call, .trade { flex-basis: calc(100% - 14px - 44px); }
   .share th, .share td { padding-left: 10px; padding-right: 10px; }
   .share td { font-size: 14px; }
   .share td:first-child { font-size: 14px; }
@@ -377,11 +379,6 @@ section.sec.how { padding-top: 34px; }
 .total .val { font-size: min(clamp(76px, 6.6vw, 94px), calc(250px / (var(--len, 4) * .66))); }
 @media (max-width: 980px) { .total .val { font-size: min(88px, calc((100vw - 96px) / (var(--len, 4) * .66))); } }
 @media (max-width: 640px) { .total .val { font-size: min(80px, calc((100vw - 70px) / (var(--len, 4) * .66))); } }
-.tfoot { margin: 0 18px; padding: 10px 0 12px; border-top: 1px solid #9a958a; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #4d4943; }
-.px { margin-bottom: 12px; }
-.trade a:hover { text-decoration: underline; }
-.trade .top a:hover { text-decoration: none; }
-@media (max-width: 640px) { .tfoot { margin: 0 14px; } }
 .frame .row.mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .frame .row.mine > div { flex: 1 1 280px; min-width: 0; }
 .nr > main:not(.page) + .foot { margin-top: 0; }

@@ -108,12 +108,15 @@ export function TradeCard({ trade }: { trade: Trade }) {
   )
 }
 
-/** The trades open right now, then the newest closed ones, so the floor is never empty once there is history. */
-export function pickTrades(trades: Trade[] | null | undefined, room = 4): { open: Trade[]; closing: Trade[]; shown: Trade[] } {
+/**
+ * The trades for the home page's row: open ones first (a sale still landing counts as open), then closed ones, each
+ * group newest first.
+ */
+export function pickTrades(trades: Trade[] | null | undefined, room = 12): { open: Trade[]; closing: Trade[]; shown: Trade[] } {
   const all = trades ?? []
+  const newest = (a: Trade, b: Trade) => (b.openedAt ?? 0) - (a.openedAt ?? 0)
   const open = all.filter((t) => t.status === "open")
   const closing = all.filter((t) => t.status === "closing")
-  const closed = all.filter((t) => t.status === "closed").sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))
-  const live = [...closing, ...open]
-  return { open, closing, shown: [...live, ...closed.slice(0, Math.max(live.length % 2 ? 1 : live.length ? 0 : 2, room - live.length))] }
+  const closed = all.filter((t) => t.status === "closed").sort((a, b) => (b.closedAt ?? b.openedAt ?? 0) - (a.closedAt ?? a.openedAt ?? 0))
+  return { open, closing, shown: [...[...open, ...closing].sort(newest), ...closed].slice(0, Math.max(room, open.length + closing.length)) }
 }

@@ -62,9 +62,9 @@ export function frontFor(call: any, trade: any): Front {
     if (won) return { head: ["COMRADE", "WAS RIGHT"], said, what, box: ["CLOSED", big, "GREEN"], boxColour: GREEN, footer: "BOT DECLINES TO COMMENT." }
     return { head: ["COMRADE", "WAS WRONG"], said, what, box: ["CLOSED", big, "RED"], boxColour: RED, footer: "A LOSS COSTS THE CALLER NOTHING." }
   }
-  if (trade?.status === "open") return { head: ["TRADE", "OPEN"], said, what, box: ["NOW", "LIVE", "NO RESULT YET"], boxColour: INK, footer: "THE BOT PUT THE FUND'S MONEY ON IT." }
-  if (call.status === "dropped") return { head: ["BOT", "PASSED"], said, what, box: ["NO TRADE", "PASS", "NUMBERS SAID NO"], boxColour: INK, footer: "THE FUND KEEPS ITS CASH." }
-  return { head: ["BOT IS", "CHECKING"], said, what, box: ["VERDICT", "SOON", "BOT IS LOOKING"], boxColour: INK, footer: "THE BOT IS READING THE NUMBERS." }
+  if (trade?.status === "open") return { head: ["TRADE", "OPEN"], said, what, box: ["NOW", "LIVE", "STILL OPEN"], boxColour: INK, footer: "THE BOT PUT THE FUND'S MONEY ON IT." }
+  if (call.status === "dropped") return { head: ["BOT", "PASSED"], said, what, box: ["NO TRADE", "PASS", "NOT TODAY"], boxColour: INK, footer: "THE FUND KEEPS ITS CASH." }
+  return { head: ["BOT IS", "CHECKING"], said, what, box: ["VERDICT", "SOON", "STAND BY"], boxColour: INK, footer: "THE BOT IS READING THE NUMBERS." }
 }
 
 /** A newspaper front page: ink bar, two-line headline, a solid result box, one line at the foot. */
@@ -84,19 +84,20 @@ export function draw(front: Front): Canvas {
   const pad = 22
   const inner = boxW - pad * 2
   c.rect(boxX, boxY, boxW, boxH, front.boxColour)
-  const top = Canvas.fit(front.box[0], inner, 6, 3)
+  const top = Canvas.fit(front.box[0], inner, 6, 4)
   c.text(front.box[0], boxX + boxW / 2, boxY + 34, top, CREAM, "center")
   c.rect(boxX + pad, boxY + 34 + 7 * 6 + 18, inner, 4, CREAM)
   const bigScale = Canvas.fit(front.box[1], inner, 11, 4)
   c.text(front.box[1], boxX + boxW / 2, boxY + boxH / 2 - (7 * bigScale) / 2, bigScale, CREAM, "center")
   c.rect(boxX + pad, boxY + boxH - 34 - 7 * 6 - 22, inner, 4, CREAM)
-  const low = Canvas.fit(front.box[2], inner, 6, 3)
+  const low = Canvas.fit(front.box[2], inner, 6, 4)
   c.text(front.box[2], boxX + boxW / 2, boxY + boxH - 34 - 7 * low, low, CREAM, "center")
 
   // left: the headline, then who said what
   const leftW = boxX - 32 - margin
   const longest = front.head[0].length > front.head[1].length ? front.head[0] : front.head[1]
-  const S = Canvas.fit(longest, leftW, 14, 6)
+  // 13 at most, so the two lines under the headline always clear the rule at the foot
+  const S = Canvas.fit(longest, leftW, 13, 6)
   let y = boxY
   for (const line of front.head) {
     c.text(line, margin, y, S, INK, "left")
@@ -111,7 +112,7 @@ export function draw(front: Front): Canvas {
 
   // the foot
   c.rect(margin, 530, W - margin * 2, 6, INK)
-  c.text(front.footer, margin, 562, Canvas.fit(front.footer, W - margin * 2, 5, 3), INK, "left")
+  c.text(front.footer, margin, 562, Canvas.fit(front.footer, W - margin * 2, 5, 4), INK, "left")
   return c
 }
 
@@ -119,7 +120,7 @@ const PLAIN: Front = {
   head: ["$100 TO", "$100,000"],
   said: "ONE SHARED FUND",
   what: "ANYONE CAN STEER IT",
-  box: ["JOIN", "FREE", "TAG THE BOT ON X"],
+  box: ["JOIN", "FREE", "TAG THE BOT"],
   boxColour: INK,
   footer: "A WIN GROWS YOUR SHARE OF THE POT.",
 }
