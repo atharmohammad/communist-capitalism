@@ -79,7 +79,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 - On chain: `pot/official` (all points), `shares/<handle>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's handle and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
 - Open trades are counted on chain (`book/official.open`): a buy or a perp's open record adds one, `ends/<tradeId>` takes one off. Write the end record at every close, win or loss.
-- The goal: `goal/official` needs $100,000 in USDC in the treasury alone, `fund` empty and no trade counted open. Then the creator approves one move of the pot into the account `payout`. The agent pays nobody: each handle's owner withdraws on the site, once (`sharedraws/<handle>`). The only other way out of `payout` is back to the treasury, on the creator's word. After the goal the bot stops: no call, no trade. On the day, post the one goal tweet, word for word. Steps: docs/trading.md.
+- The goal: `goal/official` needs $100,000 in USDC in the treasury alone, `fund` empty and no trade counted open. Then the creator approves one move of the pot into the account `payout`. The agent pays nobody: each handle's owner withdraws on the site, once (`sharedraws/<handle>`). The only other way out of `payout` is back to the treasury, on the creator's word. After the goal the bot stops: no call, no trade. On the day, post the one goal tweet. Steps: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record.
 
 ## Records the agent keeps
