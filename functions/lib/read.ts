@@ -83,7 +83,7 @@ direction: what the person wants the bot to do, read the way a person would read
 Words about the market are not the direction: "volume is picking up", "short squeeze coming", "long term hold", "sellers are done" describe the token. A direction the person rules out ("not a short") is not their direction.
 tokens: every token or asset the person wants traded, each copied exactly as written in the post: a Solana address, a $ticker, a ticker or a name (GOLD and BTC count). Do not correct, expand or translate it. Leave out tokens mentioned only for comparison or as the thing to pay with. An empty list when none is named.
 A post may name several tokens or a plan with several legs ("long A, short B", "if X is up long X and short Y"). That is a call: list every token in it once, and for direction give "long" or "short" only when one direction covers all of them, otherwise "unclear".
-Never guess. If you are not sure of the direction, answer "unclear". If you are not sure a word is the token, leave it out.`
+Never guess. If you are not sure a word is the token, leave it out.`
 
 function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: string[] } | null {
   const text = typeof raw === "string" ? raw : ""
@@ -246,7 +246,7 @@ call: true when the tag asks the bot to trade or look at what the parent says. f
 direction: first what the tag itself asks for ("short this", "fade it"). If the tag gives none, the direction of the parent's own thesis: bullish and wanting in is "long", bearish or calling a top is "short". If the parent states no view, or both ways, "unclear". Words about the market are not a direction by themselves.
 tokens: every token or asset the parent (or the tag) wants traded, each copied exactly as written in either text: a Solana address, a $ticker, a ticker or a name (GOLD and BTC count). Do not correct, expand or translate it. Leave out tokens mentioned only for comparison. An empty list when none is named.
 The parent may name several tokens or lay out a plan with several legs and rules for when each applies. That is still a call when the tag asks the bot to act on it: list every token in it once, and for direction give "long" or "short" only when one direction covers all of them, otherwise "unclear".
-Never guess. If you are not sure of the direction, answer "unclear". If you are not sure a word is the token, leave it out.`
+Never guess. If you are not sure a word is the token, leave it out.`
 
 /**
  * Read a tag that is a reply and carries no trade of its own, with the post it replies to as the thesis.
