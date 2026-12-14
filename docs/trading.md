@@ -25,6 +25,21 @@ The tag reader gives every call that passes the hard rules a quick look and answ
 - Save that reply as `followReplyId` and `followReplyText`. Keep `likedAt` and `replyId`: they are the first look's.
 - A quick no was already counted in `stats/official` by the reader. A liked call is counted by you at the closer look, as before.
 
+## The fast path for a liked call
+
+The creator's rule since 2026-12-14 (steer 79): bought and the second reply posted inside 90 seconds of the first reply. A liked call comes before everything but an alarm. Do nothing else first: no memory tidy-up, no docs, no build.
+
+Where the time went on the mihao call (first reply 11:38:47 UTC, bought 11:42:22, second reply 11:43:10): finding the call and reading notes and docs 77s, two market reads and the decision 36s, the funding move 34s plus 30s before it was started and checked, the swap 32s, the records 18s, the reply 30s. The two platform steps (funding about 35s, swap about 32s) cannot be made shorter, so everything else runs beside them, not before them.
+
+1. First step, two things at once: file the funding for the most this call could get (an app funding into `fund` under `fund_bridge`; it lands in about 35s), and run `python3 agent/fast/look.py <callId>` (about 10s: the call, the cash, the open trades and a fresh market read in one answer).
+2. Decide while the funding lands: take or pass, the size (at most what was funded), stop, target, time limit, alarms.
+3. The moment `fund` holds the USDC, file the buy (`agent/scripts/fund-buy.js`). While it lands (about 30s), write the reply.
+4. The moment the buy is on chain: read the token balance, run `python3 agent/fast/take.py <callId> --tokens ... --stop ... --target ... --alarm-low ... --alarm-high ... --hours ... --reason "..."` (one batch: trade, call, totals, doorbell), pass the reply through `checkReply` and post it. Save `followReplyId` and `followReplyText`.
+5. Only then: the full verdict on the call (`openapps data set`, keeping the quick look's reasons), any funded USDC not used back to the treasury (`fundpays`), your notes.
+6. A pass after funding: set the call `dropped` with the verdict, reply, and send the funded USDC back to the treasury in the same run. Never leave it in `fund`.
+
+A perp needs no funding step: open it from the treasury at once, then its open record.
+
 ## A call with several tokens, or a plan with legs
 
 The creator's rule since 2026-12-14. A call, or the thesis it replies to, may name more than one token or lay out a plan with several legs. Nobody is asked to post again.
