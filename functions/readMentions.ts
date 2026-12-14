@@ -3,11 +3,17 @@ import { CALLS_TO_JUDGE_PER_DAY, MARKET_READS_PER_DAY, READER_REPLIES_PER_DAY, R
 import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData } from "./lib/market"
+import { numbersLine, quickJudge } from "./lib/judge"
 
 // The tag reader. Reads the bot's new tags on X, works out which token and direction each asks for
 // (code for the plainest, AI for the rest: functions/lib/read.ts), asks when it cannot tell,
-// drops what the bot cannot trade and says why, stores the calls that pass, and rings the agent once
-// for the batch. It never trades.
+// drops what the bot cannot trade and says why, and gives every call that passes the hard rules its first judgement
+// on the spot (functions/lib/judge.ts): one AI call on the market numbers already read, and the reply posted at once,
+// each call as soon as it is judged. A no ends there, with the verdict and full reasons on the call's page, and the
+// agent is not rung. A yes says the fund manager likes the call and is sizing it up, never that it bought, and rings
+// the agent to look closer, size and place the trade, or refuse it. It never trades.
+// A burst of tags is read side by side: the slow steps (reading a tag, reading the market, judging) run together,
+// while every record is still written in the order the tags were posted.
 // Anyone on X can call: a caller is their X handle, and no sign-in or wallet is needed. Signing in on the site
 // and connecting X is only how the owner of a handle claims what it earned.
 // The gate is a switch: `bots/official.status` `closed` (or `listen` `list`) brings back the listed handles only.
@@ -48,7 +54,8 @@ export default async function (_args: unknown, ctx: any) {
   const posts: any[] = list.slice().reverse()
   if (!posts.length) {
     await health(db, null)
-    return { ok: true, read: 0 }
+    const left = await staleNew(db)
+    return left.length ? finish(db, state, left, { read: 0 }, null) : { ok: true, read: 0 }
   }
 
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
@@ -56,7 +63,7 @@ export default async function (_args: unknown, ctx: any) {
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
-  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0, replyFailed: 0 }
+  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0, replyFailed: 0, quickYes: 0, quickNo: 0 }
 
   // Calls a day: every tag that names a token and a direction counts once, on the UTC day it was read.
   // The count is written in the same batch as the call's own record, so a stored call is never counted twice.
@@ -71,12 +78,15 @@ export default async function (_args: unknown, ctx: any) {
     return { path: dayCount.path, document: { botId: BOT_ID, day, calls: dayCount.calls, updatedAt: now() } }
   }
 
-  const readerReplies = counter(db, "replies", READER_REPLIES_PER_DAY)
-  const marketReads = counter(db, "market", MARKET_READS_PER_DAY)
-  const toJudge = counter(db, "judge", CALLS_TO_JUDGE_PER_DAY)
-  // A set reply, inside the day's caps: per handle first, then for everyone together. Past a cap nothing is posted.
+  // One counter per name for the whole read, so replies posted side by side count from the same number.
+  const counters = new Map<string, ReturnType<typeof counter>>()
+  const count = (name: string, cap: number) => counters.get(name) ?? (counters.set(name, counter(db, name, cap)), counters.get(name)!)
+  const readerReplies = count("replies", READER_REPLIES_PER_DAY)
+  const marketReads = count("market", MARKET_READS_PER_DAY)
+  const toJudge = count("judge", CALLS_TO_JUDGE_PER_DAY)
+  // A reply, inside the day's caps: per handle first, then for everyone together. Past a cap nothing is posted.
   const reply = async (postId: string, text: string, handle: string): Promise<string | null> => {
-    if (!(await counter(db, `hr-${handle}`, REPLIES_PER_HANDLE_DAY).take())) return null
+    if (!(await count(`hr-${handle}`, REPLIES_PER_HANDLE_DAY).take())) return null
     if (!(await readerReplies.take())) return null
     try {
       const out = await ctx.x.reply({ postId, text })
@@ -87,6 +97,88 @@ export default async function (_args: unknown, ctx: any) {
       counts.replyFailed++
       return null
     }
+  }
+
+  // The two slow reads of a tag, each made once and kept: what the tag says, and the token's market numbers.
+  const readings = new Map<string, Promise<any>>()
+  const markets = new Map<string, Promise<any>>()
+  const marketsUsed = new Set<string>()
+  const quiet = <T,>(p: Promise<T>): Promise<T> => (p.catch(() => null), p)
+  const readOnce = (post: any, ai: any, t: number): Promise<any> => {
+    const id = String(post.id)
+    if (!readings.has(id)) {
+      const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
+      readings.set(id, quiet(readTag(post.text, { postId: id, key, ai, ageSeconds: t - postedAt })))
+    }
+    return readings.get(id)!
+  }
+  // `ctx.marketData` exists only in the test-chain feed (functions/testFeed.ts), which hands in a snapshot read from
+  // the live data source moments before; the platform never sets it.
+  const marketOnce = (mint: string): Promise<any> => {
+    if (!markets.has(mint)) markets.set(mint, quiet(Promise.resolve().then(() => (ctx.marketData ?? marketData)(mint, key, stats?.fundUsd ?? null))))
+    return markets.get(mint)!
+  }
+  // Start the slow reads for the whole batch now, side by side, so a burst does not queue behind itself. Only for tags
+  // the caps would let through, and never more than the day has left; the loop below still decides everything, in order.
+  if (posts.length > 1) {
+    const t0 = now()
+    const day0 = new Date().toISOString().slice(0, 10)
+    let aiLeft = ctx.ai ? AI_READS_PER_DAY - ((await read(`botstate/ai-${day0}`))?.n ?? 0) : 0
+    let marketLeft = await marketReads.left()
+    const looked = await Promise.all(
+      posts.map(async (post) => {
+        const handle = String(post.authorUsername ?? "").toLowerCase()
+        if (!handle || handle === own || !/^[a-z0-9_]{1,15}$/.test(handle) || (listOnly && !listed.includes(handle))) return null
+        const [known, caller, tagged] = await Promise.all([read(`calls/${String(post.id)}`), read(`callers/${handle}`), read(`botstate/h-${handle}-${day0}`)])
+        if (known || (caller?.blockedUntil ?? 0) > t0 || (bot.listen === "follows" && caller?.follows !== true)) return null
+        return { post, handle, tagged: tagged?.n ?? 0 }
+      }),
+    )
+    const ahead = new Map<string, number>()
+    for (const one of looked) {
+      if (!one) continue
+      const mine = (ahead.get(one.handle) ?? 0) + 1
+      ahead.set(one.handle, mine)
+      if (one.tagged + mine > TAGS_PER_HANDLE_DAY) continue
+      void readOnce(one.post, aiLeft-- > 0 ? ctx.ai : null, t0).then((reading) => {
+        if (reading?.kind === "call" && reading.mint && marketLeft-- > 0) void marketOnce(reading.mint)
+      }).catch(() => null)
+    }
+  }
+
+  // The quick judgements under way: each posts its reply the moment it is judged; the read waits for them all before it ends.
+  const judging: Promise<void>[] = []
+  // Calls the quick judge could not judge (no AI, no answer): they go to the agent as `new`, rung once for the batch.
+  const unjudged: string[] = []
+  // The fund manager's totals, moved one write at a time so two quick verdicts never start from the same count.
+  let statsQueue: Promise<unknown> = Promise.resolve()
+  const countDropped = () =>
+    (statsQueue = statsQueue.then(async () => {
+      const s = (await read(`stats/${BOT_ID}`)) ?? {}
+      await db.set(`stats/${BOT_ID}`, { calls: (s.calls ?? 0) + 1, dropped: (s.dropped ?? 0) + 1, updatedAt: now() })
+    }).catch(() => null))
+  const judgeOne = async (job: { postId: string; handle: string; text: string; thesis: Parent | null; lead: string; token: string | null; direction: string; market: any; caller: any }) => {
+    const { postId, handle } = job
+    const quick = await quickJudge(ctx.ai, { postId, text: job.text, thesis: job.thesis, token: job.token, direction: job.direction, market: job.market, caller: job.caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch(() => null)
+    if (!quick) {
+      unjudged.push(postId)
+      return
+    }
+    const text = job.lead + quick.reply
+    const replyId = await reply(postId, text, handle)
+    const t = now()
+    const said = replyId ? { replyId, replyText: text, repliedAt: t } : {}
+    const numbers = numbersLine(job.market)
+    if (!quick.take) {
+      await db.set(`calls/${postId}`, { status: "dropped", judgedBy: "quick", quickTake: false, reason: quick.reply, verdict: `Passed at the quick look. ${quick.reasons}\n\n${numbers}`, quickVerdict: quick.reasons, judgedAt: t, ...said })
+      await countDropped()
+      counts.quickNo++
+      return
+    }
+    // Liked is not taken: nothing is bought here. The agent is rung for this one call, now.
+    await db.set(`calls/${postId}`, { status: "liked", judgedBy: "quick", quickTake: true, verdict: `Liked at the quick look. Nothing is bought yet: the fund manager is looking closer and sizing it.\n\n${quick.reasons}\n\n${numbers}`, quickVerdict: quick.reasons, likedAt: t, ...said })
+    await db.set(`doorbells/calls-${t}-${postId}`, { kind: "calls", count: 1, refs: postId, createdAt: t })
+    counts.quickYes++
   }
 
   // The per-handle count taken for the tag in hand: given back when the tag has to wait for the next read,
@@ -108,7 +200,7 @@ export default async function (_args: unknown, ctx: any) {
     }
     if (await read(`calls/${postId}`)) return
     // One handle's tags a day: past the cap they are skipped unread, so one account cannot use up the day's reads.
-    const tags = counter(db, `h-${handle}`, TAGS_PER_HANDLE_DAY)
+    const tags = count(`h-${handle}`, TAGS_PER_HANDLE_DAY)
     if (!(await tags.take())) {
       counts.ignored++
       return
@@ -129,7 +221,7 @@ export default async function (_args: unknown, ctx: any) {
     const aiPath = `botstate/ai-${day}`
     const aiUsed = (await read(aiPath))?.n ?? 0
     const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
-    let reading = await readTag(post.text, { postId, key, ai: ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, ageSeconds: t - postedAt })
+    let reading = await readOnce(post, ctx.ai && aiUsed < AI_READS_PER_DAY ? ctx.ai : null, t)
     if (reading.kind === "retry") return `read:${reading.why}`
     let aiNow = aiUsed
     if (reading.readBy === "ai") {
@@ -213,7 +305,7 @@ export default async function (_args: unknown, ctx: any) {
     // claimed it with is saved on the call for the record; the score is kept under the handle either way.
     const link = await read(`handles/${handle}`)
     const sameMint = rows(await db.get("calls", { filter: { mint: parsed.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
-    const live = sameMint.find((c) => c.status === "new" || c.status === "taken")
+    const live = sameMint.find((c) => c.status === "new" || c.status === "liked" || c.status === "taken")
     if (live) {
       if (live.handle === handle) counts.ignored++
       else await drop(replies.calledFirst(), true)
@@ -225,10 +317,9 @@ export default async function (_args: unknown, ctx: any) {
       return
     }
     let market: any
+    marketsUsed.add(parsed.mint)
     try {
-      // `ctx.marketData` exists only in the test-chain feed (functions/testFeed.ts), which hands in a snapshot read from
-      // the live data source moments before; the platform never sets it.
-      market = await (ctx.marketData ?? marketData)(parsed.mint, key, stats?.fundUsd ?? null)
+      market = await marketOnce(parsed.mint)
     } catch (error) {
       const code = error instanceof Error ? error.message : ""
       if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(replies.notFound(), true)
@@ -258,7 +349,7 @@ export default async function (_args: unknown, ctx: any) {
       await drop(replies.noCash(), true, extra)
       return
     }
-    // The agent judges a capped number of calls a day; past it a good call is told so, not left hanging.
+    // A capped number of calls a day get a judgement; past it a good call is told so, not left hanging.
     if (!(await toJudge.take())) {
       await drop(replies.fullToday(), true, extra)
       return
@@ -268,9 +359,22 @@ export default async function (_args: unknown, ctx: any) {
       { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
       await dayWrite(),
     ])
-    passed.push(postId)
     counts.passed++
+    // The record is in, as `new`, so the next tag on this token sees it. The judgement starts now and is not waited for:
+    // the loop goes on to the next tag while this one is judged and answered.
+    judging.push(
+      judgeOne({ postId, handle, text: base.text, thesis, lead, token: market.symbol ?? null, direction: parsed.direction, market, caller }).catch(() => void unjudged.push(postId)),
+    )
   }
+
+  // Every judgement lands before the read ends. Reads made ahead and never used still count against the day's market reads.
+  const settle = async () => {
+    await Promise.all(judging)
+    await statsQueue
+    passed.push(...unjudged)
+    for (const mint of markets.keys()) if (!marketsUsed.has(mint)) await marketReads.take()
+  }
+  passed.push(...(await staleNew(db)))
 
   let done: string | null = state?.value ?? null
   for (const post of posts) {
@@ -284,11 +388,13 @@ export default async function (_args: unknown, ctx: any) {
     }
     if (waiting) {
       await (counted as ReturnType<typeof counter> | null)?.giveBack()
+      await settle()
       await health(db, `tag_waiting:${waiting}`, String(post.id))
       return { ...(await finish(db, state, passed, counts, done)), waiting, postId: String(post.id) }
     }
     done = String(post.id)
   }
+  await settle()
   await health(db, null)
   return finish(db, state, passed, counts, page?.newestId ?? null)
 }
@@ -329,10 +435,21 @@ async function health(db: any, problem: string | null, ref = ""): Promise<void> 
   }
 }
 
+/**
+ * Calls left `new` with no doorbell: a read that was cut short while a call was being judged. They are handed to the
+ * agent, once each, so no call is ever left unanswered.
+ */
+async function staleNew(db: any): Promise<string[]> {
+  const t = now()
+  const found = rows(await db.get("calls", { filter: { status: "new" }, limit: 10 }).catch(() => [])).filter((c) => !c.rungAt && (c.createdAt ?? 0) < t - 180)
+  return found.map((c) => String(c.postId ?? "")).filter(Boolean)
+}
+
 /** Save the place in the feed and ring the agent once for the whole batch. */
 async function finish(db: any, state: any, passed: string[], counts: Record<string, number>, newestId: string | null) {
   const t = now()
   if (passed.length) {
+    for (const id of passed) await db.set(`calls/${id}`, { rungAt: t }).catch(() => null)
     await db.set(`doorbells/calls-${t}-${passed[0]}`, { kind: "calls", count: passed.length, refs: passed.join(",").slice(0, 900), createdAt: t })
   }
   if (newestId && newestId !== state?.value) await db.set("botstate/mentions", { value: String(newestId), updatedAt: t })

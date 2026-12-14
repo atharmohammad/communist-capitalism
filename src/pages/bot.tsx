@@ -37,7 +37,7 @@ export function BotPage() {
       {stats.error ? <LoadError /> : <StatBoard stats={s} loading={stats.loading} days={days.error ? undefined : (days.data ?? null)} />}
       {s ? (
         <p className="rule tw" style={{ fontSize: 14 }}>
-          {s.wins ?? 0} won, {s.losses ?? 0} lost, {s.taken ?? 0} taken, {s.dropped ?? 0} denied
+          {s.wins ?? 0} won, {s.losses ?? 0} lost, {s.taken ?? 0} taken, {s.dropped ?? 0} passed
           {s.creditDays != null ? `, about ${Math.floor(s.creditDays)} days of credits left` : ""}
           {s.updatedAt ? `. Updated ${ago(s.updatedAt)}.` : "."}
         </p>

@@ -184,7 +184,7 @@ A 1930s black and white newsreel with one red spot colour. The creator's design 
 - Black `#0b0a09`, greys `#2b2926` `#6e6a62` `#b8b3a5`, cream `#ece7d8`, red `#d3281c`. No green: a win is cream, red is for the one thing to press and for losses and marks.
 - Headlines and big numbers: Russo One capitals. Text: PT Serif. Labels and small print: Special Elite (typewriter). All three and gsap ship with the site; nothing loads from an outside host.
 - No rounded corners. Cream rules on black, double frames, hard offset shadows on buttons. One look, dark only. Receipts are cream paper (`.slip`).
-- Words: callers are "Comrades", sign-in is "Join the party", a refused call is DENIED. Say X or tweet, never telegram or wire. No leverage in any example.
+- Words: callers are "Comrades", sign-in is "Join the party", a call is Liked, sizing, then Taken or Passed. Say X or tweet, never telegram or wire. No leverage in any example.
 - The logo is the rabbit emblem: the `#emb` symbol in `index.html`, drawn with `src/components/emblem.tsx`; `public/favicon.svg`, `favicon.png`, `favicon.ico`, `apple-touch-icon.png` and `logo.png` are made from `docs/design-reference/rabbit-emblem.png`.
 - Home: the hero film, the facts strip with the live pot, the ticker, a strip with the places and Join the party, then Reel 2 to 6: how it works, the people's pot, the people's trades, all calls, comrades, and how to join.
 - The film is the reference's, unchanged: `src/film/reel.svg.html` is its drawing and `src/film/reel.js` its script (same scenes, words and timing, example numbers kept). Change them only from a new reference. It pauses off screen, and reduced motion gets the still title card.

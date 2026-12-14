@@ -23,12 +23,16 @@ export const utcDay = () => new Date().toISOString().slice(0, 10)
 export function counter(db: any, name: string, cap: number) {
   let day = ""
   let n = 0
+  let loading: Promise<void> | null = null
+  // One read of the stored count per day, shared by everyone who asks while it is on its way: the quick judge's
+  // replies run side by side, and two of them must never both start from the stored number.
   const load = async () => {
     const today = utcDay()
-    if (day !== today) {
+    if (day !== today || !loading) {
       day = today
-      n = (await db.get(`botstate/${name}-${day}`).catch(() => null))?.n ?? 0
+      loading = db.get(`botstate/${name}-${today}`).catch(() => null).then((doc: any) => void (n = doc?.n ?? 0))
     }
+    await loading
   }
   return {
     async left(): Promise<number> {

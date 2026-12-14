@@ -5,15 +5,30 @@ import { TradeTag } from "@/components/trade-cards"
 import { useLive } from "@/hooks/use-live"
 import { BOT_HANDLE, ago, callWords, type Call, type Stats, type Trade } from "@/lib/data"
 
-export type Filter = "all" | "open" | "win" | "loss" | "denied"
+export type Filter = "all" | "open" | "win" | "loss" | "passed"
 const PAGE = 20
 const LONG_CALL = 220
 
-/** The word on a call: its trade's word once it has one, else Denied or In review. */
+/**
+ * The three states a call can be in before it has a result: liked and sizing (the quick look said yes, nothing is
+ * bought yet), taken, or passed. Once it has a trade, the trade's own word says more (Open, Win, Loss).
+ */
+export function callState(call: Call | null | undefined): [cls: string, word: string] {
+  return call?.status === "liked"
+    ? ["tag sizing", "Liked, sizing"]
+    : call?.status === "taken"
+      ? ["tag open", "Taken"]
+      : call?.status === "dropped"
+        ? ["tag denied", "Passed"]
+        : call?.status === "closed"
+          ? ["tag", "Closed"]
+          : ["tag quiet", "In review"]
+}
+
+/** The word on a call: its trade's word once it has one, else its own state. */
 export function CallTag({ call, trade, to }: { call: Call | null; trade?: Trade | null; to?: string }) {
   if (trade) return <TradeTag trade={trade} to={to} />
-  const [cls, word] =
-    call?.status === "taken" ? ["tag open", "Open"] : call?.status === "dropped" ? ["tag denied", "Denied"] : call?.status === "closed" ? ["tag", "Closed"] : ["tag quiet", "In review"]
+  const [cls, word] = callState(call)
   return to ? <Link to={to} className={cls} aria-label={`${word}. Open this call`}>{word}</Link> : <span className={cls}>{word}</span>
 }
 
@@ -25,8 +40,9 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
   const words = callWords(call) || [call?.direction ?? trade?.direction, call?.token ?? trade?.token].filter(Boolean).join(" ")
   const long = words.length > LONG_CALL
   const reply = call?.replyText?.trim() || null
+  const follow = call?.followReplyText?.trim() || null
   const closing = call?.closeReplyText?.trim() || null
-  const xPost = closing && call?.closeReplyId ? call.closeReplyId : (call?.replyId ?? null)
+  const xPost = closing && call?.closeReplyId ? call.closeReplyId : follow && call?.followReplyId ? call.followReplyId : (call?.replyId ?? null)
   const xUrl = xPost ? `https://x.com/${BOT_HANDLE}/status/${xPost}` : `https://x.com/${handle}/status/${callId}`
   const when = ago(call?.createdAt ?? trade?.openedAt)
   return (
@@ -49,6 +65,7 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
           <p className="bot"><span>THESIS</span>{`From ${call.thesisBy}: ${call.thesisText.replace(/\s+/g, " ").slice(0, 200)}`}</p>
         ) : null}
         {reply ? <p className="bot"><span>BOT</span>{reply}</p> : null}
+        {follow ? <p className="bot"><span>AFTER A CLOSER LOOK</span>{follow}</p> : null}
         {closing ? <p className="bot"><span>AT THE CLOSE</span>{closing}</p> : null}
         <div className="more">
           {when ? <span>{when}</span> : null}
@@ -65,7 +82,7 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
   const [filter, setFilter] = useState<Filter>("all")
   const [limit, setLimit] = useState(PAGE)
   const tradeMode = filter === "win" || filter === "loss"
-  const callFilter = filter === "open" ? { status: "taken" } : filter === "denied" ? { status: "dropped" } : undefined
+  const callFilter = filter === "open" ? { status: "taken" } : filter === "passed" ? { status: "dropped" } : undefined
   const calls = useLive<Call[]>(tradeMode ? null : "calls", { ...(callFilter ? { filter: callFilter } : {}), sort: { createdAt: -1 }, limit })
   const trades = useLive<Trade[]>(tradeMode ? "trades" : null, { filter: { status: "closed" }, sort: { closedAt: -1 }, limit })
 
@@ -88,7 +105,7 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
     ["open", "Open", n((s?.taken ?? 0) - (s?.wins ?? 0) - (s?.losses ?? 0))],
     ["win", "Win", n(s?.wins)],
     ["loss", "Loss", n(s?.losses)],
-    ["denied", "Denied", n(s?.dropped)],
+    ["passed", "Passed", n(s?.dropped)],
   ]
   const pick = (f: Filter) => {
     setFilter(f)

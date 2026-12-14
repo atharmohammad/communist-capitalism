@@ -35,7 +35,8 @@ export type Call = {
   token?: string | null
   mint?: string | null
   direction?: string | null
-  status: "new" | "taken" | "dropped" | "closed" | string
+  /** `liked`: the quick look said yes and the fund manager is sizing it; nothing is bought yet. */
+  status: "new" | "liked" | "taken" | "dropped" | "closed" | string
   reason?: string | null
   verdict?: string | null
   market?: string | null
@@ -44,7 +45,12 @@ export type Call = {
   /** The fund manager's reply on X: its post id and the exact text posted. */
   replyId?: string | null
   replyText?: string | null
-  /** Its second reply, at the close of the trade. */
+  /** After a call it liked at the quick look: its reply once it looked closer, saying what it did or that it passed. */
+  followReplyId?: string | null
+  followReplyText?: string | null
+  /** When the quick look liked the call. Set once and kept, also after the call is taken or passed. */
+  likedAt?: number | null
+  /** Its reply at the close of the trade. */
   closeReplyId?: string | null
   closeReplyText?: string | null
   createdAt: number

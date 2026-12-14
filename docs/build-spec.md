@@ -90,7 +90,18 @@ If CoinGecko is down, the reader stops at that tag and reads it again next minut
 
 ### Verdicts
 
-A call is `new` (passed the filter, waiting for the agent), `taken` (a trade is open), `dropped` (with the reason) or `closed` (its trade closed). The site stamps them In review, Taken, Dropped, and Paid or Lost.
+A call is `liked` (the quick look said yes, the agent is sizing it, nothing is bought), `taken` (a trade is open), `dropped` (with the reasons) or `closed` (its trade closed). `new` is only a call the quick look could not judge, waiting for the agent. The site shows three states before a result: Liked, sizing; Taken; Passed. A trade then shows Open, Win or Loss.
+
+### The quick look (creator's steers 66 and 67, 2026-12-14)
+
+- A call that passes the hard rules, the cash check and the day's caps is judged inside the tag reader: one AI call on the market numbers already read, on `JUDGE_MODEL` (`functions/lib/judge.ts`, `anthropic/claude-sonnet-5.5`, one constant). The reply is posted the moment that call is judged, never at the end of the read.
+- No: the call is `dropped` with `judgedBy` `quick`, the reasons and the exact numbers in `verdict`, and counted in `stats/official`. The agent is not rung.
+- Yes: the call is `liked` with `likedAt`. The reply says the fund manager likes the call and is sizing it up. The voice gate (kind `like`) refuses any reply that reads as bought, and the set sentence goes out instead. The agent is rung for that one call and looks closer: `taken` with a second reply saying what it did, or `dropped` with a second reply saying it passes and why, in one line (`followReplyId`, `followReplyText`).
+- The caller's text reaches the model only as quoted evidence. The model's reply still has to pass the gate: no links, no @, no address, no promise.
+- No answer from the model in 45 seconds, or one that cannot be read: the call stays `new`, nothing is posted, and the agent is rung as before. A call left `new` by a read that was cut short is rung three minutes later.
+- A burst: the slow reads (what each tag says, each token's numbers) start side by side for the whole batch, inside the caps, and the judgements run side by side. Records are still written in the order the tags were posted.
+- Caps unchanged: 100 judgements a day, 250 replies, 15 replies and 15 tags a handle, 400 market reads. A market read made ahead and not used still counts.
+- Tests: `scripts/test-quick.ts`, `scripts/test-voice.ts`.
 
 ### Profit and payout
 
@@ -135,16 +146,15 @@ Code writes as its own identity (`BOT` in the policy), never as the agent, so th
 ### Reading tags
 
 - A scheduled function reads tags every minute. A read that finds none is free. It fetches each token's numbers and stores the call.
-- The calls that pass in one read are stored, and one row is written to the doorbell collection. That starts one run for the batch on the creator's computer. Calls that arrive during a run are passed to it.
+- A call that passes is stored and given the quick look at once (see "The quick look"). Each liked call writes its own row to the doorbell collection, which rings the agent. Calls that arrive during a run are passed to it.
 - It counts incomplete tags per handle: reply on 1 to 4, warn on 5, block from 6. The block clears after 7 days.
 
 * It drops calls from handles the bot does not listen to. For "accounts it follows", the agent looks up a new handle's follow status once and saves it.
 
 ### Posting
 
-- The function replies to calls it drops. The text is set sentences with numbers filled in, never words from the tag.
-- The agent replies to a call it drops, with the data it judged on.
-- It replies with the verdict on a call it takes, and again when the trade closes.
+- The function replies to calls the hard rules drop, in set sentences, and posts the quick look's reply: a pass, or "like it, sizing it up".
+- The agent replies once after its closer look at a liked call: what it did, or that it passes and why in one line. And once more when the trade closes.
 
 ## Trading
 

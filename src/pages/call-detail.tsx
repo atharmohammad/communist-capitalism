@@ -26,6 +26,16 @@ export function CallDetailPage() {
   const t = useSold(trades.data)?.[0] ?? null
   const added = t ? Math.max(0, gainPct(t) ?? 0) : 0
   const source = marketSource(c?.market)
+  // The three states, in words: liked and sizing, taken, or passed.
+  const standing = !c
+    ? null
+    : c.status === "liked"
+      ? "Liked, sizing. The fund manager likes this call and is sizing it up. Nothing is bought yet, and a closer look can still end in a pass."
+      : c.status === "taken" || c.status === "closed"
+        ? c.likedAt ? "Taken. Liked at the quick look, then bought after a closer look." : "Taken."
+        : c.status === "dropped"
+          ? c.likedAt ? "Passed. Liked at the quick look, then passed after a closer look. Nothing was bought." : "Passed. Nothing was bought."
+          : null
   const readAt = source?.at ? new Date(source.at * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null
 
   return (
@@ -65,7 +75,15 @@ export function CallDetailPage() {
                 <div className="part">
                   <div className="lab">What it replied on X</div>
                   <p className="words" style={{ marginTop: 4 }}>{c.replyText}</p>
+                  {c.followReplyText ? <p className="words">{c.followReplyText}</p> : null}
                   {c.closeReplyText ? <p className="words">{c.closeReplyText}</p> : null}
+                </div>
+              ) : null}
+
+              {standing ? (
+                <div className="part">
+                  <div className="lab">Where it stands</div>
+                  <p className="words" style={{ marginTop: 4 }}>{standing}</p>
                 </div>
               ) : null}
 

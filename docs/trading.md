@@ -15,6 +15,16 @@ The creator's rule since 2026-12-11. An alarm, a stop, a close or a return to th
 - Records that are not on chain (the trade, the call, the totals) are written directly and need no slot: write them the moment the sale is on chain, never after the money steps.
 - 2026-12-11: after the first sale, the return of $4.90 was refused six times over 15 minutes, each time for no free slot. It landed on the seventh try.
 
+## After the quick look
+
+The tag reader gives every call that passes the hard rules a quick look and answers it at once (`functions/lib/judge.ts`). A no ends there. A yes arrives as a `liked` call: the caller has been told the fund manager likes it and is sizing it up, nothing more.
+
+- Look closer on a fresh `marketData`. The quick look is a first opinion, not a decision: the market may have moved, and sizing, cash and open trades were not weighed.
+- Take it: open the trade as below, set the call `taken` with the full `verdict` (keep the quick look's reasons in it), then reply once more with what you did (`checkReply` kind `yes`). Never before the buy is on chain.
+- Refuse it: set the call `dropped` with the `verdict`, add one to `stats/official` `calls` and `dropped`, then reply once more that you pass and why, in one line (`checkReply` kind `no`).
+- Save that reply as `followReplyId` and `followReplyText`. Keep `likedAt` and `replyId`: they are the first look's.
+- A quick no was already counted in `stats/official` by the reader. A liked call is counted by you at the closer look, as before.
+
 ## Reading the market data
 
 - `trades.hour` and `trades.day` are the pool's own full counts for the last hour and day: buys, sells, buyers, sellers, traders, volume. Count buyers from these. `trades.distinctBuyers` is the hour's full buyer count.

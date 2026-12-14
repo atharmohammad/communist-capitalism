@@ -31,7 +31,8 @@ function markOf(call: Call, trade: Trade | undefined): Pick<Mark, "kind" | "word
   if (trade?.status === "closed") return { kind: "took", word: (trade.pnlUsd ?? 0) > 0 ? "win" : "loss" }
   if (trade?.status === "closing") return { kind: "took", word: "closing" }
   if (trade?.status === "open" || call.status === "taken") return { kind: "live", word: "open" }
-  if (call.status === "dropped") return { kind: "", word: "denied" }
+  if (call.status === "dropped") return { kind: "", word: "passed" }
+  if (call.status === "liked") return { kind: "", word: "sizing" }
   if (call.status === "closed") return { kind: "took", word: "closed" }
   return { kind: "", word: "in review" }
 }

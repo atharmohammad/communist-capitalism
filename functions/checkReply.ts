@@ -6,6 +6,9 @@ import { listedHandles } from "./readMentions"
 // It answers `ok` and, when not ok, every problem in plain words. Only a reply that comes back ok is posted.
 // It also refuses a reply the rules do not allow at all: a call from a handle outside the list while the bot is not
 // open, a second reply to the same call, and a win reply whose share is not the one on record.
+// A call the quick judge liked already carries its first reply ("I like it, sizing it up"). The agent's reply after
+// the closer look is its second and last before the close: "yes" says what was done, "no" says it passed and why in
+// one line. The answer then carries `followUp: true`: save that reply as `followReplyId` and `followReplyText`.
 export default async function (args: { callId?: string; kind?: string; text?: string }, ctx: any) {
   const db = ctx.bounded
   const read = (path: string) => db.get(path).catch(() => null)
@@ -20,7 +23,12 @@ export default async function (args: { callId?: string; kind?: string; text?: st
     problems.push("The bot is not open yet and this handle is not on the list. No reply.")
   }
   const closing = kind === "win" || kind === "loss"
-  if (!closing && call.replyId) problems.push("This call already has its reply. One reply per tag.")
+  // Liked by the quick judge: the first reply is posted, and exactly one more may follow the closer look.
+  const followUp = !closing && !!call.likedAt
+  if (followUp && call.followReplyId) problems.push("This call already has its reply after the closer look.")
+  if (followUp && call.status === "liked") problems.push("The call is still liked in the records. Write taken or dropped first, then reply.")
+  if (followUp && kind === "no" && text.split(/\n+/).filter((line) => line.trim()).length > 1) problems.push("A no after the closer look is one line: that you pass, and why.")
+  if (!closing && !followUp && call.replyId) problems.push("This call already has its reply. One reply per tag.")
   if (closing && call.closeReplyId) problems.push("This call already has its reply at the close.")
   if (closing && call.status !== "closed") problems.push("The call is not closed in the records yet. Write the close first.")
   let share: number | null = null
@@ -30,5 +38,5 @@ export default async function (args: { callId?: string; kind?: string; text?: st
     share = caller?.score > 0 && stats?.score > 0 ? (caller.score / stats.score) * 100 : null
   }
   problems.push(...checkReply(kind, text, { share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
-  return { ok: problems.length === 0, kind, to: call.handle, replyTo: call.postId, text, ...(share != null ? { sharePct: Number(share.toFixed(1)) } : {}), problems }
+  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(share != null ? { sharePct: Number(share.toFixed(1)) } : {}), problems }
 }

@@ -147,6 +147,8 @@
       "tradeId": "String?",
       "replyId": "String?",
       "replyText": "String?",
+      "followReplyId": "String?",
+      "followReplyText": "String?",
       "closeReplyId": "String?",
       "closeReplyText": "String?",
       "shareTitle": "String?",
@@ -154,7 +156,13 @@
       "shareImage": "String?",
       "postedAt": "UInt?",
       "createdAt": "UInt!",
-      "judgedAt": "UInt?"
+      "judgedAt": "UInt?",
+      "judgedBy": "String?",
+      "quickTake": "Bool?",
+      "quickVerdict": "String?",
+      "likedAt": "UInt?",
+      "repliedAt": "UInt?",
+      "rungAt": "UInt?"
     },
     "rules": {
       "read": "true",

@@ -51,6 +51,7 @@ section.sec.how { padding-top: 34px; }
 .tag.open { background: var(--r); border-color: var(--r); color: #fff; }
 .tag.win { background: var(--w); border-color: var(--w); color: var(--k); }
 .tag.denied { border-style: dashed; opacity: .75; }
+.tag.sizing { border-color: var(--r); color: var(--r); }
 .tag.quiet { border-style: dotted; opacity: .75; }
 
 /* how it works, small */

@@ -10,7 +10,10 @@ import readMentions from "./readMentions"
 export default async function (args: { posts?: any[]; lookups?: Record<string, any>; markets?: Record<string, any> }, ctx: any) {
   const posts = Array.isArray(args?.posts) ? args.posts : []
   const lookups = args?.lookups ?? {}
-  const said: { postId: string; text: string }[] = []
+  // Each reply with how long it took: `ms` from the start of this read, `sinceTweetMs` from the made-up tweet's own time.
+  const started = Date.now()
+  const said: { postId: string; text: string; ms: number; sinceTweetMs: number | null }[] = []
+  const tweetedAt = (postId: string) => Date.parse(posts.find((p) => String(p.id) === postId)?.createdAt ?? "")
   const out = await readMentions(null, {
     ...ctx,
     bounded: ctx.bounded,
@@ -27,7 +30,7 @@ export default async function (args: { posts?: any[]; lookups?: Record<string, a
     x: {
       mentions: async () => ({ posts, newestId: posts[0]?.id ?? null }),
       reply: async ({ postId, text }: { postId: string; text: string }) => {
-        said.push({ postId, text })
+        said.push({ postId, text, ms: Date.now() - started, sinceTweetMs: Number.isFinite(tweetedAt(postId)) ? Date.now() - tweetedAt(postId) : null })
         await ctx.bounded.set(`botstate/testreply-${postId}`, { value: text, updatedAt: Math.floor(Date.now() / 1000) }).catch(() => null)
         return { postId: `testreply${postId}` }
       },
@@ -37,5 +40,5 @@ export default async function (args: { posts?: any[]; lookups?: Record<string, a
       getJob: async () => ({ status: "failed" }),
     },
   })
-  return { ...out, said }
+  return { ...out, said, tookMs: Date.now() - started }
 }
