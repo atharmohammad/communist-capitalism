@@ -6,6 +6,7 @@
 // - Functions may also be invoked by the real agent account, which owns the preview, so test input can be sent from a file.
 // - Functions carry no secrets (a preview has no CoinGecko key; the reader then uses CoinGecko's keyless address).
 // - testFeed is added: the real tag reader on made-up tags (functions/testFeed.ts).
+// - judgeTest is added: the quick judge on one call and a snapshot handed in, writing nothing (functions/judgeTest.ts).
 // - The every-minute schedules are left out: nothing reads X or prices on its own there.
 // Never deploy its output to the live app.
 import { readFileSync, writeFileSync } from "node:fs"
@@ -21,6 +22,7 @@ for (const fn of Object.values(policy.functions)) {
   delete fn.secrets
   if (typeof fn.auth === "string") fn.auth = fn.auth.replaceAll("@user.id == @const.AGENT_ADDRESS", `(@user.id == @const.AGENT_ADDRESS || @user.address == @const.AGENT_ADDRESS || @user.id == '${realAgent}')`)
 }
+policy.functions.judgeTest = { auth: policy.functions.readMentions.auth, entry: "functions/judgeTest.ts", timeout: 90 }
 policy.functions.testFeed = { auth: policy.functions.readMentions.auth, entry: "functions/testFeed.ts", actAs: policy.functions.readMentions.actAs, timeout: 120 }
 for (const key of Object.keys(policy)) if (policy[key] && typeof policy[key] === "object" && policy[key].schedule) delete policy[key].schedule
 policy.ogRoutes = []
