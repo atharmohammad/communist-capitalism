@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { CallTag } from "@/components/calls-list"
 import { TradeTag } from "@/components/trade-cards"
-import { ago, callHead, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { ago, callHead, callsADay, marketFacts, pct, price, priceNow, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
 import { gainPct } from "@/lib/shares"
 
 function Nums({ items }: { items: (string | null)[] }) {
@@ -48,7 +48,7 @@ export function CallReceipt({ call, trade }: { call: Call; trade?: Trade | null 
             ? [
                 "Size " + usd(trade.sizeUsd),
                 "Entry " + price(trade.entryPrice),
-                trade.status === "closed" ? "Exit " + price(trade.exitPrice) : "Now " + price(trade.lastPrice),
+                trade.status === "closed" ? "Exit " + price(trade.exitPrice) : "Now " + price(priceNow(trade)),
                 pct(trade.status === "closed" ? (gainPct(trade) ?? tradeReturnPct(trade)) : tradeReturnPct(trade)),
                 trade.status === "closed" ? "Profit " + usd(trade.pnlUsd, true) : null,
               ]
@@ -73,7 +73,7 @@ export function TradeReceipt({ trade }: { trade: Trade }) {
         items={[
           "Size " + usd(trade.sizeUsd),
           "Entry " + price(trade.entryPrice),
-          open ? "Now " + price(trade.lastPrice) : "Exit " + price(trade.exitPrice),
+          open ? "Now " + price(priceNow(trade)) : "Exit " + price(trade.exitPrice),
           pct(open ? tradeReturnPct(trade) : (gainPct(trade) ?? tradeReturnPct(trade))),
           closing ? "Sold, result in a moment" : open ? "Stop " + price(trade.stop) : "Profit " + usd(trade.pnlUsd, true),
           open && !closing ? "Target " + price(trade.target) : null,

@@ -1,5 +1,7 @@
 // The records the site reads, and small formatters for them.
 
+import { typedText } from "./call-text"
+
 export const OFFICIAL = "official"
 
 /** The fund manager's X handle, used while its record loads. */
@@ -231,7 +233,8 @@ export function ago(seconds: number | null | undefined): string {
 }
 
 export function tradeReturnPct(t: Trade, at?: number | null): number | null {
-  const exit = at ?? t.exitPrice ?? t.lastPrice
+  // An open trade the watcher has not priced yet stands at its entry: nothing made, nothing lost, from the first second.
+  const exit = at ?? t.exitPrice ?? t.lastPrice ?? (t.status === "open" ? t.entryPrice : null)
   if (!exit || !t.entryPrice) return null
   const move = ((exit - t.entryPrice) / t.entryPrice) * 100
   // On the stake: a leveraged perp moves its stake by the price move times the leverage.
@@ -253,7 +256,7 @@ export function tradePoints(t: Trade): { s: number; p: number }[] {
   }
   const end = t.status === "closed" ? { s: (t.closedAt ?? 0) - t.openedAt, p: t.exitPrice } : { s: (t.lastCheckedAt ?? 0) - t.openedAt, p: t.lastPrice }
   if (end.p && end.s > points[points.length - 1].s) points.push({ s: end.s, p: end.p })
-  else if (end.p && points.length === 1) points.push({ s: 1, p: end.p })
+  else if (points.length === 1 && (end.p || t.status === "open")) points.push({ s: 1, p: end.p || t.entryPrice })
   return points
 }
 
@@ -311,9 +314,16 @@ export function potUsd(value: number | null | undefined): string {
  * address, white space folded. Their text is never rendered as markup or a link.
  */
 export function callWords(call: Call | null | undefined): string {
+  return callTyped(call).replace(/\s+/g, " ")
+}
+
+/** The same, the way the person typed it (see `typedText`), with their own line breaks kept: for the call's page. */
+export function callTyped(call: Call | null | undefined): string {
   if (!call?.text) return ""
-  let words = call.text
-  if (call.mint && call.token) words = words.split(call.mint).join(call.token)
-  words = words.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, (addr) => `${addr.slice(0, 4)}…${addr.slice(-4)}`)
-  return words.replace(/^(\s*@\w+)+\s*/, "").replace(/\s+/g, " ").trim()
+  return typedText(call.text, [{ mint: call.mint, token: call.token }, ...callLegs(call).map((leg) => ({ mint: leg.mint, token: leg.token }))])
+}
+
+/** An open trade's price now: the last one the watcher saw, or its entry until the first one comes in. */
+export function priceNow(t: Pick<Trade, "lastPrice" | "entryPrice">): number {
+  return t.lastPrice || t.entryPrice
 }

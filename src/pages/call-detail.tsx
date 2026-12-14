@@ -5,7 +5,7 @@ import { Blank, LoadError, ReceiptSkeletons } from "@/components/receipts"
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { ago, callHead, callLegs, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { ago, callHead, callLegs, callTyped, leverageLabel, priceNow, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import { gainPct, points, scoreOf } from "@/lib/shares"
 import { savePicture, shareLink } from "@/lib/wins"
@@ -38,7 +38,7 @@ function TradeRows({ t }: { t: Trade }) {
         </>
       ) : t.status === "open" ? (
         <>
-          <Row label="Last price" value={price(t.lastPrice)} />
+          <Row label="Last price" value={price(priceNow(t))} />
           <Row label="Stop" value={price(t.stop)} />
           <Row label="Target" value={price(t.target)} />
           <Row label="Return so far" value={pct(tradeReturnPct(t))} />
@@ -103,7 +103,7 @@ export function CallDetailPage() {
               {c.text ? (
                 <>
                   <div className="lab">The call</div>
-                  <p className="typed">{c.text}</p>
+                  <p className="typed">{callTyped(c)}</p>
                 </>
               ) : null}
               {c.thesisBy && c.thesisText ? (

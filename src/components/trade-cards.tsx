@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
 import { useLive } from "@/hooks/use-live"
-import { callWords, leverageLabel, pct, price, tradePoints, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { callWords, leverageLabel, pct, price, priceNow,tradePoints, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 import { openPnl } from "@/lib/pot"
 import { gainPct } from "@/lib/shares"
 
@@ -92,7 +92,7 @@ export function TradeCard({ trade }: { trade: Trade }) {
         <div><div className="lab">Stop</div><b>{price(trade.stop)}</b></div>
         <div><div className="lab">Target</div><b>{price(trade.target)}</b></div>
         {open ? (
-          <div><div className="lab">Now</div><b>{price(trade.lastPrice)}</b></div>
+          <div><div className="lab">Now</div><b>{price(priceNow(trade))}</b></div>
         ) : closing ? (
           <div><div className="lab">Sold</div><b>Result soon</b></div>
         ) : (
