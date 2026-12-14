@@ -105,7 +105,9 @@ export function JoinCard() {
       ? "Optional. You do not need this to make a call: just tag the bot on X. This is for claiming your share. Free."
       : step === 2
         ? "So wins on your handle are yours."
-        : "Your X handle is connected. Everything it earned, and everything it earns from here, is yours."
+        : caller.unlocked
+          ? "Your X handle is connected. Everything it earned is yours."
+          : "Your X handle is connected. Everything it earned, and everything it earns from here, is yours."
 
   return (
     <Dialog open={open && !away} onOpenChange={(next) => (next ? setOpen(true) : away ? undefined : close())}>
