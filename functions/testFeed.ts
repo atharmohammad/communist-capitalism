@@ -1,4 +1,5 @@
 import readMentions from "./readMentions"
+import { perpByName } from "./lib/phoenix"
 
 // Test chain only. Never declared in policy.json, so it is never deployed to the live app: scripts/preview-policy.mjs
 // adds it to the copy of the policy a preview gets.
@@ -7,7 +8,9 @@ import readMentions from "./readMentions"
 // `botstate/testreply-<postId>` instead of being posted. Everything else is the reader's own code on the preview's data.
 // A preview has no CoinGecko key and the keyless address refuses the platform, so `markets` carries, by mint, the
 // snapshot the live app's marketData answered moments before: real numbers, read with the real key.
-export default async function (args: { posts?: any[]; lookups?: Record<string, any>; markets?: Record<string, any> }, ctx: any) {
+// `searches` does the same for the token search (by the name searched, lower case) and `coinIds` for a token's CoinGecko
+// listing (by mint). Phoenix needs no key, so perp markets and an asset traded as a perp alone are read live.
+export default async function (args: { posts?: any[]; lookups?: Record<string, any>; markets?: Record<string, any>; searches?: Record<string, any[]>; coinIds?: Record<string, string> }, ctx: any) {
   const posts = Array.isArray(args?.posts) ? args.posts : []
   const lookups = args?.lookups ?? {}
   // Each reply with how long it took: `ms` from the start of this read, `sinceTweetMs` from the made-up tweet's own time.
@@ -19,9 +22,20 @@ export default async function (args: { posts?: any[]; lookups?: Record<string, a
     bounded: ctx.bounded,
     ai: ctx.ai,
     secrets: ctx.secrets,
+    ...(args?.searches
+      ? {
+          lookups: {
+            perp: perpByName,
+            coinId: async (mint: string) => args.coinIds?.[mint] ?? null,
+            search: async (query: string) => args.searches![String(query).toLowerCase()] ?? [],
+          },
+        }
+      : {}),
     ...(args?.markets
       ? {
-          marketData: async (mint: string) => {
+          marketData: async (mint: string, _key: unknown, fundUsd: number | null) => {
+            // An asset traded as a perp alone is read live from Phoenix unless a snapshot is handed in.
+            if (!args.markets![mint] && mint.startsWith("perp:")) return (await import("./lib/market")).perpMarket(mint.slice(5), fundUsd)
             if (!args.markets![mint]) throw new Error("not_found")
             return args.markets![mint]
           },
