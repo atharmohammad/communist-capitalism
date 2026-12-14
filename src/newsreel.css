@@ -144,15 +144,20 @@ section.sec.how { padding-top: 34px; }
 .chip:hover { background: #2b2926; }
 .chip[aria-pressed="true"], .chip[aria-selected="true"], .chip[aria-current="page"] { background: var(--w); color: var(--k); }
 .chip:focus-visible { outline: 2px solid var(--r); outline-offset: 2px; }
-.calls { margin-top: 14px; border-top: 2px solid var(--w); }
-.call { display: grid; grid-template-columns: 190px 1fr; gap: 6px 24px; padding: 18px 0 17px; border-bottom: 1px solid var(--m); }
+.calls { margin-top: 14px; border-top: 2px solid var(--w); padding: 14px 0 12px; display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--m) transparent; }
+.calls:focus-visible { outline: 2px solid var(--w); outline-offset: 4px; }
+/* Three cards across with the fourth peeking in, so it reads as a row that goes on. */
+.call { flex: 0 0 calc((100% - 42px - 64px) / 3); min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 9px; padding: 12px 13px 11px; border: 1px solid var(--m); }
 .call > div { min-width: 0; }
-.call .meta { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
-.call .by { font-family: var(--font-mono); font-size: 15px; color: var(--l); overflow-wrap: anywhere; }
-.call .said { font-family: var(--font-mono); font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
-.call .bot { margin-top: 9px; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; color: var(--l); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
-.call .bot > span { font-family: var(--font-heading); font-size: 11px; letter-spacing: .16em; color: var(--k); background: var(--l); padding: 4px 6px 3px; line-height: 1; white-space: nowrap; }
-.call .more { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--l); }
+.call .meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.call .by { font-family: var(--font-mono); font-size: 14px; color: var(--l); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call .said { font-family: var(--font-mono); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.call .bot { color: var(--l); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.call .bot.short { -webkit-line-clamp: 2; line-clamp: 2; }
+.call .bot > span { font-family: var(--font-heading); font-size: 10px; letter-spacing: .14em; color: var(--k); background: var(--l); padding: 3px 5px 2px; line-height: 1; white-space: nowrap; margin-right: 7px; vertical-align: 1px; }
+.call .more { margin-top: auto; padding-top: 2px; display: flex; flex-wrap: wrap; gap: 3px 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--l); }
+.calls > .none { flex: 1 0 100%; border-bottom: 0; padding: 10px 0; }
+.calls > .older { flex: 0 0 auto; align-self: center; scroll-snap-align: start; }
 .call .more a:hover, .rule a:hover, .foot a:hover { color: var(--w); }
 .none { padding: 22px 0; border-bottom: 1px solid var(--m); font-family: var(--font-mono); font-size: 16px; color: var(--l); }
 
@@ -282,7 +287,8 @@ section.sec.how { padding-top: 34px; }
   .stats div:nth-child(2) { border-right: 0; }
   .stats div:nth-child(-n+2) { border-bottom: 1px solid var(--m); }
   .trades { grid-template-columns: 1fr; max-width: 620px; }
-  .call { grid-template-columns: 150px 1fr; }
+  /* Two cards and a peek. */
+  .call { flex-basis: calc((100% - 28px - 56px) / 2); }
   .cells { grid-template-columns: 1fr 1fr; }
   .cells > div:nth-child(2n) { border-right: 0; }
   .cells > div:nth-child(n+3) { border-top: 1px solid var(--m); }
@@ -336,9 +342,8 @@ section.sec.how { padding-top: 34px; }
   .spk { margin: 12px 14px 0; }
   .thesis { margin: 12px 14px 0; }
   .px { margin: 12px 14px 16px; grid-template-columns: 1fr 1fr; }
-  .call { grid-template-columns: 1fr; gap: 10px; padding: 16px 0 15px; }
-  .call .meta { flex-direction: row; align-items: center; justify-content: space-between; }
-  .call .said { font-size: 17px; }
+  /* One card and a peek of the next. The row scrolls; the page never does. */
+  .call { flex-basis: calc(100% - 14px - 44px); }
   .share th, .share td { padding-left: 10px; padding-right: 10px; }
   .share td { font-size: 14px; }
   .share td:first-child { font-size: 14px; }
@@ -379,5 +384,4 @@ section.sec.how { padding-top: 34px; }
 @media (max-width: 640px) { .tfoot { margin: 0 14px; } }
 .frame .row.mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .frame .row.mine > div { flex: 1 1 280px; min-width: 0; }
-.call .said button { font-size: 14px; color: var(--l); }
 .nr > main:not(.page) + .foot { margin-top: 0; }

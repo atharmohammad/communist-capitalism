@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router"
 
 import { TradeTag } from "@/components/trade-cards"
@@ -7,7 +7,6 @@ import { BOT_HANDLE, ago, callHead, callWords, type Call, type Stats, type Trade
 
 export type Filter = "all" | "open" | "win" | "loss" | "passed"
 const PAGE = 20
-const LONG_CALL = 220
 
 /**
  * The three states a call can be in before it has a result: liked and sizing (the quick look said yes, nothing is
@@ -36,9 +35,7 @@ export function CallTag({ call, trade, to }: { call: Call | null; trade?: Trade 
 export function CallRow({ callId, handle, trade, call: given }: { callId: string; handle: string; trade?: Trade | null; call: Call | null }) {
   const fetched = useLive<Call>(given ? null : `calls/${callId}`)
   const call = given ?? fetched.data ?? null
-  const [all, setAll] = useState(false)
   const words = callWords(call) || (callHead(call) || [trade?.direction, trade?.token].filter(Boolean).join(" "))
-  const long = words.length > LONG_CALL
   const reply = call?.replyText?.trim() || null
   const follow = call?.followReplyText?.trim() || null
   const closing = call?.closeReplyText?.trim() || null
@@ -51,34 +48,28 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
         <span className="by"><Link to={`/callers/${handle}`}>@{handle}</Link></span>
         <CallTag call={call} trade={trade} to={`/calls/${callId}`} />
       </div>
-      <div>
-        <p className="said">
-          "{long && !all ? words.slice(0, LONG_CALL).trimEnd() + "…" : words}"
-          {long ? (
-            <>
-              {" "}
-              <button type="button" onClick={() => setAll((v) => !v)} className="underline underline-offset-2">{all ? "less" : "more"}</button>
-            </>
-          ) : null}
-        </p>
-        {call?.thesisBy && call.thesisText ? (
-          <p className="bot"><span>THESIS</span>{`From ${call.thesisBy}: ${call.thesisText.replace(/\s+/g, " ").slice(0, 200)}`}</p>
-        ) : null}
-        {reply ? <p className="bot"><span>BOT</span>{reply}</p> : null}
-        {follow ? <p className="bot"><span>AFTER A CLOSER LOOK</span>{follow}</p> : null}
-        {closing ? <p className="bot"><span>AT THE CLOSE</span>{closing}</p> : null}
-        {call?.closeReply2Text?.trim() ? <p className="bot"><span>AT THE SECOND CLOSE</span>{call.closeReply2Text.trim()}</p> : null}
-        <div className="more">
-          {when ? <span>{when}</span> : null}
-          <Link to={`/calls/${callId}`}>Full reasons</Link>
-          <a href={xUrl} target="_blank" rel="noreferrer">View on X</a>
-        </div>
+      {/* Long text is cut to a few lines by the stylesheet; the call's own page has all of it. */}
+      <p className="said" title={words}>"{words}"</p>
+      {call?.thesisBy && call.thesisText ? (
+        <p className="bot short"><span>THESIS</span>{`From ${call.thesisBy}: ${call.thesisText.replace(/\s+/g, " ").slice(0, 200)}`}</p>
+      ) : null}
+      {reply ? <p className={follow || closing ? "bot short" : "bot"}><span>BOT</span>{reply}</p> : null}
+      {follow ? <p className="bot short"><span>AFTER A CLOSER LOOK</span>{follow}</p> : null}
+      {closing ? <p className="bot short"><span>AT THE CLOSE</span>{closing}</p> : null}
+      {call?.closeReply2Text?.trim() ? <p className="bot short"><span>AT THE SECOND CLOSE</span>{call.closeReply2Text.trim()}</p> : null}
+      <div className="more">
+        {when ? <span>{when}</span> : null}
+        <Link to={`/calls/${callId}`}>Full reasons</Link>
+        <a href={xUrl} target="_blank" rel="noreferrer">View on X</a>
       </div>
     </article>
   )
 }
 
-/** Every call, newest first, with filter chips. The counts are the fund manager's own totals. */
+/**
+ * Every call, newest first, as compact cards in one row that scrolls sideways, with filter chips. Three cards show at
+ * desktop width and one on a phone, each with the next peeking in. The counts are the fund manager's own totals.
+ */
 export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats: Stats | null | undefined }) {
   const [filter, setFilter] = useState<Filter>("all")
   const [limit, setLimit] = useState(PAGE)
@@ -108,9 +99,11 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
     ["loss", "Loss", n(s?.losses)],
     ["passed", "Passed", n(s?.dropped)],
   ]
+  const row = useRef<HTMLDivElement>(null)
   const pick = (f: Filter) => {
     setFilter(f)
     setLimit(PAGE)
+    row.current?.scrollTo({ left: 0 })
   }
   return (
     <>
@@ -121,7 +114,7 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
           </button>
         ))}
       </div>
-      <div className="calls">
+      <div className="calls" ref={row} role="region" aria-label="All calls, newest first. Scroll sideways for older calls." tabIndex={0}>
         {loading && !shown ? (
           <p className="none">Reading the record…</p>
         ) : error ? (
@@ -133,12 +126,10 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
         ) : (
           (calls.data ?? []).map((c) => <CallRow key={c.id} callId={c.id} handle={c.handle} trade={byCall.get(c.id)} call={c} />)
         )}
+        {more && shown ? (
+          <button className="chip older" type="button" onClick={() => setLimit((v) => v + PAGE)}>Show older calls</button>
+        ) : null}
       </div>
-      {more && shown ? (
-        <div className="chips">
-          <button className="chip" type="button" onClick={() => setLimit((v) => v + PAGE)}>Show older calls</button>
-        </div>
-      ) : null}
     </>
   )
 }
