@@ -1,5 +1,5 @@
-// The receipt picture a shared call shows on X.
-// card({ callId }) draws that call as a receipt (who called what and how it went)
+// The newspaper front page a shared call shows on X (1200x630, flat colours, the pixel font).
+// card({ callId }) draws that call (who called what and how it went)
 // and saves it as the public picture file cards/<callId>. The plain one, for a call with nothing to show yet,
 // ships with the site as /card-pot.png. It reads only records anyone can already read on the site.
 // Every number on it comes from the records: the gain is the trade's own. It never says points or a share of the pot
@@ -11,37 +11,12 @@ import { Canvas, type Rgb } from "./lib/png"
 const W = 1200
 const H = 630
 const PALETTE: Rgb[] = [
-  [28, 26, 23], // 0 ink, the backdrop
-  [246, 242, 233], // 1 paper
-  [41, 37, 33], // 2 print
-  [122, 114, 101], // 3 faded print
-  [24, 110, 78], // 4 green
-  [176, 58, 46], // 5 red
-  [205, 198, 183], // 6 perforation
+  [24, 22, 20], // 0 ink
+  [245, 238, 220], // 1 cream, the page
+  [16, 110, 56], // 2 green
+  [186, 34, 34], // 3 red
 ]
-const [INK, PAPER, PRINT, FADED, GREEN, RED, PERF] = [0, 1, 2, 3, 4, 5, 6]
-
-const money = (value: number) => "$" + Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-function span(seconds: number): string {
-  const minutes = Math.max(1, Math.round(seconds / 60))
-  if (minutes < 90) return minutes + (minutes === 1 ? " MINUTE" : " MINUTES")
-  const hours = Math.round(seconds / 3600)
-  if (hours < 48) return hours + (hours === 1 ? " HOUR" : " HOURS")
-  const days = Math.round(seconds / 86400)
-  return days + " DAYS"
-}
-
-function moved(trade: any): string | null {
-  const exit = trade.exitPrice ?? trade.lastPrice
-  if (!exit || !trade.entryPrice) return null
-  let pct = ((exit - trade.entryPrice) / trade.entryPrice) * 100
-  if (trade.direction === "short") pct = -pct
-  const took = trade.closedAt && trade.openedAt ? " IN " + span(trade.closedAt - trade.openedAt) : ""
-  return (pct >= 0 ? "UP " : "DOWN ") + Math.abs(pct).toFixed(1) + "%" + took
-}
-
-type Lines = { over: string; head: string; label: string; big: string; bigColour: number; under: string }
+const [INK, CREAM, GREEN, RED] = [0, 1, 2, 3]
 
 /** What a closed trade returned on its stake, in percent. */
 function gainPct(trade: any): number | null {
@@ -65,52 +40,89 @@ function base64(bytes: Uint8Array): string {
   return out
 }
 
-function linesFor(call: any, trade: any, bot: string): Lines {
+/** What the card says. Everything is upper case, flat, and has no dollar amount, no points and no share. */
+export type Front = {
+  head: [string, string]
+  said: string
+  what: string
+  box: [string, string, string]
+  boxColour: number
+  footer: string
+}
+
+export function frontFor(call: any, trade: any): Front {
   const token = "$" + String(call.token ?? "").replace(/^\$/, "")
-  const direction = call.direction === "short" ? "SHORT" : "LONG"
-  const over = `@${call.handle} TOLD @${bot} TO`
-  const head = `${direction} ${token}`
+  const said = `@${String(call.handle ?? "").replace(/^@/, "")} SAID`
+  const what = `${call.direction === "short" ? "SHORT" : "LONG"} ${token}`
   if (trade?.status === "closed") {
     const gain = gainPct(trade)
     const won = Number(trade.pnlUsd ?? 0) > 0
-    const big = gain == null ? (won ? "WON" : "LOST") : (gain < 0 ? "-" : "+") + Math.abs(gain).toFixed(1) + "%"
-    if (won) return { over, head, label: "IT DID. THE TRADE WON", big, bigColour: GREEN, under: moved(trade) || "" }
-    return { over, head, label: "IT DID. THE TRADE LOST", big, bigColour: RED, under: "A LOSS COSTS THE CALLER NOTHING" }
+    const rounded = gain == null ? null : Math.abs(gain).toFixed(1)
+    const big = rounded == null ? (won ? "WON" : "LOST") : (gain! < 0 && Number(rounded) > 0 ? "-" : gain! > 0 && Number(rounded) > 0 ? "+" : "") + rounded + "%"
+    if (won) return { head: ["COMRADE", "WAS RIGHT"], said, what, box: ["CLOSED", big, "GREEN"], boxColour: GREEN, footer: "BOT DECLINES TO COMMENT." }
+    return { head: ["COMRADE", "WAS WRONG"], said, what, box: ["CLOSED", big, "RED"], boxColour: RED, footer: "A LOSS COSTS THE CALLER NOTHING." }
   }
-  if (trade?.status === "open") return { over, head, label: "IT DID.", big: "TRADE OPEN", bigColour: GREEN, under: "A WIN GROWS THE CALLER'S SHARE OF THE POT" }
-  if (call.status === "dropped") return { over, head, label: "IT LOOKED AT THE NUMBERS", big: "PASSED", bigColour: RED, under: "" }
-  return { over, head, label: "THE FUND MANAGER IS", big: "CHECKING", bigColour: PRINT, under: "" }
+  if (trade?.status === "open") return { head: ["TRADE", "OPEN"], said, what, box: ["NOW", "LIVE", "NO RESULT YET"], boxColour: INK, footer: "THE BOT PUT THE FUND'S MONEY ON IT." }
+  if (call.status === "dropped") return { head: ["BOT", "PASSED"], said, what, box: ["NO TRADE", "PASS", "NUMBERS SAID NO"], boxColour: INK, footer: "THE FUND KEEPS ITS CASH." }
+  return { head: ["BOT IS", "CHECKING"], said, what, box: ["VERDICT", "SOON", "BOT IS LOOKING"], boxColour: INK, footer: "THE BOT IS READING THE NUMBERS." }
 }
 
-function draw(lines: Lines): Canvas {
-  const c = new Canvas(W, H, PALETTE, INK)
-  const left = 150
-  const width = W - left * 2
-  const mid = W / 2
-  const inner = width - 110
-  c.rect(left, 34, width, H - 68, PAPER)
-  c.teeth(left, 34, width, 10, INK, false)
-  c.teeth(left, H - 44, width, 10, INK, true)
+/** A newspaper front page: ink bar, two-line headline, a solid result box, one line at the foot. */
+export function draw(front: Front): Canvas {
+  const c = new Canvas(W, H, PALETTE, CREAM)
+  const margin = 48
+  const bar = 76
+  c.rect(0, 0, W, bar, INK)
+  c.text("THE PEOPLE'S TICKER", margin, 20, 5, CREAM, "left")
+  c.text("PRICE: $0", W - margin, 20, 5, CREAM, "right")
 
-  c.text("COMMUNIST CAPITALISM", mid, 68, Canvas.fit("COMMUNIST CAPITALISM", inner, 5), PRINT, "center")
-  c.dashes(left + 50, 122, width - 100, 3, 14, 10, PERF)
+  // right: the result box, about a third of the width
+  const boxW = 340
+  const boxX = W - margin - boxW
+  const boxY = 108
+  const boxH = 396
+  const pad = 22
+  const inner = boxW - pad * 2
+  c.rect(boxX, boxY, boxW, boxH, front.boxColour)
+  const top = Canvas.fit(front.box[0], inner, 6, 3)
+  c.text(front.box[0], boxX + boxW / 2, boxY + 34, top, CREAM, "center")
+  c.rect(boxX + pad, boxY + 34 + 7 * 6 + 18, inner, 4, CREAM)
+  const bigScale = Canvas.fit(front.box[1], inner, 11, 4)
+  c.text(front.box[1], boxX + boxW / 2, boxY + boxH / 2 - (7 * bigScale) / 2, bigScale, CREAM, "center")
+  c.rect(boxX + pad, boxY + boxH - 34 - 7 * 6 - 22, inner, 4, CREAM)
+  const low = Canvas.fit(front.box[2], inner, 6, 3)
+  c.text(front.box[2], boxX + boxW / 2, boxY + boxH - 34 - 7 * low, low, CREAM, "center")
 
-  c.text(lines.over, mid, 146, Canvas.fit(lines.over, inner, 4), FADED, "center")
-  const headScale = Canvas.fit(lines.head, inner, 11, 4)
-  c.text(lines.head, mid, 196 + (11 - headScale) * 3, headScale, PRINT, "center")
-  c.dashes(left + 50, 296, width - 100, 3, 14, 10, PERF)
+  // left: the headline, then who said what
+  const leftW = boxX - 32 - margin
+  const longest = front.head[0].length > front.head[1].length ? front.head[0] : front.head[1]
+  const S = Canvas.fit(longest, leftW, 14, 6)
+  let y = boxY
+  for (const line of front.head) {
+    c.text(line, margin, y, S, INK, "left")
+    y += 7 * S + 2 * S
+  }
+  y += 4
+  c.rect(margin, y, leftW, 6, INK)
+  y += 6 + 30
+  const sub = Math.min(Canvas.fit(front.said, leftW, 7, 3), Canvas.fit(front.what, leftW, 7, 3))
+  c.text(front.said, margin, y, sub, INK, "left")
+  c.text(front.what, margin, y + 7 * sub + 20, sub, INK, "left")
 
-  c.text(lines.label, mid, 318, Canvas.fit(lines.label, inner, 4), FADED, "center")
-  const bigScale = Canvas.fit(lines.big, inner, 16, 5)
-  c.text(lines.big, mid, 362 + (16 - bigScale) * 3, bigScale, lines.bigColour, "center")
-  if (lines.under) c.text(lines.under, mid, 492, Canvas.fit(lines.under, inner, 4), PRINT, "center")
-
-  c.dashes(left + 50, 538, width - 100, 3, 14, 10, PERF)
-  c.text("$100 TO $100,000. TOGETHER.", mid, 554, 3, FADED, "center")
+  // the foot
+  c.rect(margin, 530, W - margin * 2, 6, INK)
+  c.text(front.footer, margin, 562, Canvas.fit(front.footer, W - margin * 2, 5, 3), INK, "left")
   return c
 }
 
-const PLAIN: Lines = { over: "ONE SHARED FUND. ANYONE CAN STEER IT.", head: "$100 TO $100,000", label: "TAG THE FUND MANAGER ON X WITH A TRADE", big: "TOGETHER", bigColour: GREEN, under: "A WIN GROWS YOUR SHARE OF THE POT" }
+const PLAIN: Front = {
+  head: ["$100 TO", "$100,000"],
+  said: "ONE SHARED FUND",
+  what: "ANYONE CAN STEER IT",
+  box: ["JOIN", "FREE", "TAG THE BOT ON X"],
+  boxColour: INK,
+  footer: "A WIN GROWS YOUR SHARE OF THE POT.",
+}
 
 /** The plain picture's bytes: built into the site as /card-pot.png by scripts/draw-plain-card.ts. */
 export const plainCard = () => draw(PLAIN).png()
@@ -126,9 +138,9 @@ export default async function card(args: { callId?: string }, ctx: any) {
   const get = (path: string) => ctx.bounded.get(path).catch(() => null)
   const call: any = await get(`calls/${id}`)
   if (!call?.handle || !call?.token) return { ok: false, error: "no_such_call" }
-  const [trade, bot]: any[] = await Promise.all([call.tradeId ? get(`trades/${call.tradeId}`) : null, get("bots/official")])
+  const trade: any = call.tradeId ? await get(`trades/${call.tradeId}`) : null
   const started = Date.now()
-  const png = await draw(linesFor(call, trade, String(bot?.xHandle || "trycommunist"))).png()
+  const png = await draw(frontFor(call, trade)).png()
   const drawMs = Date.now() - started
   const saved = await ctx.bounded.setFile(`cards/${id}`, png, { contentType: "image/png" })
   return { ok: true, filePath: saved.filePath, url: saved.url ?? null, drawMs, ms: Date.now() - started, dataBase64: base64(png) }
