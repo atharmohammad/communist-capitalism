@@ -18,8 +18,8 @@ export type Quick = {
   reasons: string
   /** The reply as it may be posted: already through the voice gate. */
   reply: string
-  /** True when the model's own reply failed the gate and the set sentence was used instead. */
-  setReply: boolean
+  /** Why the model's own reply failed the gate, when it did and the set sentence was used instead. */
+  gate: string[]
   costMicroUsd?: number
 }
 
@@ -44,7 +44,7 @@ Answer with one JSON object and nothing else:
 reasons: the record for the call's page. Plain complete sentences, 60 to 140 words: what the call claimed, what the numbers show, with the exact numbers you judged on copied from the data, and why that is a yes or a no. No lists, no line breaks, no long dashes, no advice, no promise of returns.
 
 reply: what you post on X under the call, in your voice. A person on X, not a report. Dry, a bit of a roast: roast the call, the chart, the timing or yourself. Never who someone is: nothing about race, religion, gender, looks, health, family or money troubles, no slurs, no threats.
-- One or two short lines, under 140 characters in all. At most one number, and only when the number is the joke. No lists of prices or volumes.
+- One or two short sentences, under 120 characters in all, shorter is better. No digits at all unless one single number is the joke: never two numbers, and a time like "6am" counts as one. No lists of prices or volumes.
 - No links, no @, no addresses, no hashtags, no emoji, no long dashes. No advice. Never promise a return. At most a few of the caller's own words.
 - When take is false: say clearly that you pass. Use the word "no", "nah" or "pass".
 - When take is true: say that you like the call and that you are sizing it up, using the word "like" or "sizing". NEVER say or hint that you bought, are in, took it, approved it, entered or opened anything. You have not.
@@ -67,7 +67,7 @@ export function brief(market: any): Record<string, unknown> {
     changePct: market?.price?.change ?? null,
     computed: market?.computed ?? null,
     flow: market?.trades ? { hour: market.trades.hour, day: market.trades.day, sample: market.trades.sample, note: market.trades.note } : null,
-    pool: market?.pool ?? null,
+    pool: market?.pool ? { name: market.pool.name, liquidityUsd: market.pool.liquidityUsd, ageDays: market.pool.ageDays, volume24hUsd: market.pool.volume24hUsd } : null,
     holders: market?.token ?? null,
     solChangePct: market?.context?.solChange ?? null,
     perp: p ? (p.listed ? p : { listed: false }) : "unknown",
@@ -112,14 +112,14 @@ function parse(raw: unknown): { take: boolean; reasons: string; reply: string } 
 }
 
 /**
- * One quick judgement. Answers null when the model could not be asked or its answer could not be read: the call then
- * goes to the agent unjudged, as every call did before, and nothing is posted here.
+ * One quick judgement. Answers `failed` with the reason when the model could not be asked or its answer could not be
+ * read: the call then goes to the agent unjudged, as every call did before, and nothing is posted here.
  */
 export async function quickJudge(
   ai: any,
   input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null },
-): Promise<Quick | null> {
-  if (!ai?.run) return null
+): Promise<Quick | { failed: string }> {
+  if (!ai?.run) return { failed: "no_ai" }
   const caller = input.caller ?? {}
   const user = [
     `The call, from a caller with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses):`,
@@ -134,16 +134,18 @@ export async function quickJudge(
     // A failed judgement is stored under its key, so the key changes every ten minutes to let a later try through.
     const bucket = Math.floor(Date.now() / 600_000)
     out = await Promise.race([
-      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }], max_tokens: 900, temperature: 0.7 }, { idempotencyKey: `quickjudge:v1:${input.postId}:${bucket}` }),
+      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }], max_tokens: 1500, temperature: 0.7 }, { idempotencyKey: `quickjudge:v1:${input.postId}:${bucket}` }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("judge_timeout")), JUDGE_TIMEOUT_MS)),
     ])
-  } catch {
-    return null
+  } catch (error) {
+    return { failed: `ai_error: ${error instanceof Error ? error.message : "unknown"}`.slice(0, 160) }
   }
-  const answer = parse(out?.response ?? out?.choices?.[0]?.message?.content)
-  if (!answer) return null
+  const raw = out?.response ?? out?.choices?.[0]?.message?.content
+  const answer = parse(raw)
+  if (!answer) return { failed: `unreadable: ${typeof raw === "string" ? raw.slice(0, 120) : JSON.stringify(out ?? null).slice(0, 120)}` }
   const kind = answer.take ? "like" : "no"
-  const fits = checkReply(kind, answer.reply, { callerText: input.text }).length === 0
+  const gate = checkReply(kind, answer.reply, { callerText: input.text })
+  const fits = gate.length === 0
   const cost = Number(out?.costMicroUsd ?? out?.meter?.costMicroUsd ?? out?.usage?.costMicroUsd)
-  return { take: answer.take, reasons: answer.reasons, reply: fits ? answer.reply : setReplies[kind], setReply: !fits, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
+  return { take: answer.take, reasons: answer.reasons, reply: fits ? answer.reply : setReplies[kind], gate, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
 }

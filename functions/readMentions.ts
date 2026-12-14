@@ -150,6 +150,9 @@ export default async function (_args: unknown, ctx: any) {
   const judging: Promise<void>[] = []
   // Calls the quick judge could not judge (no AI, no answer): they go to the agent as `new`, rung once for the batch.
   const unjudged: string[] = []
+  // Replies the voice gate refused, with why (the set sentence went out instead), and judgements that failed, with why
+  // (the call went to the agent). Answered with the read, for the logs.
+  const gated: { postId: string; problems: string[] }[] = []
   // The fund manager's totals, moved one write at a time so two quick verdicts never start from the same count.
   let statsQueue: Promise<unknown> = Promise.resolve()
   const countDropped = () =>
@@ -159,12 +162,14 @@ export default async function (_args: unknown, ctx: any) {
     }).catch(() => null))
   const judgeOne = async (job: { postId: string; handle: string; text: string; thesis: Parent | null; lead: string; token: string | null; direction: string; market: any; caller: any }) => {
     const { postId, handle } = job
-    const quick = await quickJudge(ctx.ai, { postId, text: job.text, thesis: job.thesis, token: job.token, direction: job.direction, market: job.market, caller: job.caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch(() => null)
-    if (!quick) {
+    const quick = await quickJudge(ctx.ai, { postId, text: job.text, thesis: job.thesis, token: job.token, direction: job.direction, market: job.market, caller: job.caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
+    if ("failed" in quick) {
+      gated.push({ postId, problems: [quick.failed] })
       unjudged.push(postId)
       return
     }
     const text = job.lead + quick.reply
+    if (quick.gate.length) gated.push({ postId, problems: quick.gate })
     const replyId = await reply(postId, text, handle)
     const t = now()
     const said = replyId ? { replyId, replyText: text, repliedAt: t } : {}
@@ -396,7 +401,7 @@ export default async function (_args: unknown, ctx: any) {
   }
   await settle()
   await health(db, null)
-  return finish(db, state, passed, counts, page?.newestId ?? null)
+  return { ...(await finish(db, state, passed, counts, page?.newestId ?? null)), ...(gated.length ? { gated } : {}) }
 }
 
 /** The handles a bot listens to, from its list: lower case, without the @, split on spaces and commas. */
