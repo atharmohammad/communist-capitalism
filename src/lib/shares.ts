@@ -1,7 +1,7 @@
 // Who has which share of the pot so far. A winning call adds its profit, as a percent of the whole pot when it
 // closed, to its caller's score; a loss adds nothing and
 // takes nothing away. A caller's share is their score over everyone's. At the goal the whole pot is paid
-// out by share, and then the bot stops. Until then shares are locked. After the goal each handle's owner withdraws
+// out by share, and then the bot stops. Until then shares are locked, and the site shows only scores, never a percent or a dollar amount for a person. After the goal each handle's owner withdraws
 // their own part on the site, from a locked payout account; the fund manager cannot pay anyone.
 
 import type { Caller, Stats, Trade } from "@/lib/data"
@@ -37,10 +37,6 @@ export function gainPct(t: Trade): number | null {
 export type ShareRow = {
   handle: string
   score: number
-  /** Percent of the pot, 0 to 100. */
-  sharePct: number
-  /** That share of the fund as it stands today. */
-  worthUsd: number
   wins: number
   taken: number
   calls: number
@@ -53,22 +49,19 @@ export const potToday = (stats: Stats | null | undefined) => Math.max(0, stats?.
 /** How far the fund is toward the goal, 0 to 1. */
 export const progress = (stats: Stats | null | undefined) => Math.min(1, Math.max(0, (stats?.fundUsd ?? 0) / GOAL_USD))
 
-/** Every caller with their share, largest first. Callers with no score yet follow, by calls taken then calls made. */
-export function shareRows(callers: Caller[] | null | undefined, stats: Stats | null | undefined): ShareRow[] {
+/** Every caller with their score, highest first. Callers with no score yet follow, by calls taken then calls made. */
+export function shareRows(callers: Caller[] | null | undefined): ShareRow[] {
   const list = (callers ?? []).filter((c) => (c.calls ?? 0) > 0 || (c.score ?? 0) > 0)
-  const total = list.reduce((sum, c) => sum + Math.max(0, c.score ?? 0), 0)
-  const pot = potToday(stats)
   const rows = list.map((c) => {
     const score = Math.max(0, c.score ?? 0)
-    const sharePct = total > 0 ? (score / total) * 100 : 0
-    return { handle: c.id, score, sharePct, worthUsd: (sharePct / 100) * pot, wins: c.wins ?? 0, taken: c.taken ?? 0, calls: c.calls ?? 0, place: null as number | null }
+    return { handle: c.id, score, wins: c.wins ?? 0, taken: c.taken ?? 0, calls: c.calls ?? 0, place: null as number | null }
   })
   rows.sort((a, b) => b.score - a.score || b.wins - a.wins || b.taken - a.taken || b.calls - a.calls || a.handle.localeCompare(b.handle))
   let place = 0
   return rows.map((row) => (row.score > 0 ? { ...row, place: ++place } : row))
 }
 
-/** "12.4%": a share for reading. One decimal, and a small share is never shown as zero. */
+/** "12.4%": a share for reading. One decimal, and a small share is never shown as zero. Only for after the goal is recorded: before it the site shows scores (scoreText). */
 export function sharePct(value: number): string {
   if (value <= 0) return "0%"
   if (value < 0.1) return "under 0.1%"
@@ -86,8 +79,16 @@ export function scoreOf(t: Trade): number {
 /** "+1.7": what a win added to a score. Two decimals below a tenth, so a small win on a large pot still shows. */
 export const points = (value: number | null | undefined) => (value == null ? "-" : (value >= 0 ? "+" : "") + value.toFixed(value > 0 && value < 0.1 ? 2 : 1))
 
-/** "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." */
-export function shareLine(row: Pick<ShareRow, "sharePct" | "worthUsd">): string {
-  const worth = "$" + row.worthUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return `Your share: ${sharePct(row.sharePct)} of the pot. Worth ${worth} today. Unlocks at $100,000.`
+/**
+ * "1.7": a caller's score for reading, or a dash when they have no win yet. Before the goal this is the only figure a
+ * person is shown for a caller (the creator's rule, 2026-12-14): no percent of the pot and no dollar amount, since with
+ * one winner "100%" reads as if one person owned the whole pot.
+ */
+export function scoreText(score: number | null | undefined): string {
+  const value = Number(score ?? 0)
+  if (!(value > 0)) return "-"
+  return value.toFixed(value < 0.1 ? 2 : 1)
 }
+
+/** The one line under every list of scores. */
+export const SPLIT_LINE = "At $100,000 the pot is split by score. Scores keep moving until then."

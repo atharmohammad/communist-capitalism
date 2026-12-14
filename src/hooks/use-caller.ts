@@ -25,9 +25,9 @@ export function useCaller() {
   const wins = useMemo(() => (handle ? wonTrades(trades.data).filter((t) => t.handle === handle) : []), [handle, trades.data])
   const share = useMemo<ShareRow | null>(() => {
     if (!handle || callers.data === undefined || callers.data === null) return null
-    const mine = shareRows(callers.data, stats.data).find((row) => row.handle === handle)
-    return mine ?? { handle, score: 0, sharePct: 0, worthUsd: 0, wins: 0, taken: 0, calls: 0, place: null }
-  }, [handle, callers.data, stats.data])
+    const mine = shareRows(callers.data).find((row) => row.handle === handle)
+    return mine ?? { handle, score: 0, wins: 0, taken: 0, calls: 0, place: null }
+  }, [handle, callers.data])
 
   return {
     user,

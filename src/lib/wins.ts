@@ -31,8 +31,7 @@ export function callUrl(callId: string): string {
 }
 
 /** The words of the post, which the person can still edit on X: a short brag with the gain. Points and shares stay on the call's page. */
-export function shareWords(t: Trade, bot?: string | null, share?: number | null): string {
-  void share
+export function shareWords(t: Trade, bot?: string | null): string {
   const verb = t.direction === "short" ? "short" : "long"
   const gain = gainPct(t)
   const won = gain == null ? "It won." : `It won, +${gain.toFixed(1)}%.`
@@ -61,8 +60,8 @@ export async function savePicture(url: string, name: string): Promise<void> {
 }
 
 /** Opens X with the post written and the call's page attached. X shows the page as its receipt picture. */
-export function shareLink(t: Trade, bot?: string | null, share?: number | null): string {
-  return `https://x.com/intent/post?text=${encodeURIComponent(shareWords(t, bot, share))}&url=${encodeURIComponent(callUrl(t.callId))}`
+export function shareLink(t: Trade, bot?: string | null): string {
+  return `https://x.com/intent/post?text=${encodeURIComponent(shareWords(t, bot))}&url=${encodeURIComponent(callUrl(t.callId))}`
 }
 
 /** USDC amounts travel as whole millionths of a dollar. */

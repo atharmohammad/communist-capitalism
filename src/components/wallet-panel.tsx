@@ -14,7 +14,7 @@ import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { signOut } from "@/lib/bounded"
 import { OFFICIAL, ago, type Bot } from "@/lib/data"
-import { points, scoreOf, shareLine, sharePct } from "@/lib/shares"
+import { points, scoreOf, scoreText, SPLIT_LINE } from "@/lib/shares"
 import { microUsd, shareLink, winLine } from "@/lib/wins"
 
 const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`
@@ -40,8 +40,8 @@ function Unlocked({ onWithdraw }: { onWithdraw: () => void }) {
 }
 
 /**
- * The signed-in person's corner of the header: their share of the pot next to their picture.
- * Pressing it opens their panel: the share, what it is worth today, when it unlocks, and their winning calls.
+ * The signed-in person's corner of the header: their score next to their picture.
+ * Pressing it opens their panel: the score, how the pot is split at the goal, and their winning calls. No percent of the pot and no dollar amount before the goal.
  * Withdraw and the wallet balance stay hidden until the goal is reached. After it, a caller withdraws their own part of the pot here.
  */
 export function WalletPanel() {
@@ -61,7 +61,7 @@ export function WalletPanel() {
   const initial = (handle || user.email || "?").slice(0, 1).toUpperCase()
   const latest = wins[0] ?? null
   const botHandle = bot.data?.xHandle
-  const figure = !handle ? "Connect X" : share ? sharePct(share.sharePct) : null
+  const figure = !handle ? "Connect X" : share ? (share.score > 0 ? `Score ${scoreText(share.score)}` : "No score yet") : null
   const copy = () =>
     user.address &&
     navigator.clipboard.writeText(user.address).then(
@@ -78,7 +78,7 @@ export function WalletPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={handle ? `Your share of the pot: ${figure ?? "loading"}. Open your panel.` : "Your account. Open your panel."}
+        aria-label={handle ? `Your score: ${figure ?? "loading"}. Open your panel.` : "Your account. Open your panel."}
         className="flex h-10 items-center gap-2 border-2 border-foreground bg-card py-1 pr-1 pl-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {handle ? <span className="hidden max-w-32 truncate font-medium sm:inline">@{handle}</span> : null}
@@ -101,23 +101,23 @@ export function WalletPanel() {
             <SheetTitle className="truncate text-2xl">{name}</SheetTitle>
             <SheetDescription>
               {handle
-                ? "Every winning call of yours grows your share of the pot."
-                : "You are signed in with Google. Connect X to claim the share your X handle earned. Calling itself needs no sign-in."}
+                ? "Every winning call of yours adds to your score."
+                : "You are signed in with Google. Connect X to claim what your X handle earned. Calling itself needs no sign-in."}
             </SheetDescription>
           </SheetHeader>
 
           <div className="px-4">
-            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Your share of the pot</div>
-            <div className="mt-1 font-heading text-5xl leading-none tabular-nums">{!handle ? "0%" : share ? sharePct(share.sharePct) : <Skeleton className="h-12 w-32" />}</div>
+            <div className="font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">Your score</div>
+            <div className="mt-1 font-heading text-5xl leading-none tabular-nums">{!handle ? "-" : share ? scoreText(share.score) : <Skeleton className="h-12 w-32" />}</div>
             {handle && share ? (
               <p className="mt-3 flex items-start gap-2 text-sm leading-snug">
                 {unlocked ? null : <LockIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
-                <span>{unlocked ? "The goal is reached. Your part of the pot waits in a locked payout account. Only you can withdraw it, below." : shareLine(share)}</span>
+                <span>{unlocked ? "The goal is reached. Your part of the pot waits in a locked payout account. Only you can withdraw it, below." : SPLIT_LINE}</span>
               </p>
             ) : null}
             {handle && share && share.score > 0 ? (
               <p className="mt-1 text-xs text-muted-foreground">
-                Score {share.score.toFixed(1)} from {share.wins} winning {share.wins === 1 ? "call" : "calls"}. A share moves as other callers win.
+                From {share.wins} winning {share.wins === 1 ? "call" : "calls"}.
               </p>
             ) : handle && share ? (
               <p className="mt-1 text-xs text-muted-foreground">No score yet. A call of yours that closes in profit adds its profit as a percent of the whole pot. A loss takes nothing away.</p>
@@ -131,14 +131,14 @@ export function WalletPanel() {
             <div className="mt-3 grid gap-2">
               {latest ? (
                 <Button asChild variant="outline" className="h-11">
-                  <a href={shareLink(latest, botHandle, share?.sharePct)} target="_blank" rel="noreferrer">
+                  <a href={shareLink(latest, botHandle)} target="_blank" rel="noreferrer">
                     Share your last win on X
                   </a>
                 </Button>
               ) : null}
               <Button asChild variant="ghost" className="h-10">
                 <Link to="/callers" onClick={() => setOpen(false)}>
-                  See who owns the pot
+                  See every comrade's score
                 </Link>
               </Button>
             </div>
@@ -162,7 +162,7 @@ export function WalletPanel() {
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="font-mono text-success tabular-nums">{points(scoreOf(t))} score</div>
-                      <a href={shareLink(t, botHandle, share?.sharePct)} target="_blank" rel="noreferrer" className="text-xs underline underline-offset-4">
+                      <a href={shareLink(t, botHandle)} target="_blank" rel="noreferrer" className="text-xs underline underline-offset-4">
                         Share
                       </a>
                     </div>

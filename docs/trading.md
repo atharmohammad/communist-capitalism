@@ -129,7 +129,7 @@ The creator's rule since 2026-12-11. No payout after a trade: when a trade close
   1. Invoke `card` with `{ "callId": "<callId>" }` after the close is written. It answers `url` (write it as the call's `shareImage`) and the picture itself as `dataBase64`.
   2. Upload it: `node scripts/win-card.mjs <app id> <callId>` on the agent's computer does steps 1 and 2 and prints the `mediaId` and the seconds it took.
   3. Post the reply once, with `mediaIds` set to that id. If the upload fails, post the text alone. Never a link in its place.
-- What the site shows a caller: "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." Worth is that share of `stats/official.fundUsd`.
+- What the site shows a caller: Their score ("1.7", or a dash with no win yet) and the line "At $100,000 the pot is split by score. Scores keep moving until then." No percent of the pot and no dollar amount for a person before the goal is recorded (the creator's rule, 2026-12-14).
 
 ## The goal: $100,000
 

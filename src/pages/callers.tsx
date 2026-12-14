@@ -4,17 +4,17 @@ import { MyShare, ShareTable, useShares } from "@/components/comrades"
 import { Blank, CallReceipt, LoadError, ReceiptSkeletons } from "@/components/receipts"
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
-import { count, potUsd, usd, type Call, type Caller } from "@/lib/data"
-import { GOAL_LINE, sharePct } from "@/lib/shares"
+import { count, potUsd, type Call, type Caller } from "@/lib/data"
+import { GOAL_LINE, scoreText } from "@/lib/shares"
 import { useTradesByCall } from "@/pages/home"
 
-/** The full share table: the fund against the goal, the viewer's own share, then every caller's share, largest first. */
+/** The full score table: the fund against the goal, the viewer's own score, then every caller's score, highest first. */
 export function CallersPage() {
   const { stats, loading, error } = useShares()
   const reached = !!stats?.goalReachedAt
   return (
     <SiteShell>
-      <PageTitle kick="The roll." title="Comrades" lead="Every caller's share of the pot so far, live. A winning call grows a share, and it moves as other callers win. Nothing is owned or paid before the fund reaches $100,000." />
+      <PageTitle kick="The roll." title="Comrades" lead="Every caller's score so far, live. A winning call adds its profit, as a percent of the whole pot, to its caller's score. A loss adds nothing and takes nothing away. Nothing is owned or paid before the fund reaches $100,000." />
       {error ? (
         <LoadError />
       ) : (
@@ -42,8 +42,8 @@ export function CallersPage() {
           </div>
         </div>
       )}
-      <Section kick="Largest first." title="Every comrade's share">
-        <ShareTable worth />
+      <Section kick="Highest first." title="Every comrade's score">
+        <ShareTable />
       </Section>
     </SiteShell>
   )
@@ -59,14 +59,14 @@ export function CallerPage() {
   const mine = shares.rows.find((r) => r.handle === id)
   const c = caller.data
   const cells: [string, string][] = [
-    ["Share of the pot", sharePct(mine?.sharePct ?? 0)],
-    ["Worth today, locked", usd(mine?.worthUsd ?? 0)],
-    ["Score", (c?.score ?? 0).toFixed(1)],
-    ["Won / lost / calls", `${c?.wins ?? 0} / ${c?.losses ?? 0} / ${count(c?.calls ?? 0)}`],
+    ["Score", scoreText(mine?.score ?? c?.score)],
+    ["Won", String(c?.wins ?? 0)],
+    ["Lost", String(c?.losses ?? 0)],
+    ["Calls", count(c?.calls ?? 0)],
   ]
   return (
     <SiteShell>
-      <PageTitle kick="Comrade." title={`@${id}`} lead="This caller's calls and their share of the pot. A share unlocks when the fund reaches $100,000." />
+      <PageTitle kick="Comrade." title={`@${id}`} lead="This caller's calls and their score. At $100,000 the pot is split by score. Scores keep moving until then." />
       <div className="frame">
         <div className="in">
           <div className="cells">
