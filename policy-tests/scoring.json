@@ -1,0 +1,353 @@
+{
+ "version": "1",
+ "name": "a win's points are its profit over the pot: the same growth scores the same early and late, a bigger stake on the same move scores more, points above the chain's cap are refused, and the one old win can be restated once and only to its new number",
+ "constants": {
+  "AGENT_ADDRESS": "agent"
+ },
+ "actors": {
+  "Agent": "agent",
+  "Mallory": "mallory"
+ },
+ "steps": [
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 10000000
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.transfer",
+   "returns": true
+  },
+  {
+   "op": "mock",
+   "function": "@DeFiPlugin.swap",
+   "returns": true
+  },
+  {
+   "op": "mock",
+   "function": "@AccountPlugin.createAccount",
+   "returns": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "pot/official",
+   "data": {
+    "points": 0,
+    "reachedUsdc": 0,
+    "payUsdc": 0,
+    "paidUsdc": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/ana",
+   "data": {
+    "points": 0,
+    "paidUsdc": 0,
+    "handle": "ana"
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/ben",
+   "data": {
+    "points": 0,
+    "paidUsdc": 0,
+    "handle": "ben"
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/cy",
+   "data": {
+    "points": 0,
+    "paidUsdc": 0,
+    "handle": "cy"
+   }
+  },
+  {
+   "op": "set",
+   "path": "shares/dee",
+   "data": {
+    "points": 0,
+    "paidUsdc": 0,
+    "handle": "dee"
+   }
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/early",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 2000000,
+    "slippageBps": 100,
+    "tradeId": "early",
+    "handle": "ana"
+   }
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 5100000
+  },
+  {
+   "op": "set",
+   "path": "wins/early",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 2000000,
+    "backUsdc": 2200000,
+    "points": 201,
+    "handle": "ana"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/early",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 2000000,
+    "backUsdc": 2200000,
+    "points": 200,
+    "handle": "ana"
+   }
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 25500000000
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/late",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 10000000000,
+    "slippageBps": 100,
+    "tradeId": "late",
+    "handle": "ben"
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/late",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 10000000000,
+    "backUsdc": 11000000000,
+    "points": 201,
+    "handle": "ben"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/late",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 10000000000,
+    "backUsdc": 11000000000,
+    "points": 200,
+    "handle": "ben"
+   }
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/ana).points == get(/shares/ben).points"
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 5200000
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/big",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 4000000,
+    "slippageBps": 100,
+    "tradeId": "big",
+    "handle": "cy"
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/big",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 4000000,
+    "backUsdc": 4400000,
+    "points": 401,
+    "handle": "cy"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/big",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 4000000,
+    "backUsdc": 4400000,
+    "points": 400,
+    "handle": "cy"
+   }
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/cy).points == 400"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).points == get(/shares/ana).points + get(/shares/ben).points + get(/shares/cy).points"
+  },
+  {
+   "op": "set",
+   "path": "restates/early",
+   "data": {
+    "handle": "ana",
+    "points": 174
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 174
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 1187710
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t-2132364555942826143",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 1000000,
+    "slippageBps": 100,
+    "tradeId": "t-2132364555942826143",
+    "handle": "dee"
+   }
+  },
+  {
+   "op": "set",
+   "path": "wins/t-2132364555942826143",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 1000000,
+    "backUsdc": 1187710,
+    "points": 859,
+    "handle": "dee"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "wins/t-2132364555942826143",
+   "data": {
+    "venue": "spot",
+    "stakeUsdc": 1000000,
+    "backUsdc": 1187710,
+    "points": 858,
+    "handle": "dee"
+   }
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).points == 1658"
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 173
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 858
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "ana",
+    "points": 174
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 174
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 174
+   }
+  },
+  {
+   "op": "set",
+   "path": "restates/t-2132364555942826143",
+   "data": {
+    "handle": "dee",
+    "points": 174
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/dee).points == 174"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/pot/official).points == 974"
+  },
+  {
+   "op": "expect",
+   "expr": "get(/shares/ana).points == 200"
+  }
+ ]
+}

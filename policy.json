@@ -465,7 +465,7 @@
     }
   },
   "pot/$potId": {
-    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it for callers to withdraw by share, and paidUsdc counts what has been withdrawn from it. halfUsdc is left from the rule before 2026-12-12, when half was paid: it is 0 and nothing reads or writes it. Only hooks change it.",
+    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent of the pot. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it for callers to withdraw by share, and paidUsdc counts what has been withdrawn from it. halfUsdc is left from the rule before 2026-12-12, when half was paid: it is 0 and nothing reads or writes it. Only hooks change it.",
     "onchain": true,
     "fields": {
       "points": "UInt",
@@ -482,7 +482,7 @@
     }
   },
   "shares/$handle": {
-    "description": "One caller's score on chain, under their X handle (lower case): points in hundredths of a percent (530 is 5.3), and what they withdrew from the pot. No wallet is needed to earn it. Opened at zero by the agent; only a win record's hook adds points and only the owner's own withdrawal marks it paid.",
+    "description": "One caller's score on chain, under their X handle (lower case): points in hundredths of a percent of the pot (170 is 1.7). No wallet is needed to earn it. Opened at zero by the agent; only a win record's hook adds points (and the one restatement of 2026-12-14 lowers one), and only the owner's own withdrawal marks it paid.",
     "onchain": true,
     "fields": {
       "handle": "String!",
@@ -497,7 +497,7 @@
     }
   },
   "wins/$tradeId": {
-    "description": "A trade that closed in profit, written once. Its points are at most the gain on the stake in hundredths of a percent, and its hook adds them to the share of the caller's X handle and to the pot. A loss has no record: it adds nothing and takes nothing away. For a spot trade the rule checks the handle and the stake against the buy record and what came back against the fund account's balance. For a perp the rule checks the handle and the stake against the open record written on chain when the perp opened, and what came back against the USDC the treasury holds. The chain cannot read Phoenix itself, so the exact amount that came back is the agent's, from the close's receipt. Refused once the goal is reached.",
+    "description": "A trade that closed in profit, written once. Its points are its profit as a part of the whole pot: the profit divided by what the pot held just before that profit, in hundredths of a percent ($0.17 made on a $9.86 pot is 1.7, and so is $850 made on $50,000). Its hook adds them to the share of the caller's X handle and to the pot. A loss has no record: it adds nothing and takes nothing away. The rule caps the points on chain: at most (back - stake) x 10000 / pot, rounded down, where the pot is the USDC the treasury and the fund account hold when the win is written, less this profit. It is written while the money is back in view: a spot trade's proceeds still in the fund account, a perp's collateral back in the treasury. The chain cannot see a perp's collateral at Phoenix or tokens held in other open trades, so with another trade open the chain's pot is smaller and its cap looser; the agent then counts those trades at their stake, from their own on-chain open records, and writes the smaller number. The rule also checks the handle and the stake against the buy record (spot) or the open record (perp), and what came back against the fund account's balance (spot) or the treasury's (perp). The chain cannot read Phoenix itself, so a perp's exact amount back is the agent's, from the close's receipt. Refused once the goal is reached. The one win written before 2026-12-14 (858 points) was scored the old way, gain on the stake; restates/<tradeId> is its correction.",
     "onchain": true,
     "fields": {
       "handle": "String!",
@@ -508,13 +508,32 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/shares/@newData.handle) != null && @newData.stakeUsdc > 0 && @newData.backUsdc > @newData.stakeUsdc && @newData.points > 0 && @newData.points <= (@newData.backUsdc - @newData.stakeUsdc) * 10000 // @newData.stakeUsdc && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && @newData.handle == get(/fundbuys/$tradeId).handle && @newData.stakeUsdc == get(/fundbuys/$tradeId).usdcIn && @newData.backUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC)) || (@newData.venue == 'perp' && get(/perpopens/$tradeId) != null && @newData.handle == get(/perpopens/$tradeId).handle && @newData.stakeUsdc == get(/perpopens/$tradeId).marginUsdc && @newData.backUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC)))",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/shares/@newData.handle) != null && @newData.stakeUsdc > 0 && @newData.backUsdc > @newData.stakeUsdc && @newData.points > 0 && @newData.points <= (@newData.backUsdc - @newData.stakeUsdc) * 10000 // (@TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC) + @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) - (@newData.backUsdc - @newData.stakeUsdc)) && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && @newData.handle == get(/fundbuys/$tradeId).handle && @newData.stakeUsdc == get(/fundbuys/$tradeId).usdcIn && @newData.backUsdc <= @TokenPlugin.getBalance('fund', @TokenPlugin.USDC)) || (@newData.venue == 'perp' && get(/perpopens/$tradeId) != null && @newData.handle == get(/perpopens/$tradeId).handle && @newData.stakeUsdc == get(/perpopens/$tradeId).marginUsdc && @newData.backUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC)))",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
         "create": "@DocumentPlugin.updateField(/shares/@newData.handle, 'points', get(/shares/@newData.handle).points + @newData.points) && @DocumentPlugin.updateField(/pot/official, 'points', get(/pot/official).points + @newData.points)"
+      }
+    }
+  },
+  "restates/$tradeId": {
+    "description": "The one correction of a score, for the creator's change of rule on 2026-12-14. The first win (the ETCHY call) was written under the old rule, gain on the stake: 858 points. Under the new rule, profit over the pot, it is 174 ($0.171674 made on a pot of $9.857475). A win record can never be changed, so this record, written once, takes the 684 points of difference off that caller's share and off the pot. The rule allows this trade, these numbers and nothing else. Agent only.",
+    "onchain": true,
+    "fields": {
+      "handle": "String!",
+      "points": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && $tradeId == 't-2132364555942826143' && @newData.points == 174 && get(/wins/$tradeId) != null && get(/wins/$tradeId).points == 858 && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/pot/official).points >= 858 && @newData.handle == get(/wins/$tradeId).handle && get(/shares/@newData.handle) != null && get(/shares/@newData.handle).points >= 858",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@DocumentPlugin.updateField(/shares/@newData.handle, 'points', get(/shares/@newData.handle).points - 684) && @DocumentPlugin.updateField(/pot/official, 'points', get(/pot/official).points - 684)"
       }
     }
   },

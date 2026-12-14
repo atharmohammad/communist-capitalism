@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "no caller is paid before the goal, and the agent can never pay one; a win adds at most its gain; every open trade is counted and the goal is refused while one is open, while the fund account holds USDC, or below the goal in the treasury alone; fund money goes only to the treasury; money leaves the payout account only by its owner's withdrawal or back to the treasury; a perp win is checked against the open record written on chain when the perp opened. The sandbox answers one number for every balance, so the goal record itself and a withdrawal after it are proven on a preview's test chain (docs/build-spec.md), not here",
+ "name": "no caller is paid before the goal, and the agent can never pay one; a win adds at most its profit over the pot; every open trade is counted and the goal is refused while one is open, while the fund account holds USDC, or below the goal in the treasury alone; fund money goes only to the treasury; money leaves the payout account only by its owner's withdrawal or back to the treasury; a perp win is checked against the open record written on chain when the perp opened. The sandbox answers one number for every balance, so the goal record itself and a withdrawal after it are proven on a preview's test chain (docs/build-spec.md), not here",
  "constants": {
   "AGENT_ADDRESS": "agent"
  },
@@ -306,7 +306,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -318,7 +318,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "yara"
    },
    "shouldFail": true
@@ -330,7 +330,7 @@
     "venue": "spot",
     "stakeUsdc": 1000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -342,7 +342,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 531,
+    "points": 135,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -354,7 +354,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 11000000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -390,7 +390,7 @@
     "venue": "perp",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "zed"
    },
    "shouldFail": true
@@ -406,7 +406,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -422,7 +422,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    }
   },
@@ -433,7 +433,7 @@
     "venue": "spot",
     "stakeUsdc": 5000000,
     "backUsdc": 5265000,
-    "points": 530,
+    "points": 134,
     "handle": "xavi"
    },
    "shouldFail": true
@@ -445,7 +445,7 @@
     "venue": "spot",
     "stakeUsdc": 4000000,
     "backUsdc": 4400000,
-    "points": 1000,
+    "points": 204,
     "handle": "yara"
    }
   },
@@ -456,7 +456,7 @@
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470,
+    "points": 152,
     "handle": "yara"
    },
    "shouldFail": true
@@ -519,7 +519,7 @@
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470,
+    "points": 152,
     "handle": "zed"
    },
    "shouldFail": true
@@ -531,7 +531,7 @@
     "venue": "perp",
     "stakeUsdc": 1000000,
     "backUsdc": 3300000,
-    "points": 470,
+    "points": 152,
     "handle": "yara"
    },
    "shouldFail": true
@@ -543,7 +543,7 @@
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 10000001,
-    "points": 470,
+    "points": 152,
     "handle": "yara"
    },
    "shouldFail": true
@@ -555,7 +555,7 @@
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 1001,
+    "points": 153,
     "handle": "yara"
    },
    "shouldFail": true
@@ -567,21 +567,21 @@
     "venue": "perp",
     "stakeUsdc": 3000000,
     "backUsdc": 3300000,
-    "points": 470,
+    "points": 152,
     "handle": "yara"
    }
   },
   {
    "op": "expect",
-   "expr": "get(/shares/xavi).points == 530"
+   "expr": "get(/shares/xavi).points == 134"
   },
   {
    "op": "expect",
-   "expr": "get(/shares/yara).points == 1470"
+   "expr": "get(/shares/yara).points == 356"
   },
   {
    "op": "expect",
-   "expr": "get(/pot/official).points == 2000"
+   "expr": "get(/pot/official).points == 490"
   },
   {
    "op": "expect",
