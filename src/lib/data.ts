@@ -113,6 +113,8 @@ export type Trade = {
   pnlUsd?: number | null
   /** What the trade returned on its stake, in percent. The score it added is `points`: its profit over the whole pot. */
   gainPct?: number | null
+  /** What a win added to its caller's score, in hundredths of a percent of the pot, as on chain. */
+  points?: number | null
   note?: string | null
   lastPrice?: number | null
   lastCheckedAt?: number | null
