@@ -91,7 +91,7 @@ export function JoinCard() {
           <DialogTitle className="text-3xl">{step === 1 ? "Join the party" : "Connect your X"}</DialogTitle>
           <DialogDescription>{step === 1
               ? "Optional. You do not need this to make a call: just tag the bot on X. This is for claiming your share. Google makes your wallet, X proves the handle is yours. Free."
-              : "Connect the X account you call from. Everything that handle already earned becomes yours, and it is paid to your wallet at the goal."}</DialogDescription>
+              : "Connect the X account you call from. Everything that handle already earned becomes yours. At the goal you withdraw your share here yourself, to your wallet."}</DialogDescription>
         </DialogHeader>
         <ol className="flex gap-2" aria-label="Two steps">
           <Step n={1} label="Google" state={user ? "done" : "now"} />

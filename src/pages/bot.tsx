@@ -80,7 +80,7 @@ export function BotPage() {
         <p className="rule">
           The token rules are checked in code before any trade. Everything else is the bot's judgement: whether a post is a real call, which calls to take, at
           what size and leverage, and when to close. A new caller gets a small size. A record earns more. The bot only opens a trade a call asked for. The
-          share rules are held on chain: no caller can be paid before the goal, and at the goal the whole pot is paid out by share, never more than the fund. Then the bot stops.
+          share rules are held on chain: no caller can be paid before the goal, and at the goal the whole pot moves into a locked payout account, and each caller withdraws their own share from it, never more than the fund. The bot cannot pay anyone. Then the bot stops.
         </p>
       </Section>
     </SiteShell>

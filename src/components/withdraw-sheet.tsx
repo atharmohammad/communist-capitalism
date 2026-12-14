@@ -262,7 +262,7 @@ export function WithdrawSheet({ open, onOpenChange, win, bot }: { open: boolean;
 }
 
 /** On a preview there is no chain: the saved record carries the result of its simulated transfer. */
-async function simulatedDone(sdk: Awaited<ReturnType<typeof boot>>, path: string): Promise<{ ok: boolean; error?: string }> {
+export async function simulatedDone(sdk: Awaited<ReturnType<typeof boot>>, path: string): Promise<{ ok: boolean; error?: string }> {
   for (let i = 0; i < 20; i++) {
     const row = (await sdk.get(path).catch(() => null)) as { _hook_completed?: string; _transaction_hash?: string; _error_message?: string } | null
     if (row?._error_message) return { ok: false, error: row._error_message }

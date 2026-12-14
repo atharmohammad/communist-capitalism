@@ -8,7 +8,7 @@ Built:
 
 - The name Communist Capitalism and the handle @trycommunist everywhere people read: site, set replies, share pictures, link previews, docs. The site's address is www.communistcapitalism.fun since 2026-12-13, and communistcapitalism.openapps.xyz still answers (it was shillme.openapps.xyz, then communistcapital.openapps.xyz, until 2026-12-12; both are gone).
 - Create-a-bot is gone from the site and the menu; `/create` opens the home page. `create-bot/`, `template/`, `scripts/pack-template.mjs` and `scripts/test-template.mjs` are parked: the build no longer runs the packer, and they are not kept up with the rules.
-- Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, `sharepays`, all on chain. `closes` and `callerpays` are removed: no record type can pay a caller before the goal. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `goal.js`, `fund-pay.js`.
+- Shares in the data rules (`policy.json`, checked by `policy-tests/shares.json`): `pot`, `shares`, `wins`, `goal`, and since 2026-12-14 `book` and `ends` (the count of open trades), `owners` (a handle's wallet, copied on chain by `functions/ownHandle.ts`), `sharedraws` (a handle owner's own withdrawal) and `payoutreturns` (back to the treasury), all on chain. `sharepays` is removed: the agent cannot pay a caller, before the goal or after. docs/trading.md has the steps; `agent/scripts/` has `share-open.js`, `win.js`, `end.js`, `goal.js`, `fund-pay.js`, `payout-return.js`. The site's button is `src/components/share-draw.tsx`.
 - For the site: `callers/<handle>.score`, `stats/official.score`, `stats/official.goalReachedAt`, and on a trade `gainPct`, `points`, `leverage`. Share maths: `src/lib/shares.ts`.
 - The header shows the signed-in caller's share. Their panel says "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." and lists their winning calls. Withdraw and the wallet balance show only once `goalReachedAt` is set. The win banner is removed.
 - The stopped state (once `goalReachedAt` is set) shows the goal line, the same words as the bot's one goal tweet: on the home page's bulletin and join section and on the Callers page (`GOAL_LINE` in `src/lib/shares.ts`).
@@ -26,7 +26,9 @@ Not built yet:
 
 Run end to end on a preview's test chain on 2026-12-12, with the real tag reader on made-up tags (`functions/testFeed.ts`, `scripts/preview-policy.mjs`): a call, a yes, the buy, a win, the score and share; a no; a call made from a reply; a loss; the goal, the payout by share to the millionth, and the stop. The test chain swaps at a fixed price, so each win's gain was test money credited to the fund account before the win was recorded. A perp cannot be opened there: its rules (`perpopens`, a perp `wins`) are covered by the rule tests only.
 
-Unproven until it happens live: a `wins` record and its hook on mainnet, any perp, the goal and a share payment.
+The payout as a self-serve withdrawal was run end to end on a preview's test chain on 2026-12-14: a win, the goal (refused while a trade was open, while the fund account held USDC, and one millionth above the treasury), the move into `payout`, an owner's withdrawal to the millionth, a second withdrawal refused, a withdrawal by a wallet that does not own the handle refused, the agent's tries to pay from `payout` refused, and a return to the treasury. The test's move into `payout` was a plain transfer by the test treasury wallet; live it is an app funding the creator approves.
+
+Unproven until it happens live: a `wins` record and its hook on mainnet, any perp, the goal, the bot's key writing `owners` on mainnet, and a share withdrawal.
 
 ## Screens
 
@@ -98,7 +100,7 @@ Profit is exit value minus entry value, after what the swap cost. The caller's s
 
 - Two callers, one token: the first call stored wins; the second is told so.
 - A caller who never signed in: the call, score and share are kept under their X handle. When they sign in and connect X later, `handles/<handle>` gives that handle a wallet and everything it earned is theirs.
-- Nobody is paid before the goal. At the goal a handle is paid to the wallet in `handles/<handle>` at that time; an unclaimed handle's part waits in the fund account.
+- Nobody is paid before the goal. At the goal a handle's owner withdraws their part themselves, with the wallet in `handles/<handle>` at that time; an unclaimed handle's part waits in the `payout` account.
 - A handle that changes owner on X: the claim follows whoever X confirms as the handle's owner when they connect. `handles/<handle>.xId` keeps the X account's own id for the record.
 - A fast move past the stop: the trade closes at the market, and the record shows the real exit.
 - The agent's computer is off: calls wait as `new`; alarms ring again every 15 minutes while the trade still waits.

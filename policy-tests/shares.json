@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "no caller is paid before the goal; at the goal the whole fund and never more, split by the recorded scores; after the goal no buy and no win; a win adds at most its gain; fund money otherwise goes only to the treasury; a perp win is checked against the open record written on chain when the perp opened",
+ "name": "no caller is paid before the goal, and the agent can never pay one; a win adds at most its gain; every open trade is counted and the goal is refused while one is open, while the fund account holds USDC, or below the goal in the treasury alone; fund money goes only to the treasury; money leaves the payout account only by its owner's withdrawal or back to the treasury; a perp win is checked against the open record written on chain when the perp opened. The sandbox answers one number for every balance, so the goal record itself and a withdrawal after it are proven on a preview's test chain (docs/build-spec.md), not here",
  "constants": {
   "AGENT_ADDRESS": "agent"
  },
@@ -196,6 +196,73 @@
     "points": 999,
     "paidUsdc": 0,
     "handle": "xavi"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "fundbuys/t0",
+   "data": {
+    "mint": "So11111111111111111111111111111111111111112",
+    "usdcIn": 1000000,
+    "slippageBps": 100,
+    "tradeId": "t0",
+    "handle": "xavi"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 3
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "book/other",
+   "data": {
+    "open": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 0
+   }
+  },
+  {
+   "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 0
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "ends/t1",
+   "data": {
+    "venue": "spot"
    },
    "shouldFail": true
   },
@@ -517,6 +584,10 @@
    "expr": "get(/pot/official).points == 2000"
   },
   {
+   "op": "expect",
+   "expr": "get(/book/official).open == 4"
+  },
+  {
    "op": "set",
    "path": "sharepays/xavi",
    "data": {
@@ -524,6 +595,156 @@
     "to": "xaviwallet"
    },
    "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "sharedraws/xavi",
+   "data": {
+    "handle": "xavi"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "sharedraws/xavi",
+   "data": {
+    "handle": "xavi"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "owners/xavi",
+   "data": {
+    "wallet": "mallory"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "owners/xavi",
+   "data": {
+    "wallet": "agent"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "ends/t1",
+   "data": {
+    "venue": "spot"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "ends/nope",
+   "data": {
+    "venue": "perp"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "set",
+   "path": "ends/perp1",
+   "data": {
+    "venue": "sideways"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Mallory"
+  },
+  {
+   "op": "set",
+   "path": "ends/perp1",
+   "data": {
+    "venue": "perp"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
+   "op": "set",
+   "path": "ends/perp1",
+   "data": {
+    "venue": "perp"
+   }
+  },
+  {
+   "op": "set",
+   "path": "ends/perp1",
+   "data": {
+    "venue": "perp"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "expect",
+   "expr": "get(/book/official).open == 3"
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 100000000000
+  },
+  {
+   "op": "set",
+   "path": "goal/official",
+   "data": {
+    "fundUsdc": 100000000000
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "mock",
+   "function": "@TokenPlugin.getBalance",
+   "returns": 0
+  },
+  {
+   "op": "set",
+   "path": "ends/t1",
+   "data": {
+    "venue": "spot"
+   }
+  },
+  {
+   "op": "set",
+   "path": "ends/t2",
+   "data": {
+    "venue": "spot"
+   }
+  },
+  {
+   "op": "set",
+   "path": "ends/t3",
+   "data": {
+    "venue": "spot"
+   }
+  },
+  {
+   "op": "set",
+   "path": "ends/t3",
+   "data": {
+    "venue": "spot"
+   },
+   "shouldFail": true
+  },
+  {
+   "op": "expect",
+   "expr": "get(/book/official).open == 0"
   },
   {
    "op": "set",
@@ -544,13 +765,13 @@
   {
    "op": "mock",
    "function": "@TokenPlugin.getBalance",
-   "returns": 60000000000
+   "returns": 100000000000
   },
   {
    "op": "set",
    "path": "goal/official",
    "data": {
-    "fundUsdc": 99999999999
+    "fundUsdc": 100000000000
    },
    "shouldFail": true
   },
@@ -558,7 +779,7 @@
    "op": "set",
    "path": "goal/official",
    "data": {
-    "fundUsdc": 120000000001
+    "fundUsdc": 99999999999
    },
    "shouldFail": true
   },
@@ -583,160 +804,61 @@
    "shouldFail": true
   },
   {
-   "op": "as",
-   "who": "Agent"
-  },
-  {
    "op": "set",
-   "path": "sharepays/xavi",
-   "data": {
-    "usdc": 1,
-    "to": "xaviwallet"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "goal/official",
-   "data": {
-    "fundUsdc": 100000000000
-   }
-  },
-  {
-   "op": "set",
-   "path": "goal/official",
-   "data": {
-    "fundUsdc": 100000000000
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "expect",
-   "expr": "get(/pot/official).payUsdc == 100000000000"
-  },
-  {
-   "op": "set",
-   "path": "fundbuys/t4",
-   "data": {
-    "mint": "So11111111111111111111111111111111111111112",
-    "usdcIn": 1000000,
-    "slippageBps": 100,
-    "tradeId": "t4",
-    "handle": "xavi"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "wins/t3",
-   "data": {
-    "venue": "spot",
-    "stakeUsdc": 5000000,
-    "backUsdc": 5265000,
-    "points": 530,
-    "handle": "xavi"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "as",
-   "who": "Mallory"
-  },
-  {
-   "op": "set",
-   "path": "sharepays/xavi",
-   "data": {
-    "usdc": 26500000000,
-    "to": "xaviwallet"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "as",
-   "who": "Agent"
-  },
-  {
-   "op": "set",
-   "path": "sharepays/zed",
+   "path": "payoutreturns/r1",
    "data": {
     "usdc": 1000000,
-    "to": "zedwallet"
+    "why": "x"
    },
    "shouldFail": true
   },
   {
+   "op": "as",
+   "who": "Agent"
+  },
+  {
    "op": "set",
-   "path": "sharepays/xavi",
+   "path": "payoutreturns/r2",
    "data": {
-    "usdc": 26500000001,
-    "to": "xaviwallet"
+    "usdc": 1000000,
+    "why": "x",
+    "to": "agent"
    },
    "shouldFail": true
   },
   {
    "op": "set",
-   "path": "sharepays/xavi",
+   "path": "payoutreturns/r3",
    "data": {
     "usdc": 0,
-    "to": "xaviwallet"
+    "why": "x"
    },
    "shouldFail": true
   },
   {
    "op": "set",
-   "path": "sharepays/xavi",
+   "path": "payoutreturns/r4",
    "data": {
-    "usdc": 26500000000,
-    "to": "xaviwallet"
-   }
-  },
-  {
-   "op": "set",
-   "path": "sharepays/xavi",
-   "data": {
-    "usdc": 1,
-    "to": "xaviwallet"
+    "usdc": 100000000001,
+    "why": "more than it holds"
    },
    "shouldFail": true
   },
   {
    "op": "set",
-   "path": "sharepays/yara",
+   "path": "payoutreturns/r5",
    "data": {
-    "usdc": 73500000001,
-    "to": "yarawallet"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "sharepays/yara",
-   "data": {
-    "usdc": 73500000000,
-    "to": "yarawallet"
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "mock",
-   "function": "@TokenPlugin.getBalance",
-   "returns": 100000000000
-  },
-  {
-   "op": "set",
-   "path": "sharepays/yara",
-   "data": {
-    "usdc": 73500000000,
-    "to": "yarawallet"
+    "usdc": 1000000,
+    "why": "back to the treasury, on the creator's word"
    }
   },
   {
    "op": "expect",
-   "expr": "get(/pot/official).paidUsdc == 100000000000"
+   "expr": "get(/pot/official).reachedUsdc == 0"
   },
   {
    "op": "expect",
-   "expr": "get(/shares/xavi).paidUsdc == 26500000000"
+   "expr": "get(/pot/official).paidUsdc == 0"
   }
  ]
 }

@@ -13,7 +13,7 @@ const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)
 /**
  * How to join, as the reference's last card. Step 1 is the whole of it: tag the bot on X. No sign-in is needed.
  * Step 2 is optional and only for claiming: sign in with Google and connect X, so the share a handle earned has a
- * wallet to be paid to at the goal. After connecting, it shows the handle and that wallet.
+ * wallet they withdraw their share to at the goal. After connecting, it shows the handle and that wallet.
  */
 export function HowToJoin() {
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
@@ -59,7 +59,7 @@ export function HowToJoin() {
                     <p className="act">
                       {wallet ? (
                         <button type="button" onClick={() => void copy()} className="tw inline-flex items-center gap-1 underline-offset-4 hover:underline" aria-label="Copy wallet address">
-                          Your share is paid to {short(wallet)} <CopyIcon className="size-3" />
+                          At the goal you withdraw to {short(wallet)} <CopyIcon className="size-3" />
                         </button>
                       ) : null}{" "}
                       <button type="button" onClick={() => void disconnect()} className="underline underline-offset-4">Disconnect</button>
@@ -83,7 +83,7 @@ export function HowToJoin() {
           {stopped ? (
             <>
               <p className="fine" style={{ fontStyle: "normal", fontWeight: 700 }}>{GOAL_LINE}</p>
-              <p className="fine">The goal is reached. The whole pot is paid out by share, and the bot has stopped.</p>
+              <p className="fine">The goal is reached and the bot has stopped. The whole pot is paid out by share: sign in, connect X and withdraw your share yourself. Nobody else can take it.</p>
             </>
           ) : gated ? (
             <p className="fine">Calls are paused for now: the bot is reading a short list of accounts only.</p>

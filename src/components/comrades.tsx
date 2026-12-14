@@ -92,7 +92,7 @@ export function MyShare() {
       <div className="row mine">
         <div>
           <div className="lab">Your share</div>
-          <p className="note">Your calls count under your X handle with no sign-in. To claim that share for the payout: sign in with Google, then connect X. Optional and free.</p>
+          <p className="note">Your calls count under your X handle with no sign-in. To claim that share and withdraw it at the goal: sign in with Google, then connect X. Optional and free.</p>
         </div>
         <button type="button" className="cta ru" onClick={openJoin}>{user ? "Connect X" : "Claim your share"}</button>
       </div>

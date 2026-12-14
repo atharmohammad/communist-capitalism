@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { CopyIcon, LockIcon, LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { ShareDraw } from "@/components/share-draw"
 import { WithdrawSheet } from "@/components/withdraw-sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -22,7 +23,7 @@ const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)
 const WITHDRAW_EVENT = "pot:withdraw"
 export const openWithdraw = () => window.dispatchEvent(new Event(WITHDRAW_EVENT))
 
-/** After the goal: the USDC in the person's wallet, with Withdraw. Before it this is never shown. */
+/** After the goal: the USDC in the person's wallet, with Withdraw to send it on. Before it this is never shown. */
 function Unlocked({ onWithdraw }: { onWithdraw: () => void }) {
   const { micro, failed } = useBalance()
   const amount = micro !== undefined ? microUsd(micro) : failed ? "$-" : null
@@ -41,7 +42,7 @@ function Unlocked({ onWithdraw }: { onWithdraw: () => void }) {
 /**
  * The signed-in person's corner of the header: their share of the pot next to their picture.
  * Pressing it opens their panel: the share, what it is worth today, when it unlocks, and their winning calls.
- * Withdraw and the wallet balance stay hidden until the goal is reached.
+ * Withdraw and the wallet balance stay hidden until the goal is reached. After it, a caller withdraws their own part of the pot here.
  */
 export function WalletPanel() {
   const { user, handle, imageUrl, wins, share, unlocked } = useCaller()
@@ -111,7 +112,7 @@ export function WalletPanel() {
             {handle && share ? (
               <p className="mt-3 flex items-start gap-2 text-sm leading-snug">
                 {unlocked ? null : <LockIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
-                <span>{unlocked ? "The goal is reached. Your part of the pot is paid to the wallet below." : shareLine(share)}</span>
+                <span>{unlocked ? "The goal is reached. Your part of the pot waits in a locked payout account. Only you can withdraw it, below." : shareLine(share)}</span>
               </p>
             ) : null}
             {handle && share && share.score > 0 ? (
@@ -123,7 +124,7 @@ export function WalletPanel() {
             ) : null}
             {user.address ? (
               <button type="button" onClick={() => void copy()} className="mt-3 inline-flex min-h-8 items-center gap-1.5 font-mono text-xs text-muted-foreground underline-offset-4 hover:underline">
-                Paid to {short(user.address)} at the goal <CopyIcon className="size-3" aria-hidden />
+                {unlocked ? "Your wallet:" : "Your wallet for the goal:"} {short(user.address)} <CopyIcon className="size-3" aria-hidden />
                 <span className="sr-only">Copy wallet address</span>
               </button>
             ) : null}
@@ -141,6 +142,7 @@ export function WalletPanel() {
                 </Link>
               </Button>
             </div>
+            {unlocked && handle ? <ShareDraw handle={handle} /> : null}
             {unlocked ? <Unlocked onWithdraw={startWithdraw} /> : null}
           </div>
 

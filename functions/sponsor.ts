@@ -1,12 +1,12 @@
 // Decides who pays the network fee of a person's own write on chain.
 // The platform asks before it releases a transaction to sign; nobody else can call this.
 //
-// The only write a person signs here is a withdrawal of their own USDC, and they must not need SOL
-// for it. So the app pays: the fee, and the small deposit a first USDC account costs when the address
+// A person signs two writes here: a withdrawal of their own USDC, and after the goal the one withdrawal of their
+// part of the pot (`sharedraws/<handle>`). They must not need SOL for either. So the app pays: the fee, and the small deposit a first USDC account costs when the address
 // never held USDC. That deposit is real money (about 0.002 SOL), so free sends are counted:
 // a few per wallet per day and a ceiling for the whole app per day. Past either, the wallet pays itself.
 
-const WITHDRAWAL = /^out\/usdc\/withdrawals\/[^/]+$/
+const WITHDRAWAL = /^(out\/usdc\/withdrawals\/[^/]+|sharedraws\/[a-z0-9_]{1,15})$/
 /** A send that would cost the app more than this is not paid for: a fee and one new account cost far less. */
 const MAX_COST_MICRO_USD = 2_000_000
 

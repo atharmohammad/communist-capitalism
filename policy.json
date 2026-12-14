@@ -323,7 +323,7 @@
     ]
   },
   "fundbuys/$id": {
-    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only. Kept on chain, written once: it holds what the trade put in and the X handle of its caller, and the win rule checks a win record against it. Refused once the goal record exists: the bot has stopped. wallet is left from before 2026-12-12, when a call needed a connected wallet; new buys do not carry it.",
+    "description": "The fund manager buys a token with USDC from the app's fund account. Agent only. Kept on chain, written once: it holds what the trade put in and the X handle of its caller, and the win rule checks a win record against it. Its hook adds one to the count of open trades (book/official); the trade's end record takes it off again. Refused once the goal record exists: the bot has stopped. wallet is left from before 2026-12-12, when a call needed a connected wallet; new buys do not carry it.",
     "onchain": true,
     "fields": {
       "mint": "Address!",
@@ -335,18 +335,18 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.handle != null && @newData.handle != '' && @newData.usdcIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdcIn",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/book/official) != null && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.handle != null && @newData.handle != '' && @newData.usdcIn > 0 && @newData.slippageBps <= 500 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdcIn",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "@AccountPlugin.createAccount('fund') && @DeFiPlugin.swap('fund', @TokenPlugin.USDC, @newData.mint, @newData.usdcIn, @newData.slippageBps)"
+        "create": "@AccountPlugin.createAccount('fund') && @DeFiPlugin.swap('fund', @TokenPlugin.USDC, @newData.mint, @newData.usdcIn, @newData.slippageBps) && @DocumentPlugin.updateField(/book/official, 'open', get(/book/official).open + 1)"
       }
     }
   },
   "perpopens/$id": {
-    "description": "A perp the fund manager opened from the treasury, written once on chain when it opens, before its result is known: the X handle of its caller, the margin put up, the side and the leverage (in tenths: 30 is 3x, the most). A perp's win record is checked against it, the way a spot win is checked against its buy record. Agent only. Refused once the goal record exists.",
+    "description": "A perp the fund manager opened from the treasury, written once on chain when it opens, before its result is known: the X handle of its caller, the margin put up, the side and the leverage (in tenths: 30 is 3x, the most). A perp's win record is checked against it, the way a spot win is checked against its buy record. Its hook adds one to the count of open trades (book/official). Agent only. Refused once the goal record exists.",
     "onchain": true,
     "fields": {
       "handle": "String!",
@@ -358,9 +358,14 @@
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.tradeId == $id && @newData.handle != '' && @newData.marginUsdc > 0 && @newData.leverageTenths >= 10 && @newData.leverageTenths <= 30 && (@newData.side == 'long' || @newData.side == 'short')",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/book/official) != null && (get(/pot/official) == null || get(/pot/official).reachedUsdc == 0) && @newData.tradeId == $id && @newData.handle != '' && @newData.marginUsdc > 0 && @newData.leverageTenths >= 10 && @newData.leverageTenths <= 30 && (@newData.side == 'long' || @newData.side == 'short')",
       "update": "false",
       "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@DocumentPlugin.updateField(/book/official, 'open', get(/book/official).open + 1)"
+      }
     }
   },
   "fundsells/$id": {
@@ -386,7 +391,7 @@
     }
   },
   "fundpays/$id": {
-    "description": "USDC leaves the app's fund account back to the treasury, and nowhere else. Agent only. After every close, everything goes back this way. The only other way out of the fund account is sharepays, after the goal.",
+    "description": "USDC leaves the app's fund account back to the treasury, and nowhere else. Agent only. After every close, everything goes back this way. There is no other way out of the fund account for USDC.",
     "onchain": true,
     "isPassthrough": true,
     "fields": {
@@ -414,8 +419,39 @@
       }
     }
   },
+  "book/$bookId": {
+    "description": "How many trades are open, counted on chain. A buy record or a perp's open record adds one; a trade's end record takes one off. Only hooks change it. The goal record is refused while it is above zero. Opened at zero by the agent, once, while no trade was open (2026-12-14).",
+    "onchain": true,
+    "fields": {
+      "open": "UInt"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && $bookId == 'official' && @newData.open == 0",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "ends/$tradeId": {
+    "description": "A trade that is over, written once at its close, win or loss. Its hook takes one off the count of open trades. For a spot trade the rule checks the chain: the fund account must hold none of the token its buy record bought. For a perp the chain cannot read Phoenix, so the end is the agent's record, tied to the open record written when the perp opened. Agent only.",
+    "onchain": true,
+    "fields": {
+      "venue": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && get(/book/official) != null && get(/book/official).open > 0 && ((@newData.venue == 'spot' && get(/fundbuys/$tradeId) != null && @TokenPlugin.getBalance('fund', get(/fundbuys/$tradeId).mint) == 0) || (@newData.venue == 'perp' && get(/perpopens/$tradeId) != null))",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@DocumentPlugin.updateField(/book/official, 'open', get(/book/official).open - 1)"
+      }
+    }
+  },
   "pot/$potId": {
-    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it paid to callers by share, and paidUsdc counts what has been paid from it. halfUsdc is left from the rule before 2026-12-12, when half was paid: it is 0 and nothing reads or writes it. Only hooks change it.",
+    "description": "The callers' pot, on chain. points is every caller's score added up, in hundredths of a percent. reachedUsdc stays 0 until the goal record is written; then payUsdc is the whole fund, all of it for callers to withdraw by share, and paidUsdc counts what has been withdrawn from it. halfUsdc is left from the rule before 2026-12-12, when half was paid: it is 0 and nothing reads or writes it. Only hooks change it.",
     "onchain": true,
     "fields": {
       "points": "UInt",
@@ -432,7 +468,7 @@
     }
   },
   "shares/$handle": {
-    "description": "One caller's score on chain, under their X handle (lower case): points in hundredths of a percent (530 is 5.3), and what the pot paid them. No wallet is needed to earn it. Opened at zero by the agent; only a win record's hook adds points and only a share payment's hook marks it paid.",
+    "description": "One caller's score on chain, under their X handle (lower case): points in hundredths of a percent (530 is 5.3), and what they withdrew from the pot. No wallet is needed to earn it. Opened at zero by the agent; only a win record's hook adds points and only the owner's own withdrawal marks it paid.",
     "onchain": true,
     "fields": {
       "handle": "String!",
@@ -469,39 +505,83 @@
     }
   },
   "goal/$potId": {
-    "description": "The goal, written once: the fund holds the goal amount in USDC, counted on chain in the treasury and the fund account together. Its hook opens the pot and sets what is paid out: the whole fund. Until it exists no caller can be paid. Once it exists the bot stops: the rules refuse every new buy, trade and win.",
+    "description": "The goal, written once. The rule refuses it unless the treasury alone holds the goal amount in USDC, counted on chain, the fund account holds no USDC, and the count of open trades (book/official) is zero. Its hook opens the pot, sets what callers can withdraw (the whole fund) and makes the payout account. Until it exists no caller can withdraw. Once it exists the bot stops: the rules refuse every new buy, trade and win.",
     "onchain": true,
     "fields": {
       "fundUsdc": "UInt!"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && $potId == 'official' && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && @newData.fundUsdc >= @const.GOAL_USDC && @newData.fundUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC) + @TokenPlugin.getBalance('fund', @TokenPlugin.USDC)",
+      "create": "@user.address == @const.AGENT_ADDRESS && $potId == 'official' && get(/pot/official) != null && get(/pot/official).reachedUsdc == 0 && get(/book/official) != null && get(/book/official).open == 0 && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) == 0 && @newData.fundUsdc >= @const.GOAL_USDC && @newData.fundUsdc <= @TokenPlugin.getBalance(@const.TREASURY, @TokenPlugin.USDC)",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "@DocumentPlugin.updateFields(/pot/official, 'reachedUsdc', @newData.fundUsdc, 'payUsdc', @newData.fundUsdc)"
+        "create": "@DocumentPlugin.updateFields(/pot/official, 'reachedUsdc', @newData.fundUsdc, 'payUsdc', @newData.fundUsdc) && @AccountPlugin.createAccount('payout')"
       }
     }
   },
-  "sharepays/$handle": {
-    "description": "A caller's part of the pot, from the fund account to the wallet the owner of that X handle claimed it with (to). Refused before the goal record exists. Once per handle, for at most its points' part of the whole fund as counted at the goal, and never more than that fund in total. Agent only: the agent copies the wallet from the handle's own record, which only the person X confirmed as that handle's owner can write. A handle nobody has claimed yet is not paid until its owner signs in and connects X.",
+  "owners/$handle": {
+    "description": "The wallet a handle's owner claimed it with, copied on chain so the withdrawal rule can read it. Only the app's own code writes it (the ownHandle function, as the bot's key): it copies handles/<handle>.wallet, a record only the person X confirmed as that handle's owner can write, and nothing else. The agent cannot write here. It can change only until that handle has withdrawn.",
     "onchain": true,
     "fields": {
-      "usdc": "UInt!",
-      "to": "Address!"
+      "wallet": "Address!"
     },
     "rules": {
       "read": "true",
-      "create": "@user.address == @const.AGENT_ADDRESS && get(/pot/official) != null && get(/pot/official).reachedUsdc > 0 && get(/pot/official).points > 0 && get(/shares/$handle) != null && get(/shares/$handle).paidUsdc == 0 && get(/shares/$handle).points > 0 && @newData.usdc > 0 && @newData.usdc <= (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points && get(/pot/official).paidUsdc + @newData.usdc <= get(/pot/official).payUsdc && @TokenPlugin.getBalance('fund', @TokenPlugin.USDC) >= @newData.usdc",
+      "create": "@user.address == @const.BOT && get(/shares/$handle) != null && get(/shares/$handle).paidUsdc == 0",
+      "update": "@user.address == @const.BOT && get(/shares/$handle) != null && get(/shares/$handle).paidUsdc == 0",
+      "delete": "false"
+    }
+  },
+  "sharedraws/$handle": {
+    "description": "A caller withdraws their part of the pot. One record per handle, once, and only the wallet saved for that handle can create it: not the agent, not the app. Nobody types an amount or an address: the hook works the amount out from the handle's points (the whole fund as counted at the goal, divided by all points, rounded down, times this handle's points) and sends it from the payout account to that same wallet. Refused before the goal record exists, for a handle with no points, a second time, and when it would take the total past the fund.",
+    "onchain": true,
+    "fields": {
+      "handle": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address != null && @newData.handle == $handle && get(/owners/$handle) != null && @user.address == get(/owners/$handle).wallet && get(/pot/official) != null && get(/pot/official).reachedUsdc > 0 && get(/pot/official).points > 0 && get(/shares/$handle) != null && get(/shares/$handle).points > 0 && get(/shares/$handle).paidUsdc == 0 && get(/pot/official).paidUsdc + (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points <= get(/pot/official).payUsdc && @TokenPlugin.getBalance('payout', @TokenPlugin.USDC) >= (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "@TokenPlugin.transfer('fund', @newData.to, @TokenPlugin.USDC, @newData.usdc) && @DocumentPlugin.updateField(/shares/$handle, 'paidUsdc', @newData.usdc) && @DocumentPlugin.updateField(/pot/official, 'paidUsdc', get(/pot/official).paidUsdc + @newData.usdc)"
+        "create": "@TokenPlugin.transfer('payout', @user.address, @TokenPlugin.USDC, (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points) && @DocumentPlugin.updateField(/shares/$handle, 'paidUsdc', (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points) && @DocumentPlugin.updateField(/pot/official, 'paidUsdc', get(/pot/official).paidUsdc + (get(/pot/official).payUsdc // get(/pot/official).points) * get(/shares/$handle).points)"
+      }
+    }
+  },
+  "payoutreturns/$id": {
+    "description": "USDC goes from the payout account back to the treasury. The record carries no address: the hook always sends to the treasury. Agent only, and only on the creator's word. With a caller's own withdrawal, this is the only way money leaves the payout account.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "usdc": "UInt!",
+      "why": "String!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.AGENT_ADDRESS && @newData.usdc > 0 && @TokenPlugin.getBalance('payout', @TokenPlugin.USDC) >= @newData.usdc",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer('payout', @const.TREASURY, @TokenPlugin.USDC, @newData.usdc)"
+      }
+    },
+    "queries": {
+      "payoutAddress": {
+        "description": "The payout account's address on chain",
+        "returnType": "Address",
+        "query": "@AccountPlugin.getAccountAddress('payout')"
+      },
+      "payoutUsdc": {
+        "description": "The USDC in the payout account, in millionths of a dollar",
+        "returnType": "UInt",
+        "query": "@TokenPlugin.getBalance('payout', @TokenPlugin.USDC)"
       }
     }
   },
@@ -613,6 +693,12 @@
       "entry": "functions/checkParent.ts",
       "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
       "timeout": 90
+    },
+    "ownHandle": {
+      "auth": "@user.id != null",
+      "entry": "functions/ownHandle.ts",
+      "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
+      "timeout": 30
     }
   }
 }

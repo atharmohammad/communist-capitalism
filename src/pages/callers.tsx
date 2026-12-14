@@ -34,7 +34,7 @@ export function CallersPage() {
               {reached ? <p className="note" style={{ marginTop: 0, fontWeight: 700 }}>{GOAL_LINE}</p> : null}
               <p className="note" style={{ marginTop: reached ? undefined : 0 }}>
                 {reached
-                  ? "The goal is reached. The whole pot is paid out by share. The bot has stopped."
+                  ? "The goal is reached. The whole pot is paid out by share: each caller withdraws their own, from their panel at the top of the page. The bot has stopped."
                   : "At $100,000, the whole pot is paid out by share. Then the bot stops. No caller is paid before that."}
               </p>
             </div>

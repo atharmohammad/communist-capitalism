@@ -1,12 +1,30 @@
 // Who owns the pot. A winning call adds its percent gain to its caller's score; a loss adds nothing and
 // takes nothing away. A caller's share is their score over everyone's. At the goal the whole pot is paid
-// out by share, and then the bot stops. Until then shares are locked.
+// out by share, and then the bot stops. Until then shares are locked. After the goal each handle's owner withdraws
+// their own part on the site, from a locked payout account; the fund manager cannot pay anyone.
 
 import type { Caller, Stats, Trade } from "@/lib/data"
 
 export const GOAL_USD = 100_000
 /** The one line for the day the goal is reached: the bot's single tweet (docs/trading.md) and the site's stopped state say the same. */
 export const GOAL_LINE = "$100 to $100,000. Paying the comrades. Back soon, don't touch anything."
+
+/** The pot as the chain keeps it (`pot/official`), in points and millionths of a dollar. */
+export type ChainPot = { points?: number; reachedUsdc?: number; payUsdc?: number | null; paidUsdc?: number }
+/** One handle's share as the chain keeps it (`shares/<handle>`). */
+export type ChainShare = { points?: number; paidUsdc?: number }
+
+/**
+ * What a handle's owner can withdraw after the goal, in millionths of a dollar: the whole fund as counted at the goal,
+ * divided by all points, rounded down, times this handle's points. The same sum the rule on chain does (policy.json, sharedraws).
+ * 0 before the goal, with no points, or once withdrawn.
+ */
+export function drawMicro(pot: ChainPot | null | undefined, share: ChainShare | null | undefined): number {
+  const all = Number(pot?.points ?? 0)
+  const mine = Number(share?.points ?? 0)
+  if (!(Number(pot?.reachedUsdc ?? 0) > 0) || all <= 0 || mine <= 0 || Number(share?.paidUsdc ?? 0) > 0) return 0
+  return Math.floor(Number(pot?.payUsdc ?? 0) / all) * mine
+}
 
 /** What a closed trade returned on its stake, in percent. */
 export function gainPct(t: Trade): number | null {

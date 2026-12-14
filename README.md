@@ -56,7 +56,7 @@ The app runs on OpenApps with Solana mainnet as its chain. The money is USDC.
 - The fund account. For a spot trade, the trade's size moves from the treasury into `fund`, an account the app itself owns on chain: `CArRzRJvA7uSC76XRk9r2aqiMo16Lis1NyHb6heeBMJf`. Only the bot's wallet can move it, and only through three kinds of record whose rules are in `policy.json`: a buy (USDC into the token), a sell (the token back into USDC) and a return to the treasury. The return can go to the treasury's address and nowhere else. The swaps go through the platform's swap step, which the platform's guide says routes through Jupiter on mainnet.
 - Perps. The code reads Phoenix perp markets (`functions/lib/phoenix.ts`) and prefers a perp, long or short, at 1x to 3x, when the token has one whose price agrees with spot. No perp has been opened with real money yet: the one try was refused before anything moved. So far every trade has been a spot swap, and a short has never been taken.
 - Shares. A caller's score is kept on chain in three kinds of record, written once and never changed: `pot/official` (everyone's points), `shares/<handle>` (one caller's points) and `wins/<tradeId>` (one winning trade). A win's points are its percent gain on the money put in, in hundredths of a percent. The rules check a win against the buy record written when the trade opened, so the caller and the stake are fixed before anyone knows the result. A share is a caller's points over everyone's. A loss adds nothing and takes nothing away.
-- The payout. The goal record can be written only when the treasury and the fund account together hold $100,000 in USDC, counted on chain. Before it exists, the rules refuse every payment to a caller. After it, each caller is paid once, at most their part of the whole pot, to the wallet they claimed their X handle with on the site. Then the rules refuse every new buy, trade and win.
+- The payout is a self-serve withdrawal from a locked account. The goal record can be written only when the treasury alone holds $100,000 in USDC, counted on chain, with the fund account empty and no trade counted open. Then the creator approves one move of the pot from the treasury into the `payout` account. Money leaves `payout` two ways only: a handle's owner withdraws their own share on the site, once, with the wallet they claimed the handle with (the rule works out the amount from their points; nobody types an amount or an address), or it goes back to the treasury. The bot cannot pay a caller. After the goal the rules refuse every new buy, trade and win.
 
 What the chain does not hold: the verdicts, the trade records the site shows, and prices are app data, not on-chain records. Money in the treasury itself moves by the platform's approvals, not by the app's rules.
 
@@ -69,7 +69,7 @@ What the chain does not hold: the verdicts, the trade records the site shows, an
 5. If it takes the call: it picks the size, the stop, the target and the time limit (48 hours at most), moves that money into the fund account and buys.
 6. It replies on X, one or two lines, saying clearly whether it took the call or passed. Every reply first passes a check in code (`functions/checkReply.ts`): no links, no promises, one reply per call.
 7. The trade watcher prices every open trade each minute and rings the bot at an alarm, the stop, the target or the time limit. The bot sells, writes the result, and sends everything back to the treasury.
-8. A win adds its percent gain to the caller's score, on chain. A loss adds nothing. The bot replies once more at the close. To be paid at the goal, a caller signs in on the site and connects X, which claims their handle.
+8. A win adds its percent gain to the caller's score, on chain. A loss adds nothing. The bot replies once more at the close. To withdraw at the goal, a caller signs in on the site and connects X, which claims their handle.
 
 ## Setup
 
@@ -119,7 +119,7 @@ All of the code was written by the app's own AI agent on OpenApps, steered by th
 - The bot is an AI. It can be wrong, and it has been: both trades so far lost.
 - Stops are checked once a minute. They are not orders resting on an exchange, so a fast move can pass a stop before it is seen.
 - Perps and leverage (3x at most) are built but have never run with real money.
-- A caller is paid at the goal only after claiming their X handle on the site. An unclaimed handle's part waits for its owner.
+- A caller can withdraw at the goal only after claiming their X handle on the site. An unclaimed handle's part waits in the payout account for its owner, unless the creator has it sent back to the treasury.
 - Do not send money to anyone because of this project. Calling is free and nobody but the creator puts money in.
 
 ## For developers

@@ -73,6 +73,13 @@
   },
   {
    "op": "set",
+   "path": "book/official",
+   "data": {
+    "open": 0
+   }
+  },
+  {
+   "op": "set",
    "path": "fundbuys/t1",
    "data": {
     "mint": "So11111111111111111111111111111111111111112",
