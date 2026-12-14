@@ -52,6 +52,8 @@ export type Call = {
   likedAt?: number | null
   /** Its reply at the close of the trade. */
   closeReplyId?: string | null
+  /** The win picture the `card` function drew for this call: a public file. */
+  shareImage?: string | null
   closeReplyText?: string | null
   /** A call that named several tokens or a plan: its legs as JSON (see `callLegs`), and up to two trades, one per leg taken. */
   legs?: string | null

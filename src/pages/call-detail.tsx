@@ -6,7 +6,9 @@ import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
 import { ago, callHead, callLegs, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { Button } from "@/components/ui/button"
 import { gainPct, points, scoreOf } from "@/lib/shares"
+import { savePicture, shareLink } from "@/lib/wins"
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -74,6 +76,8 @@ export function CallDetailPage() {
         : c.status === "dropped"
           ? c.likedAt ? "Passed. Liked at the quick look, then passed after a closer look. Nothing was bought." : "Passed. Nothing was bought."
           : null
+  // A win can be shared: the newest closed trade of this call that made money.
+  const win = all.filter((one) => one.status === "closed" && (one.pnlUsd ?? 0) > 0).pop() ?? null
   const readAt = source?.at ? new Date(source.at * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null
 
   return (
@@ -123,6 +127,22 @@ export function CallDetailPage() {
                 <div className="part">
                   <div className="lab">Where it stands</div>
                   <p className="words" style={{ marginTop: 4 }}>{standing}</p>
+                </div>
+              ) : null}
+
+              {win ? (
+                <div className="part">
+                  <div className="lab">This call won</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button asChild className="h-11">
+                      <a href={shareLink(win)} target="_blank" rel="noreferrer">Share on X</a>
+                    </Button>
+                    {c.shareImage ? (
+                      <Button type="button" variant="outline" className="h-11" onClick={() => void savePicture(c.shareImage!, `communist-capitalism-${String(win.token).replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "win"}.png`)}>
+                        Save picture
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 

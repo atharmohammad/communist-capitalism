@@ -1,10 +1,11 @@
 // The receipt picture a shared call shows on X.
-// card({ callId }) draws that call as a receipt (who called what, how it went, the caller's share of the pot)
+// card({ callId }) draws that call as a receipt (who called what and how it went)
 // and saves it as the public picture file cards/<callId>. The plain one, for a call with nothing to show yet,
 // ships with the site as /card-pot.png. It reads only records anyone can already read on the site.
-// Every number on it comes from the records: the gain is the trade's own, the share is the caller's score over everyone's.
+// Every number on it comes from the records: the gain is the trade's own. It never says points or a share of the pot
+// (the creator's rule, 2026-12-14): those live on the call's page. It also answers the picture itself (`dataBase64`),
+// so the agent attaches it to the reply at the close without fetching it again: draw first, post once.
 
-import { scoreWords } from "./lib/voice"
 import { Canvas, type Rgb } from "./lib/png"
 
 const W = 1200
@@ -50,14 +51,21 @@ function gainPct(trade: any): number | null {
   return stake > 0 && Number.isFinite(pnl) ? (pnl / stake) * 100 : null
 }
 
-/** "+1.7 POINTS ON @X'S SCORE": what this win added, its profit as a percent of the whole pot (the trade's `points`, hundredths). Never a share of the pot: a share moves as other callers win. */
-function scored(handle: string, trade: any): string {
-  const added = typeof trade?.points === "number" ? trade.points / 100 : 0
-  if (trade?.status !== "closed" || !(added > 0)) return ""
-  return `+${scoreWords(added)} POINTS ON @${handle}'S SCORE`
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+/** The picture's bytes as base64, written out by hand so it runs the same wherever the function does. */
+function base64(bytes: Uint8Array): string {
+  let out = ""
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]
+    const b = i + 1 < bytes.length ? bytes[i + 1] : 0
+    const c = i + 2 < bytes.length ? bytes[i + 2] : 0
+    out += B64[a >> 2] + B64[((a & 3) << 4) | (b >> 4)] + (i + 1 < bytes.length ? B64[((b & 15) << 2) | (c >> 6)] : "=") + (i + 2 < bytes.length ? B64[c & 63] : "=")
+  }
+  return out
 }
 
-function linesFor(call: any, trade: any, bot: string, share: string): Lines {
+function linesFor(call: any, trade: any, bot: string): Lines {
   const token = "$" + String(call.token ?? "").replace(/^\$/, "")
   const direction = call.direction === "short" ? "SHORT" : "LONG"
   const over = `@${call.handle} TOLD @${bot} TO`
@@ -66,7 +74,7 @@ function linesFor(call: any, trade: any, bot: string, share: string): Lines {
     const gain = gainPct(trade)
     const won = Number(trade.pnlUsd ?? 0) > 0
     const big = gain == null ? (won ? "WON" : "LOST") : (gain < 0 ? "-" : "+") + Math.abs(gain).toFixed(1) + "%"
-    if (won) return { over, head, label: "IT DID. THE TRADE WON", big, bigColour: GREEN, under: share || moved(trade) || "" }
+    if (won) return { over, head, label: "IT DID. THE TRADE WON", big, bigColour: GREEN, under: moved(trade) || "" }
     return { over, head, label: "IT DID. THE TRADE LOST", big, bigColour: RED, under: "A LOSS COSTS THE CALLER NOTHING" }
   }
   if (trade?.status === "open") return { over, head, label: "IT DID.", big: "TRADE OPEN", bigColour: GREEN, under: "A WIN GROWS THE CALLER'S SHARE OF THE POT" }
@@ -119,8 +127,9 @@ export default async function card(args: { callId?: string }, ctx: any) {
   const call: any = await get(`calls/${id}`)
   if (!call?.handle || !call?.token) return { ok: false, error: "no_such_call" }
   const [trade, bot]: any[] = await Promise.all([call.tradeId ? get(`trades/${call.tradeId}`) : null, get("bots/official")])
-  const share = scored(String(call.handle), trade)
-  const png = await draw(linesFor(call, trade, String(bot?.xHandle || "trycommunist"), share)).png()
+  const started = Date.now()
+  const png = await draw(linesFor(call, trade, String(bot?.xHandle || "trycommunist"))).png()
+  const drawMs = Date.now() - started
   const saved = await ctx.bounded.setFile(`cards/${id}`, png, { contentType: "image/png" })
-  return { ok: true, filePath: saved.filePath, url: saved.url ?? null }
+  return { ok: true, filePath: saved.filePath, url: saved.url ?? null, drawMs, ms: Date.now() - started, dataBase64: base64(png) }
 }

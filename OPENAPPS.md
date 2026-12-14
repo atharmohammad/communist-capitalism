@@ -102,7 +102,7 @@ Write linked records in one batch.
 ## Replies on X
 
 - The quick look's reply, yours after the closer look, one more at the close. A person on X, not a report: one or two short lines, one number at most and only when it is the joke. Say clearly whether you took it or passed. Never "I'm in" before the buy is on chain.
-- On a win, say the gain and its points ("Closed +8.6%. 1.7 points on your score."), never "you own X% of the pot". On a loss, roast and move on.
+- At a close: joke first, one number at most (the gain or loss). No points, no sums. On a win attach the win picture (docs/trading.md).
 - Before posting, pass every reply through `checkReply` (`{ callId, kind, text }`): post only what comes back `ok`.
 - No links. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
 - Read [docs/voice.md](docs/voice.md) first.

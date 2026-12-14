@@ -1,11 +1,12 @@
-import { scoreWords, checkReply, type ReplyKind } from "./lib/voice"
+import { checkReply, type ReplyKind } from "./lib/voice"
 import { listedHandles } from "./readMentions"
 
 // The gate a reply passes before the fund manager posts it on X. It writes nothing and posts nothing.
 // checkReply({ callId, kind, text }): kind is "yes" or "no" for the reply to a call, "win" or "loss" for the reply at its close.
 // It answers `ok` and, when not ok, every problem in plain words. Only a reply that comes back ok is posted.
 // It also refuses a reply the rules do not allow at all: a call from a handle outside the list while the bot is not
-// open, a second reply to the same call, and a win reply that does not say the gain on record or says the caller owns part of the pot.
+// open, a second reply to the same call, and and a reply at the close that carries more than one number, a number that is not the trade's own gain or loss on record,
+// points, a score, a share or a dollar amount, or that says the caller owns part of the pot.
 // A call the quick judge liked already carries its first reply ("I like it, sizing it up"). The agent's reply after
 // the closer look is its second and last before the close: "yes" says what was done, "no" says it passed and why in
 // one line. The answer then carries `followUp: true`: save that reply as `followReplyId` and `followReplyText`.
@@ -38,17 +39,12 @@ export default async function (args: { callId?: string; kind?: string; text?: st
   if (closing && tradeIds.length > 1 && !tradeIds.includes(closingId)) problems.push("This call has two trades. Say which one closed: tradeId.")
   if (closing && (second ? call.closeReply2Id : call.closeReplyId)) problems.push("This trade already has its reply at the close.")
   if (closing && (tradeIds.length > 1 ? closedTrade?.status !== "closed" : call.status !== "closed")) problems.push("The trade is not closed in the records yet. Write the close first.")
-  let share: number | null = null
+  // The one number a reply at the close may carry: the closed trade's own gain or loss on its stake, in percent.
   let gain: number | null = null
-  let points: number | null = null
-  if (kind === "win") {
-    const [caller, stats] = await Promise.all([read(`callers/${call.handle}`), read("stats/official")])
-    const trade = closedTrade
-    share = caller?.score > 0 && stats?.score > 0 ? (caller.score / stats.score) * 100 : null
-    gain = trade?.status === "closed" && typeof trade.gainPct === "number" && trade.gainPct > 0 ? trade.gainPct : null
-    // The trade's points are hundredths of a percent of the pot, as on chain; the score is said in percent.
-    points = trade?.status === "closed" && typeof trade.points === "number" && trade.points > 0 ? trade.points / 100 : null
+  if (closing) {
+    const trade = closedTrade ?? (call.tradeId ? await read(`trades/${call.tradeId}`) : null)
+    gain = trade?.status === "closed" && typeof trade.gainPct === "number" && (kind === "win" ? trade.gainPct > 0 : trade.gainPct < 0) ? trade.gainPct : null
   }
-  problems.push(...checkReply(kind, text, { gain, points, share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
-  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), ...(points != null ? { points: scoreWords(points) } : {}), ...(share != null ? { shareSoFarPct: Number(share.toFixed(1)) } : {}), problems }
+  problems.push(...checkReply(kind, text, { gain, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
+  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), problems }
 }

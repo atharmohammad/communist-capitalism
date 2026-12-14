@@ -24,13 +24,12 @@ export const scoreWords = (points: number): string => (points >= 0.1 ? points.to
 
 /**
  * What is wrong with a reply, in plain words; an empty list means it may be posted.
- * `gain` is the closed trade's percent gain on the stake and `points` what it added to the caller's score (its profit
- * as a percent of the whole pot, so a different number), both read from its record: a win reply says both, the gain
- * to one decimal and the points as scoreWords writes them.
- * A win reply never says the caller owns a part of the pot: a share is only the share so far, and it moves as others
- * win. `share` is that share in percent; a reply may name it only with the words "so far".
+ * A reply at the close is a joke first: short, and one number at most, which can only be the trade's own gain or loss
+ * in percent on the stake (`gain`, negative for a loss), read from its record and said to one decimal. No points, no
+ * score, no share, no dollar amounts, no sums: those live on the call's page (the creator's rule, 2026-12-14).
+ * A win reply never says the caller owns a part of the pot.
  */
-export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number | null; points?: number | null; share?: number | null; thesisBy?: string | null; callerText?: string | null } = {}): string[] {
+export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number | null; thesisBy?: string | null; callerText?: string | null } = {}): string[] {
   const text = String(raw ?? "").trim()
   const problems: string[] = []
   if (!text) return ["It is empty."]
@@ -39,7 +38,7 @@ export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number |
   if (lines.length > 2) problems.push("It has more than two lines.")
   if (lines.some((line) => /^\s*([-*•]|\d+[.)])\s/.test(line))) problems.push("It is a list. No lists.")
   const numbers = numbersIn(text)
-  if (kind !== "win" && numbers.length > 1) problems.push(`It has ${numbers.length} numbers (${numbers.join(", ")}). One at most.`)
+  if (numbers.length > 1) problems.push(`It has ${numbers.length} numbers (${numbers.join(", ")}). One at most.`)
   if (LINK.test(text)) problems.push("It has a link. No links in a reply.")
   if (/@\w/.test(text)) problems.push("It tags someone. Name a person without the @.")
   if (MINT.test(text)) problems.push("It has an address in it.")
@@ -58,22 +57,18 @@ export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number |
     if (!PASSED.test(text)) problems.push('It does not say the call was passed ("no", "nah", "pass").')
     if (/\b(i'?m in|i am in|taken|approved)\b/i.test(text)) problems.push("It reads as taken, and the call was passed.")
   }
-  if (kind === "win") {
+  if (kind === "win" || kind === "loss") {
     const gain = opts.gain
-    const points = opts.points
-    const soFar = /\bso far\b/i.test(text)
-    if (gain == null || !(gain > 0) || points == null || !(points > 0)) problems.push("The trade has no gain and points on record yet. Write the close and the score first, then the reply.")
-    else {
-      const said = gain.toFixed(1)
-      const scored = scoreWords(points)
-      const share = opts.share != null && opts.share > 0 ? (opts.share >= 99.95 ? "100" : opts.share.toFixed(1)) : null
-      if (!numbers.includes(said) || !numbers.includes(scored)) problems.push(`A win reply says the gain and the points it added, exactly as recorded: "Closed +${said}%. ${scored} points on your score."`)
-      const other = [...new Set(numbers)].filter((x) => x !== said && x !== scored)
-      if (other.some((x) => !(soFar && x === share))) problems.push(`It has a number that is neither the gain nor the points (${other.join(", ")}). Those two only; a share only as the share so far, exactly as recorded.`)
+    const won = kind === "win"
+    if (numbers.length === 1) {
+      if (gain == null || !Number.isFinite(gain) || (won ? !(gain > 0) : !(gain < 0))) problems.push(`The trade has no ${won ? "gain" : "loss"} on record yet. Write the close first, or leave the number out.`)
+      else if (numbers[0] !== Math.abs(gain).toFixed(1)) problems.push(`The one number at the close is the trade's own ${won ? "gain" : "loss"}, exactly as recorded: ${won ? "+" : "-"}${Math.abs(gain).toFixed(1)}%. Or no number at all.`)
+      else if (!new RegExp(numbers[0].replace(".", "\\.") + "\\s?%").test(text)) problems.push("The number is a percent: write it with %.")
     }
-    if (/\bown(s|ed|ing)?\b/i.test(text) || (/\b(of|in) the pot\b/i.test(text) && !soFar)) problems.push('It says the caller owns part of the pot. Nothing is owned before $100,000: say the gain and the points, and a share only as "the share so far", which moves as others win.')
+    if (/\$\s?\d/.test(text)) problems.push("It has a dollar amount. No sums at the close: those live on the call's page.")
+    if (/\b(points?|score[ds]?|share[ds]?)\b/i.test(text)) problems.push("It talks about points, the score or a share. Not in the reply: those live on the call's page.")
+    if (/\bown(s|ed|ing)?\b/i.test(text) || /\b(of|in) the pot\b/i.test(text)) problems.push("It says the caller owns part of the pot. Nothing is owned before $100,000.")
   }
-  if (kind === "loss" && numbers.length) problems.push("A loss reply carries no sums.")
   // A few of the caller's own words in quotes are fine; a long run copied from the tag is not.
   const theirs = String(opts.callerText ?? "").toLowerCase().replace(/@\w+/g, " ").split(/\s+/).filter(Boolean)
   const mine = text.toLowerCase().split(/\s+/).filter(Boolean)

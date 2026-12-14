@@ -2,7 +2,7 @@
 
 import { BOT_HANDLE, tradeReturnPct, type Trade } from "@/lib/data"
 import { siteUrl } from "@/lib/mode"
-import { gainPct, points, scoreOf, sharePct } from "@/lib/shares"
+import { gainPct } from "@/lib/shares"
 
 /** Closed trades that won, newest first. */
 export function wonTrades(trades: Trade[] | null | undefined): Trade[] {
@@ -30,16 +30,34 @@ export function callUrl(callId: string): string {
   return `${siteUrl()}/calls/${callId}`
 }
 
-/** The words of the post, which the person can still edit on X. `share` is the caller's share of the pot now, in percent. */
+/** The words of the post, which the person can still edit on X: a short brag with the gain. Points and shares stay on the call's page. */
 export function shareWords(t: Trade, bot?: string | null, share?: number | null): string {
+  void share
   const verb = t.direction === "short" ? "short" : "long"
   const gain = gainPct(t)
   const won = gain == null ? "It won." : `It won, +${gain.toFixed(1)}%.`
-  // Never "I own x% of the pot": a share moves as other callers win, and nothing is owned before $100,000.
-  void share
-  const added = scoreOf(t)
-  const own = added > 0 ? ` ${points(added)} points on my score.` : ""
-  return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. ${won}${own}`
+  return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. ${won}`
+}
+
+/**
+ * Saves a call's win picture to the person's device. The picture is a public file on another address, so it is read
+ * first and handed over as a download; when the browser will not allow that, it opens in a new tab to save from there.
+ */
+export async function savePicture(url: string, name: string): Promise<void> {
+  try {
+    const res = await fetch(url, { cache: "no-store" })
+    if (!res.ok) throw new Error("no_picture")
+    const href = URL.createObjectURL(await res.blob())
+    const a = document.createElement("a")
+    a.href = href
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(href), 10_000)
+  } catch {
+    window.open(url, "_blank", "noopener")
+  }
 }
 
 /** Opens X with the post written and the call's page attached. X shows the page as its receipt picture. */
