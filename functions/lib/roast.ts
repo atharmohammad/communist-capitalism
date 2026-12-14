@@ -138,7 +138,7 @@ export async function writeRoast(ai: any, input: { postId: string; typed: string
   for (let attempt = 1; attempt <= 2; attempt++) {
     let text = ""
     try {
-      const out = await ai.run(ROAST_MODEL, { messages, max_tokens: 300, temperature: 1 }, { idempotencyKey: `roast:v2:${input.postId}:${attempt}` })
+      const out = await ai.run(ROAST_MODEL, { messages, max_tokens: 1000, temperature: 1 }, { idempotencyKey: `roast:v2:${input.postId}:${attempt}` })
       const raw = out?.response ?? out?.choices?.[0]?.message?.content
       text = typeof raw === "string" ? raw : ""
     } catch (error) {
