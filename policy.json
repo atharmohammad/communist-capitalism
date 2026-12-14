@@ -214,6 +214,7 @@
       "openRef": "String?",
       "closeRef": "String?",
       "note": "String?",
+      "review": "String?",
       "lastPrice": "Float?",
       "lastCheckedAt": "UInt?",
       "ticks": "String?",

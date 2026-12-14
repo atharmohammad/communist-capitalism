@@ -164,9 +164,15 @@ export default async function (_args: unknown, ctx: any) {
       const s = (await read(`stats/${BOT_ID}`)) ?? {}
       await db.set(`stats/${BOT_ID}`, { calls: (s.calls ?? 0) + 1, dropped: (s.dropped ?? 0) + 1, updatedAt: now() })
     }).catch(() => null))
+  // The fund manager's notes from its latest closes, read once per read and only when a call is judged.
+  let notesOnce: Promise<string[]> | null = null
+  const closeNotes = () =>
+    (notesOnce ??= Promise.resolve(db.get("trades", { filter: { status: "closed" }, sort: { closedAt: -1 }, limit: 6 }))
+      .then((found: any) => rows(found).map((t: any) => (t.review ? `${t.token} ${t.direction}, ${typeof t.gainPct === "number" ? `${t.gainPct > 0 ? "+" : ""}${Number(t.gainPct.toFixed(1))}%` : (t.pnlUsd ?? 0) >= 0 ? "won" : "lost"}: ${t.review}` : "")).filter(Boolean))
+      .catch(() => []))
   const judgeOne = async (job: { postId: string; handle: string; text: string; thesis: Parent | null; lead: string; token: string | null; direction: string; market: any; caller: any }) => {
     const { postId, handle } = job
-    const quick = await quickJudge(ctx.ai, { postId, text: job.text, thesis: job.thesis, token: job.token, direction: job.direction, market: job.market, caller: job.caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
+    const quick = await quickJudge(ctx.ai, { postId, text: job.text, thesis: job.thesis, token: job.token, direction: job.direction, market: job.market, caller: job.caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes: await closeNotes() }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
     if ("failed" in quick) {
       gated.push({ postId, problems: [quick.failed] })
       unjudged.push(postId)
@@ -296,7 +302,7 @@ export default async function (_args: unknown, ctx: any) {
     ])
     counts.passed++
     const judgePlan = async () => {
-      const quick = await planJudge(ctx.ai, { postId, text: base.text, thesis, legs: ready, untradable: legs.filter((l) => l.state === "untradable").map((l) => ({ token: l.token, why: l.why })), caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
+      const quick = await planJudge(ctx.ai, { postId, text: base.text, thesis, legs: ready, untradable: legs.filter((l) => l.state === "untradable").map((l) => ({ token: l.token, why: l.why })), caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes: await closeNotes() }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
       if ("failed" in quick) {
         gated.push({ postId, problems: [quick.failed] })
         unjudged.push(postId)

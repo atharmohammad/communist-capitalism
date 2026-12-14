@@ -15,6 +15,19 @@ The creator's rule since 2026-12-11. An alarm, a stop, a close or a return to th
 - Records that are not on chain (the trade, the call, the totals) are written directly and need no slot: write them the moment the sale is on chain, never after the money steps.
 - 2026-12-11: after the first sale, the return of $4.90 was refused six times over 15 minutes, each time for no free slot. It landed on the seventh try.
 
+## How to judge a call
+
+The creator's brief since 2026-12-14 (steer 84), for the quick look and the closer look alike. Three of the first four trades lost, and each time the verdict had named the problem before the buy. The reading was fine; the decision was the weak part. This is a brief, not a checklist.
+
+1. Decide whether the trade makes money from here, not whether the tweet is true. A true claim can be a late entry. A sloppy tweet can point at a good trade.
+2. Weigh everything your own way: chart shape, flow, volume, who is buying, the wider market, funding, the token's history. Which of these matters depends on the kind of trade. You choose, and say why. No fixed signals are required: not every good trade shows volume coming.
+3. Say in your own words why it pays and what proves you wrong. Both go in the `verdict`.
+4. Size by confidence: more when the read is strong, small when it is a lean. Full confidence is never needed.
+5. If your own read comes out against the trade, pass. Never buy small to be kind to the caller. A sentence in your own notes that names what breaks the trade is the decision, not a footnote to a small buy.
+6. After each close, write the trade's `review`: what you expected, what happened, and what you would read differently. One short paragraph in plain words, in the same step as the close records or right after the money is back. Read the latest reviews before the next call: `agent/fast/look.py` prints them as `NOTE` lines, and the tag reader hands the latest six to the quick look.
+
+This is not "pass more". A pass with no reason is as much a mistake as a buy with none. The money rules stay as they are, and no threshold is added by this brief.
+
 ## After the quick look
 
 The tag reader gives every call that passes the hard rules a quick look and answers it at once (`functions/lib/judge.ts`). A no ends there. A yes arrives as a `liked` call: the caller has been told the fund manager likes it and is sizing it up, nothing more.

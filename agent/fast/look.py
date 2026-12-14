@@ -53,6 +53,9 @@ for t in trades:
     print(f"OPEN {t.get('_id')} {t.get('direction')} {t.get('token')} ${t.get('sizeUsd')} entry {t.get('entryPrice')} last {t.get('lastPrice')} stop {t.get('stop')} target {t.get('target')} {left // 60}m left")
 if not trades:
     print("OPEN none")
+closed = sorted([t for t in (get("trades", "--limit", "50") or []) if t.get("status") == "closed" and t.get("review")], key=lambda t: -(t.get("closedAt") or 0))[:6]
+for t in closed:
+    print(f"NOTE {t.get('token')} {t.get('direction')} {t.get('gainPct')}%: {t.get('review')}")
 
 for mint in mints:
     data = {"perp": mint[5:]} if str(mint).startswith("perp:") else {"mint": mint}
