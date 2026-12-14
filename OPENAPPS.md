@@ -83,7 +83,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 ## Shares, not payouts
 
 - No payout after a trade. When a trade closes, everything goes back to the treasury.
-- A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
+- A win adds its profit over the pot when it closed, before that profit, to its caller's score ($0.17 on $9.86 adds 1.7). A loss adds nothing. A share is a score over everyone's.
 - On chain: `pot/official` (all points), `shares/<handle>`, `wins/<tradeId>` (its hook adds the points), `perpopens/<tradeId>` (a perp's handle and margin, written when it opens). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
 - Open trades are counted on chain (`book/official.open`). Write `ends/<tradeId>` at every close, win or loss.
@@ -102,7 +102,7 @@ Write linked records in one batch.
 ## Replies on X
 
 - The quick look's reply, yours after the closer look, one more at the close. A person on X, not a report: one or two short lines, one number at most and only when it is the joke. Say clearly whether you took it or passed. Never "I'm in" before the buy is on chain.
-- On a win, say the gain and its points ("Closed +8.6%. 8.6 points on your score."), never "you own X% of the pot". On a loss, roast and move on.
+- On a win, say the gain and its points ("Closed +8.6%. 1.7 points on your score."), never "you own X% of the pot". On a loss, roast and move on.
 - Before posting, pass every reply through `checkReply` (`{ callId, kind, text }`): post only what comes back `ok`.
 - No links. Save each as posted, minus the @: `replyId`, `replyText`; `closeReplyId`, `closeReplyText`.
 - Read [docs/voice.md](docs/voice.md) first.

@@ -19,14 +19,18 @@ export function numbersIn(text: string): string[] {
   return text.match(/\d[\d,]*(\.\d+)?/g) ?? []
 }
 
+/** A score as the bot says it: one decimal (1.74 is "1.7"), two below a tenth (0.04). */
+export const scoreWords = (points: number): string => (points >= 0.1 ? points.toFixed(1) : points.toFixed(2))
+
 /**
  * What is wrong with a reply, in plain words; an empty list means it may be posted.
- * `gain` is the closed trade's percent gain on the stake, read from its record: a win reply says it, to one decimal,
- * as the gain, as the points it added to the caller's score, or both (the same number twice counts once).
+ * `gain` is the closed trade's percent gain on the stake and `points` what it added to the caller's score (its profit
+ * as a percent of the whole pot, so a different number), both read from its record: a win reply says both, the gain
+ * to one decimal and the points as scoreWords writes them.
  * A win reply never says the caller owns a part of the pot: a share is only the share so far, and it moves as others
  * win. `share` is that share in percent; a reply may name it only with the words "so far".
  */
-export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number | null; share?: number | null; thesisBy?: string | null; callerText?: string | null } = {}): string[] {
+export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number | null; points?: number | null; share?: number | null; thesisBy?: string | null; callerText?: string | null } = {}): string[] {
   const text = String(raw ?? "").trim()
   const problems: string[] = []
   if (!text) return ["It is empty."]
@@ -56,14 +60,16 @@ export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number |
   }
   if (kind === "win") {
     const gain = opts.gain
+    const points = opts.points
     const soFar = /\bso far\b/i.test(text)
-    if (gain == null || !(gain > 0)) problems.push("The trade has no gain on record yet. Write the close and the score first, then the reply.")
+    if (gain == null || !(gain > 0) || points == null || !(points > 0)) problems.push("The trade has no gain and points on record yet. Write the close and the score first, then the reply.")
     else {
       const said = gain.toFixed(1)
+      const scored = scoreWords(points)
       const share = opts.share != null && opts.share > 0 ? (opts.share >= 99.95 ? "100" : opts.share.toFixed(1)) : null
-      if (!numbers.includes(said)) problems.push(`A win reply says the gain and the points it added: ${said}, exactly as recorded ("Closed +${said}%. ${said} points on your score.").`)
-      const other = [...new Set(numbers)].filter((x) => x !== said)
-      if (other.some((x) => !(soFar && x === share))) problems.push(`It has a number that is not the gain (${other.join(", ")}). The gain and its points only; a share only as the share so far, exactly as recorded.`)
+      if (!numbers.includes(said) || !numbers.includes(scored)) problems.push(`A win reply says the gain and the points it added, exactly as recorded: "Closed +${said}%. ${scored} points on your score."`)
+      const other = [...new Set(numbers)].filter((x) => x !== said && x !== scored)
+      if (other.some((x) => !(soFar && x === share))) problems.push(`It has a number that is neither the gain nor the points (${other.join(", ")}). Those two only; a share only as the share so far, exactly as recorded.`)
     }
     if (/\bown(s|ed|ing)?\b/i.test(text) || (/\b(of|in) the pot\b/i.test(text) && !soFar)) problems.push('It says the caller owns part of the pot. Nothing is owned before $100,000: say the gain and the points, and a share only as "the share so far", which moves as others win.')
   }

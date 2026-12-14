@@ -1,4 +1,4 @@
-import { checkReply, type ReplyKind } from "./lib/voice"
+import { scoreWords, checkReply, type ReplyKind } from "./lib/voice"
 import { listedHandles } from "./readMentions"
 
 // The gate a reply passes before the fund manager posts it on X. It writes nothing and posts nothing.
@@ -40,12 +40,15 @@ export default async function (args: { callId?: string; kind?: string; text?: st
   if (closing && (tradeIds.length > 1 ? closedTrade?.status !== "closed" : call.status !== "closed")) problems.push("The trade is not closed in the records yet. Write the close first.")
   let share: number | null = null
   let gain: number | null = null
+  let points: number | null = null
   if (kind === "win") {
     const [caller, stats] = await Promise.all([read(`callers/${call.handle}`), read("stats/official")])
     const trade = closedTrade
     share = caller?.score > 0 && stats?.score > 0 ? (caller.score / stats.score) * 100 : null
     gain = trade?.status === "closed" && typeof trade.gainPct === "number" && trade.gainPct > 0 ? trade.gainPct : null
+    // The trade's points are hundredths of a percent of the pot, as on chain; the score is said in percent.
+    points = trade?.status === "closed" && typeof trade.points === "number" && trade.points > 0 ? trade.points / 100 : null
   }
-  problems.push(...checkReply(kind, text, { gain, share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
-  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), ...(share != null ? { shareSoFarPct: Number(share.toFixed(1)) } : {}), problems }
+  problems.push(...checkReply(kind, text, { gain, points, share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
+  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), ...(points != null ? { points: scoreWords(points) } : {}), ...(share != null ? { shareSoFarPct: Number(share.toFixed(1)) } : {}), problems }
 }

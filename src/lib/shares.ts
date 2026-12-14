@@ -1,4 +1,5 @@
-// Who owns the pot. A winning call adds its percent gain to its caller's score; a loss adds nothing and
+// Who has which share of the pot so far. A winning call adds its profit, as a percent of the whole pot when it
+// closed, to its caller's score; a loss adds nothing and
 // takes nothing away. A caller's share is their score over everyone's. At the goal the whole pot is paid
 // out by share, and then the bot stops. Until then shares are locked. After the goal each handle's owner withdraws
 // their own part on the site, from a locked payout account; the fund manager cannot pay anyone.
@@ -74,8 +75,16 @@ export function sharePct(value: number): string {
   return (value >= 99.95 ? "100" : value.toFixed(1)) + "%"
 }
 
-/** "+5.3": what a win added to a score. */
-export const points = (value: number | null | undefined) => (value == null ? "-" : (value >= 0 ? "+" : "") + value.toFixed(1))
+/**
+ * What a closed trade added to its caller's score: its profit as a percent of the pot when it closed. The record keeps
+ * it in `points`, hundredths of a percent, the same number as on chain. 0 for a loss or a trade with no points yet.
+ */
+export function scoreOf(t: Trade): number {
+  return typeof t.points === "number" && t.points > 0 ? t.points / 100 : 0
+}
+
+/** "+1.7": what a win added to a score. Two decimals below a tenth, so a small win on a large pot still shows. */
+export const points = (value: number | null | undefined) => (value == null ? "-" : (value >= 0 ? "+" : "") + value.toFixed(value > 0 && value < 0.1 ? 2 : 1))
 
 /** "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." */
 export function shareLine(row: Pick<ShareRow, "sharePct" | "worthUsd">): string {

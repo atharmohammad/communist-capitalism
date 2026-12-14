@@ -6,7 +6,7 @@ import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
 import { ago, callHead, callLegs, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
-import { gainPct, points } from "@/lib/shares"
+import { gainPct, points, scoreOf } from "@/lib/shares"
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -21,7 +21,7 @@ const LEG_STATE: Record<string, string> = { liked: "Liked, sizing", taken: "Take
 
 /** One trade's numbers: what went in, where, and how it stands or ended. */
 function TradeRows({ t }: { t: Trade }) {
-  const added = Math.max(0, gainPct(t) ?? 0)
+  const added = scoreOf(t)
   return (
     <>
       <Row label="Money put in" value={usd(t.sizeUsd)} />
@@ -46,7 +46,7 @@ function TradeRows({ t }: { t: Trade }) {
           <Row label="Exit" value={price(t.exitPrice)} />
           <Row label="Return on the money put in" value={pct(gainPct(t) ?? tradeReturnPct(t))} />
           <Row label="Profit, back in the fund" value={usd(t.pnlUsd, true)} />
-          <Row label="Added to the caller's score" value={added > 0 ? points(added) : "0 (a loss takes nothing away)"} />
+          <Row label="Added to the caller's score" value={added > 0 ? `${points(added)} (the profit as a percent of the whole pot)` : "0 (a loss takes nothing away)"} />
         </>
       )}
     </>

@@ -15,7 +15,7 @@ The challenge: $100 to $100,000, together. The creator puts in the $100. Helping
 ## The money
 
 - No payout after a trade. When a trade closes, everything goes back to the treasury.
-- Shares: each winning call adds its percent gain to its caller's score. A trade that returned +5.3% on its stake adds 5.3. A loss adds nothing and takes nothing away. A caller's share is their score divided by everyone's score. Shares are public and live.
+- Shares: each winning call adds its profit, as a percent of the whole pot when it closed, to its caller's score. $0.17 made on a $9.86 pot adds 1.7, and so does $850 made on $50,000. A loss adds nothing and takes nothing away. A caller's share is their score divided by everyone's score. Shares are public and live.
 - At $100,000, the whole pot is paid out by share. Then the bot stops. Nothing is kept back: the creator's $100 is paid out with the rest. Each caller withdraws their own share on the site, to the wallet they connected; the bot cannot pay anyone. What comes after is not decided.
 - Until then shares are locked. A caller sees: "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000."
 - The rules hold this: no payment to any caller before the fund has reached the goal, and at the goal never more than the fund in total, split by the recorded shares, each caller once, from a locked payout account only the handle's owner can withdraw from. How: docs/trading.md.

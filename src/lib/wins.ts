@@ -2,7 +2,7 @@
 
 import { BOT_HANDLE, tradeReturnPct, type Trade } from "@/lib/data"
 import { siteUrl } from "@/lib/mode"
-import { gainPct, sharePct } from "@/lib/shares"
+import { gainPct, points, scoreOf, sharePct } from "@/lib/shares"
 
 /** Closed trades that won, newest first. */
 export function wonTrades(trades: Trade[] | null | undefined): Trade[] {
@@ -37,7 +37,8 @@ export function shareWords(t: Trade, bot?: string | null, share?: number | null)
   const won = gain == null ? "It won." : `It won, +${gain.toFixed(1)}%.`
   // Never "I own x% of the pot": a share moves as other callers win, and nothing is owned before $100,000.
   void share
-  const own = gain != null && gain > 0 ? ` +${gain.toFixed(1)} points on my score.` : ""
+  const added = scoreOf(t)
+  const own = added > 0 ? ` ${points(added)} points on my score.` : ""
   return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. ${won}${own}`
 }
 

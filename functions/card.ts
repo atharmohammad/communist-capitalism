@@ -4,6 +4,7 @@
 // ships with the site as /card-pot.png. It reads only records anyone can already read on the site.
 // Every number on it comes from the records: the gain is the trade's own, the share is the caller's score over everyone's.
 
+import { scoreWords } from "./lib/voice"
 import { Canvas, type Rgb } from "./lib/png"
 
 const W = 1200
@@ -41,7 +42,7 @@ function moved(trade: any): string | null {
 
 type Lines = { over: string; head: string; label: string; big: string; bigColour: number; under: string }
 
-/** What a closed trade returned on its stake, in percent: the number a win adds to its caller's score. */
+/** What a closed trade returned on its stake, in percent. */
 function gainPct(trade: any): number | null {
   if (typeof trade?.gainPct === "number") return trade.gainPct
   const stake = Number(trade?.marginUsd ?? trade?.sizeUsd)
@@ -49,11 +50,11 @@ function gainPct(trade: any): number | null {
   return stake > 0 && Number.isFinite(pnl) ? (pnl / stake) * 100 : null
 }
 
-/** "+8.6 POINTS ON @X'S SCORE": what this win added. Never a share of the pot: a share moves as other callers win. */
+/** "+1.7 POINTS ON @X'S SCORE": what this win added, its profit as a percent of the whole pot (the trade's `points`, hundredths). Never a share of the pot: a share moves as other callers win. */
 function scored(handle: string, trade: any): string {
-  const gain = gainPct(trade)
-  if (trade?.status !== "closed" || gain == null || !(gain > 0)) return ""
-  return `+${gain.toFixed(1)} POINTS ON @${handle}'S SCORE`
+  const added = typeof trade?.points === "number" ? trade.points / 100 : 0
+  if (trade?.status !== "closed" || !(added > 0)) return ""
+  return `+${scoreWords(added)} POINTS ON @${handle}'S SCORE`
 }
 
 function linesFor(call: any, trade: any, bot: string, share: string): Lines {

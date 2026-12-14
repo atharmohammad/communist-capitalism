@@ -111,7 +111,7 @@ export type Trade = {
   soldAt?: number | null
   exitPrice?: number | null
   pnlUsd?: number | null
-  /** What the trade returned on its stake, in percent. A win adds this to its caller's score. */
+  /** What the trade returned on its stake, in percent. The score it added is `points`: its profit over the whole pot. */
   gainPct?: number | null
   note?: string | null
   lastPrice?: number | null
@@ -136,7 +136,7 @@ export type Caller = {
   wins?: number | null
   losses?: number | null
   pnlUsd?: number | null
-  /** Every winning call's percent gain, added up. Their share of the pot is this over everyone's. */
+  /** Every winning call's points (its profit as a percent of the pot when it closed), added up. Their share so far is this over everyone's. */
   score?: number | null
   lastCallAt?: number | null
 }

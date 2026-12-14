@@ -14,7 +14,7 @@ import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { signOut } from "@/lib/bounded"
 import { OFFICIAL, ago, type Bot } from "@/lib/data"
-import { gainPct, points, shareLine, sharePct } from "@/lib/shares"
+import { points, scoreOf, shareLine, sharePct } from "@/lib/shares"
 import { microUsd, shareLink, winLine } from "@/lib/wins"
 
 const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`
@@ -120,7 +120,7 @@ export function WalletPanel() {
                 Score {share.score.toFixed(1)} from {share.wins} winning {share.wins === 1 ? "call" : "calls"}. A share moves as other callers win.
               </p>
             ) : handle && share ? (
-              <p className="mt-1 text-xs text-muted-foreground">No score yet. A call of yours that closes in profit adds its percent gain. A loss takes nothing away.</p>
+              <p className="mt-1 text-xs text-muted-foreground">No score yet. A call of yours that closes in profit adds its profit as a percent of the whole pot. A loss takes nothing away.</p>
             ) : null}
             {user.address ? (
               <button type="button" onClick={() => void copy()} className="mt-3 inline-flex min-h-8 items-center gap-1.5 font-mono text-xs text-muted-foreground underline-offset-4 hover:underline">
@@ -161,7 +161,7 @@ export function WalletPanel() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="font-mono text-success tabular-nums">{points(gainPct(t))} score</div>
+                      <div className="font-mono text-success tabular-nums">{points(scoreOf(t))} score</div>
                       <a href={shareLink(t, botHandle, share?.sharePct)} target="_blank" rel="noreferrer" className="text-xs underline underline-offset-4">
                         Share
                       </a>

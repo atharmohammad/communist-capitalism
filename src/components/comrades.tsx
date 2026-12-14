@@ -74,8 +74,8 @@ export function ShareTable({ limit, worth }: { limit?: number; worth?: boolean }
       {worth ? (
         <p className="rule">
           {anyScore
-            ? "A winning call adds its percent gain to its caller's score. A loss adds nothing and takes nothing away. A share is that score over everyone's, so it moves when anyone wins. The dollar figure is that share of the fund today, and it is locked until $100,000."
-            : "Nobody has a score yet. A winning call adds its percent gain to its caller's score. A loss adds nothing and takes nothing away."}
+            ? "A winning call adds its profit as a percent of the whole pot to its caller's score: $0.17 made when the pot held $9.86 adds 1.7, and so does $850 made at $50,000. A loss adds nothing and takes nothing away. A share is that score over everyone's, so it moves when anyone wins. The dollar figure is that share of the fund today, and it is locked until $100,000."
+            : "Nobody has a score yet. A winning call adds its profit as a percent of the whole pot to its caller's score: $0.17 made when the pot held $9.86 adds 1.7, and so does $850 made at $50,000. A loss adds nothing and takes nothing away."}
         </p>
       ) : null}
     </>
