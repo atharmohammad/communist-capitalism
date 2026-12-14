@@ -23,7 +23,7 @@ function record(r: ShareRow): string {
 }
 
 /**
- * Who owns the pot: every comrade's share, largest first, with the signed-in person's row marked.
+ * Every comrade's share so far, largest first, with the signed-in person's row marked.
  * `limit` shows only the top rows with a link to the rest; `worth` adds what the share is of the fund today.
  */
 export function ShareTable({ limit, worth }: { limit?: number; worth?: boolean }) {
@@ -37,8 +37,8 @@ export function ShareTable({ limit, worth }: { limit?: number; worth?: boolean }
   if (!rows.length) {
     return (
       <p className="empty">
-        <b>No comrade owns any of the pot yet</b>
-        The first winning call owns the whole pot until someone else wins. Tag @{botHandle} on X with a token and long or short.
+        <b>No comrade has a share yet</b>
+        The first winning call starts the roll. A share moves as other callers win. Tag @{botHandle} on X with a token and long or short.
       </p>
     )
   }
@@ -50,7 +50,7 @@ export function ShareTable({ limit, worth }: { limit?: number; worth?: boolean }
         <thead>
           <tr>
             <th scope="col">Comrade</th>
-            <th scope="col">Share</th>
+            <th scope="col">Share so far</th>
             <th scope="col">Record</th>
           </tr>
         </thead>
@@ -68,7 +68,7 @@ export function ShareTable({ limit, worth }: { limit?: number; worth?: boolean }
         </tbody>
       </table>
       <p className="rule">
-        A winning call grows a share. Nothing is paid before the fund reaches $100,000.
+        A winning call grows a share. A share moves as other callers win, and nothing is owned or paid before the fund reaches $100,000.
         {limit && rows.length > limit ? <> <Link to="/callers" className="underline underline-offset-4">See all {rows.length} comrades.</Link></> : null}
       </p>
       {worth ? (

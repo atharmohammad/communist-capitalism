@@ -35,7 +35,9 @@ export function shareWords(t: Trade, bot?: string | null, share?: number | null)
   const verb = t.direction === "short" ? "short" : "long"
   const gain = gainPct(t)
   const won = gain == null ? "It won." : `It won, +${gain.toFixed(1)}%.`
-  const own = share && share > 0 ? ` I own ${sharePct(share)} of the pot now.` : ""
+  // Never "I own x% of the pot": a share moves as other callers win, and nothing is owned before $100,000.
+  void share
+  const own = gain != null && gain > 0 ? ` +${gain.toFixed(1)} points on my score.` : ""
   return `I told @${bot || BOT_HANDLE} to ${verb} $${String(t.token).replace(/^\$/, "")}. ${won}${own}`
 }
 

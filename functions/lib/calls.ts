@@ -93,7 +93,8 @@ export const replies = {
     if (what === "unknown_name") return `I could not find a Solana token by that name with at least ${money(RULE_FLOOR_USD)} of liquidity, my floor. If I missed it, post it again with the token's mint address.`
     return `I can't read this as a call. It needs a token and a direction, long or short. ${again}`
   },
-  /** Said first when the token came from a name, so the caller can see which token the bot took it to be. */
+  /** Said first when the token was guessed from a name, so the caller can see which token the bot took it to be.
+   * Not said for SOL or a ticker that only one tradable token carries. */
   readAs(mint: string): string {
     return `I read that as the token at ${mint.slice(0, 4)}...${mint.slice(-4)}. `
   },

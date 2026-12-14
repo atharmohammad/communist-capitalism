@@ -224,13 +224,22 @@ export function tradePoints(t: Trade): { s: number; p: number }[] {
 /**
  * Where a call's numbers came from, and when they were read: the snapshot the tag reader stored with the call.
  * Every pool number (price, candles, volume, buyers, liquidity, pool age) is CoinGecko's on-chain data for that
- * token's largest Solana pool. A perp's price and order book are read from Phoenix itself.
+ * token's busiest Solana pool, the one with the most volume in the last 24 hours (`busiest` true; calls read before
+ * 2026-12-14 used the pool holding the most). A perp's price and order book are read from Phoenix itself.
  */
-export function marketSource(json: string | null | undefined): { name: string; pool: string | null; at: number | null; perp: boolean } | null {
+export function marketSource(json: string | null | undefined): { name: string; pool: string | null; poolAddress: string | null; poolVolume24hUsd: number | null; busiest: boolean; at: number | null; perp: boolean } | null {
   if (!json) return null
   try {
     const m = JSON.parse(json)
-    return { name: "CoinGecko", pool: typeof m.pool?.name === "string" ? m.pool.name : null, at: typeof m.at === "number" ? m.at : null, perp: m.venue?.phoenix?.listed === true }
+    return {
+      name: "CoinGecko",
+      pool: typeof m.pool?.name === "string" ? m.pool.name : null,
+      poolAddress: typeof m.pool?.address === "string" ? m.pool.address : null,
+      poolVolume24hUsd: typeof m.pool?.volume24hUsd === "number" ? m.pool.volume24hUsd : null,
+      busiest: m.pool?.pickedBy === "volume24h",
+      at: typeof m.at === "number" ? m.at : null,
+      perp: m.venue?.phoenix?.listed === true,
+    }
   } catch {
     return null
   }

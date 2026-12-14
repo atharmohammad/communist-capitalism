@@ -43,5 +43,14 @@ check("the newest candle is marked unfinished with its seconds", cs[2].unfinishe
 check("finished candles carry no mark", cs[0].unfinished === undefined && cs[1].unfinished === undefined, cs)
 check("a candle that just ended is finished", candles(raw, 24, 300, t0 + 300)[2].unfinished === undefined)
 
+// The pool a token is read from: the busiest by 24 hour volume, not the one holding the most.
+{
+  const { busiestPool } = await import("../functions/lib/market.ts")
+  const thin = { attributes: { address: "thin", reserve_in_usd: "9000000", volume_usd: { h24: "12000" } } }
+  const main = { attributes: { address: "main", reserve_in_usd: "4000000", volume_usd: { h24: "88000000" } } }
+  check("the busiest pool by 24h volume is used, not the largest", busiestPool([thin, main])?.attributes.address === "main")
+  check("equal volume: the pool holding more", busiestPool([{ attributes: { address: "a", reserve_in_usd: "1", volume_usd: { h24: "5" } } }, { attributes: { address: "b", reserve_in_usd: "2", volume_usd: { h24: "5" } } }])?.attributes.address === "b")
+  check("no pools: none", busiestPool([]) === null)
+}
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

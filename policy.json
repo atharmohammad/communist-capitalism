@@ -138,6 +138,7 @@
       "thesisBy": "String?",
       "thesisText": "String?",
       "tokenBy": "String?",
+      "tokenSure": "Bool?",
       "status": "String",
       "reason": "String?",
       "verdict": "String?",

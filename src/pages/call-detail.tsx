@@ -100,12 +100,15 @@ export function CallDetailPage() {
                     <div className="lab">The numbers it judged on</div>
                     <p className="words" style={{ marginTop: 4, fontSize: 15 }}>
                       <b>Data source: {source.name}.</b> Price, candles, volume, buyers and liquidity are {source.name}'s on-chain data
-                      {source.pool ? <> for the {source.pool} pool</> : null}
+                      {source.pool ? <> for the {source.pool} pool{source.busiest ? ", the token's busiest by 24 hour volume" : ""}</> : null}
                       {readAt ? <>, read {readAt}</> : null}.{source.perp ? " The perp's price and order book are read from Phoenix." : ""}
                     </p>
                   </>
                 ) : null}
                 <dl>
+                  {source?.pool ? <Row label="Pool used" value={source.pool} /> : null}
+                  {source?.poolAddress ? <Row label="Pool address" value={source.poolAddress.slice(0, 4) + "..." + source.poolAddress.slice(-4)} /> : null}
+                  {source?.poolVolume24hUsd != null ? <Row label="Pool volume, 24 hours" value={usd(source.poolVolume24hUsd).replace(/\.\d\d$/, "")} /> : null}
                   {marketFacts(c.market).map((fact) => {
                     const i = fact.lastIndexOf(" ")
                     return <Row key={fact} label={fact.slice(0, i)} value={fact.slice(i + 1)} />

@@ -77,6 +77,9 @@ check("a ticker beside its address: the address is used", r.kind === "call" && r
 // 5. Names: one clear token, or ask.
 r = await read("wif is going to run, long", ai({ call: true, direction: "long", tokens: ["wif"] }))
 check("name with one clear token (53x the copy): taken, marked as from a name", r.kind === "call" && r.mint === WIF && r.tokenBy === "name", r)
+check("a token picked over a smaller look-alike is a guess: the reply says which address", r.kind === "call" && r.tokenSure === false, r)
+r = await read("short sol", ai("down"))
+check("SOL is never a guess: no read-as line", r.kind === "call" && r.tokenBy === "name" && r.tokenSure === true, r)
 r = await read("long twin today", ai({ call: true, direction: "long", tokens: ["twin"] }))
 check("name two tokens share: asks which", r.kind === "ask" && r.ask === "ambiguous", r)
 r = await read("long tiny today", ai({ call: true, direction: "long", tokens: ["tiny"] }))

@@ -49,12 +49,11 @@ function gainPct(trade: any): number | null {
   return stake > 0 && Number.isFinite(pnl) ? (pnl / stake) * 100 : null
 }
 
-/** "@X OWNS 12.4% OF THE POT", or nothing while the caller has no score. */
-function owns(handle: string, score: unknown, total: unknown): string {
-  const mine = Number(score)
-  const all = Number(total)
-  if (!(mine > 0) || !(all > 0)) return ""
-  return `@${handle} OWNS ${Math.min(100, (mine / all) * 100).toFixed(1)}% OF THE POT`
+/** "+8.6 POINTS ON @X'S SCORE": what this win added. Never a share of the pot: a share moves as other callers win. */
+function scored(handle: string, trade: any): string {
+  const gain = gainPct(trade)
+  if (trade?.status !== "closed" || gain == null || !(gain > 0)) return ""
+  return `+${gain.toFixed(1)} POINTS ON @${handle}'S SCORE`
 }
 
 function linesFor(call: any, trade: any, bot: string, share: string): Lines {
@@ -110,7 +109,7 @@ export const plainCard = () => draw(PLAIN).png()
 /**
  * Draws one call's picture and saves it as the public file cards/<callId>. Answers its lasting address.
  * A function can only answer with text, so the picture is a stored file and the call's shareImage points at it.
- * Run it again after a win: the same path is replaced, so the share line on the picture is the one at that moment.
+ * Run it again after a win: the same path is replaced, so the picture shows the result.
  */
 export default async function card(args: { callId?: string }, ctx: any) {
   const id = String(args?.callId ?? "")
@@ -118,13 +117,8 @@ export default async function card(args: { callId?: string }, ctx: any) {
   const get = (path: string) => ctx.bounded.get(path).catch(() => null)
   const call: any = await get(`calls/${id}`)
   if (!call?.handle || !call?.token) return { ok: false, error: "no_such_call" }
-  const [trade, bot, caller, stats]: any[] = await Promise.all([
-    call.tradeId ? get(`trades/${call.tradeId}`) : null,
-    get("bots/official"),
-    get(`callers/${call.handle}`),
-    get("stats/official"),
-  ])
-  const share = owns(String(call.handle), caller?.score, stats?.score)
+  const [trade, bot]: any[] = await Promise.all([call.tradeId ? get(`trades/${call.tradeId}`) : null, get("bots/official")])
+  const share = scored(String(call.handle), trade)
   const png = await draw(linesFor(call, trade, String(bot?.xHandle || "trycommunist"), share)).png()
   const saved = await ctx.bounded.setFile(`cards/${id}`, png, { contentType: "image/png" })
   return { ok: true, filePath: saved.filePath, url: saved.url ?? null }

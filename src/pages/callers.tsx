@@ -14,7 +14,7 @@ export function CallersPage() {
   const reached = !!stats?.goalReachedAt
   return (
     <SiteShell>
-      <PageTitle kick="The roll." title="Comrades" lead="Who owns the pot: every caller's share of the pot, live. A winning call grows a share. Nothing is paid before the fund reaches $100,000." />
+      <PageTitle kick="The roll." title="Comrades" lead="Every caller's share of the pot so far, live. A winning call grows a share, and it moves as other callers win. Nothing is owned or paid before the fund reaches $100,000." />
       {error ? (
         <LoadError />
       ) : (

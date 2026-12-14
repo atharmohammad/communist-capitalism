@@ -131,14 +131,21 @@ function rangePos(cs: Candle[], price: number): number | null {
 
 export type Market = Record<string, any>
 
+/** The pool with the most volume in the last 24 hours; between equals, the one holding more. */
+export function busiestPool(list: any[]): any | null {
+  const rated = list.map((p: any) => ({ p, vol: num(p?.attributes?.volume_usd?.h24) ?? 0, liq: num(p?.attributes?.reserve_in_usd) ?? 0 }))
+  rated.sort((a, b) => b.vol - a.vol || b.liq - a.liq)
+  return rated[0]?.p ?? null
+}
+
 /** Everything the bot looks at for one token. Fields the data source does not return are listed in `missing`. */
 export async function marketData(mint: string, key: string | null, fundUsd: number | null): Promise<Market> {
   if (!MINT_RE.test(mint)) throw new Error("bad_mint")
   const missing: string[] = []
-  const pools = await get(`/networks/solana/tokens/${mint}/pools?page=1`, key)
-  const top = (pools?.data ?? [])
-    .map((p: any) => ({ p, liq: num(p?.attributes?.reserve_in_usd) ?? 0 }))
-    .sort((a: any, b: any) => b.liq - a.liq)[0]?.p
+  // The token is read from its busiest pool: the one with the most volume in the last 24 hours, where the real market
+  // trades. A thin pool can show buyer and seller counts opposite to the main market's (SOL, 2026-12-14).
+  const pools = await get(`/networks/solana/tokens/${mint}/pools?page=1&sort=h24_volume_usd_desc`, key)
+  const top = busiestPool(pools?.data ?? [])
   if (!top) throw new Error("no_pool")
   const a = top.attributes
   const poolAddress: string = a.address
@@ -156,7 +163,7 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
     soft(get(`/networks/solana/pools/${poolAddress}/ohlcv/minute?aggregate=15&limit=96&token=${side}`, key), "candles15m"),
     soft(get(`/networks/solana/pools/${poolAddress}/trades`, key), "trades"),
     soft(get(`/networks/solana/tokens/${mint}/info`, key), "token"),
-    mint === SOL_MINT ? Promise.resolve(null) : soft(get(`/networks/solana/tokens/${SOL_MINT}/pools?page=1`, key), "context"),
+    mint === SOL_MINT ? Promise.resolve(null) : soft(get(`/networks/solana/tokens/${SOL_MINT}/pools?page=1&sort=h24_volume_usd_desc`, key), "context"),
   ])
 
   const c5 = candles(c5raw, 24, 300)
@@ -191,7 +198,7 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
     }
   }
 
-  const solAttr = (solRaw?.data ?? [])[0]?.attributes
+  const solAttr = busiestPool(solRaw?.data ?? [])?.attributes
   const maxByPool = depth2
   const maxByFund = fundUsd == null ? null : round(fundUsd * RULES.fundSharePerTrade, 2)
   const liqOk = liquidityUsd != null && liquidityUsd >= RULES.liquidityFloorUsd
@@ -220,7 +227,7 @@ export async function marketData(mint: string, key: string | null, fundUsd: numb
       largestCandleMove5m: largest,
     },
     trades,
-    pool: { address: poolAddress, name: a.name ?? null, liquidityUsd: round(liquidityUsd, 0), ageDays, volume24hUsd: round(vol24, 0), depth2PctUsd: depth2 },
+    pool: { address: poolAddress, name: a.name ?? null, pickedBy: "volume24h", liquidityUsd: round(liquidityUsd, 0), ageDays, volume24hUsd: round(vol24, 0), depth2PctUsd: depth2 },
     token: { top10Share: top10, holders: num(holders?.count) },
     context: solAttr ? { solChange: { h1: num(solAttr.price_change_percentage?.h1), h24: num(solAttr.price_change_percentage?.h24) } } : null,
     venue: { spot: true, phoenix },

@@ -280,8 +280,9 @@ export default async function (_args: unknown, ctx: any) {
       return
     }
     const parsed = { mint: reading.mint, direction: reading.direction }
-    // When the token came from a name, every set reply starts by saying which token the bot took it to be.
-    const lead = (thesis ? replies.thesisFrom(thesis.author) : "") + (reading.tokenBy === "name" ? replies.readAs(reading.mint) : "")
+    // When the token was guessed from a name, every set reply starts by saying which token the bot took it to be.
+    // Not for SOL or a ticker only one tradable token carries: there was nothing to guess.
+    const lead = (thesis ? replies.thesisFrom(thesis.author) : "") + (reading.tokenBy === "name" && !reading.tokenSure ? replies.readAs(reading.mint) : "")
 
     const base = {
       botId: BOT_ID,
@@ -292,6 +293,7 @@ export default async function (_args: unknown, ctx: any) {
       direction: parsed.direction,
       readBy: reading.readBy,
       tokenBy: reading.tokenBy,
+      ...(reading.tokenSure ? { tokenSure: true } : {}),
       ...(thesis ? { thesisPostId: thesis.id, thesisBy: thesis.author, thesisText: thesis.text.slice(0, 600) } : {}),
       postedAt,
       createdAt: t,

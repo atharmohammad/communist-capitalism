@@ -27,6 +27,7 @@ The tag reader gives every call that passes the hard rules a quick look and answ
 
 ## Reading the market data
 
+- Every token is read from its busiest pool: the one with the most volume in the last 24 hours (`pool.pickedBy` `volume24h`), not the one holding the most. The liquidity, pool age and 2% depth rules are checked on that same pool. `pool.name` and `pool.address` say which, and the call's page shows it. Before 2026-12-14 the largest pool was used, and SOL was judged on a thin pool whose buyer and seller counts were the opposite of the main market's.
 - `trades.hour` and `trades.day` are the pool's own full counts for the last hour and day: buys, sells, buyers, sellers, traders, volume. Count buyers from these. `trades.distinctBuyers` is the hour's full buyer count.
 - `trades.sample` is the pool's latest trades, 300 at most. On a busy token that is minutes, not the hour: `sample.minutes` says how many, and `sample.wholeHour` is false. Use the sample only for the largest trades and the dollar split between buys and sells, and say how many minutes it covers.
 - A candle marked `unfinished` is still being built: `secondsIn` says how much of its period it covers. Never read its volume against a finished candle's. Half a candle is not falling volume.
@@ -85,7 +86,7 @@ The creator's rule since 2026-12-11. No payout after a trade: when a trade close
   1. Spot: with the proceeds still in `fund`, create `wins/<tradeId>` with `handle` and `stakeUsdc` read from the buy record, `backUsdc` (what the sale brought back), `venue` `spot` and `points` = (back - stake) x 10000 / stake, rounded down. The rule refuses a handle or stake that differs from the buy record, a `backUsdc` above the fund account's balance, and points above the gain. Then return the money. The win comes before the return because the rule checks the balance; both are retried until they land, and the money never waits on anything else.
   2. Perp: after the position is closed and the collateral is back in the treasury, create `wins/<tradeId>` with `handle` and `stakeUsdc` read from the open record `perpopens/<tradeId>`, `backUsdc` (what came back to the treasury), `venue` `perp` and the points. The rule refuses a handle or stake that differs from the open record, a `backUsdc` above the USDC the treasury holds, and points above the gain. The chain cannot read Phoenix itself, so the exact amount that came back is the agent's, from the close's receipt: copy it exactly, and save the receipt's id in the trade's `closeRef`.
   3. For the site, in the same batch as the close: the trade's `gainPct` and `points`, `callers/<handle>.score` (add the gain) and `stats/official.score` (add the gain). These must equal the chain's points divided by 100. If they ever differ, the chain is right: fix the site's numbers.
-- On a win, tell the caller their share in the close reply, read after the score is written: their score over `stats/official.score`.
+- On a win, the close reply says the gain and the points it added to the caller's score ("Closed +8.6%. 8.6 points on your score."), read from the closed trade's record. Never "you own X% of the pot": a share is their score over `stats/official.score` so far, it moves as other callers win, and nothing is owned or paid before $100,000. If a share is mentioned at all, say "so far".
 - What the site shows a caller: "Your share: 12.4% of the pot. Worth $6.20 today. Unlocks at $100,000." Worth is that share of `stats/official.fundUsd`.
 
 ## The goal: $100,000
@@ -121,6 +122,6 @@ A caller can share a winning call's page on X from the site. X shows that page a
 
 - At the close of a winning trade, set on the call, in the same batch as the close:
   - `shareTitle`: "@<handle> told @<bot handle> to <long|short> $<TOKEN>. It won +<x.x>%."
-  - `shareText`: "@<handle> owns <x.x>% of the pot now. $100 to $100,000, together."
+  - `shareText`: "+<x.x> points on @<handle>'s score. $100 to $100,000, together."
   - `shareImage`: the address the `card` function answers. Invoke `card` with `{ "callId": "<callId>" }` after the trade and caller records are written: it draws the picture, saves it as the public file `cards/<callId>` and answers `url`. Write that `url` here. After a win, run it again so the picture shows the new share.
 - A call with none of these still shares, with a plain title and the plain picture (`/card-pot.png`, built into the site; redraw it with `scripts/draw-plain-card.ts`). A function can only answer with text, so pictures are stored files, never served by a function.

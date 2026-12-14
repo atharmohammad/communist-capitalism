@@ -17,7 +17,7 @@ export const GIVE_UP_SECONDS = 900
 
 export type Ask = "token" | "direction" | "both" | "many" | "ambiguous" | "unknown_name" | "parent_token"
 export type Reading =
-  | { kind: "call"; mint: string; direction: "long" | "short"; tokenBy: "address" | "name"; readBy: "code" | "ai"; costMicroUsd?: number }
+  | { kind: "call"; mint: string; direction: "long" | "short"; tokenBy: "address" | "name"; tokenSure?: boolean; readBy: "code" | "ai"; costMicroUsd?: number }
   | { kind: "ask"; ask: Ask; readBy: "code" | "ai"; costMicroUsd?: number }
   | { kind: "ignore"; why: string; readBy: "code" | "ai"; costMicroUsd?: number }
   | { kind: "retry"; why: string }
@@ -88,17 +88,21 @@ function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: 
 }
 
 /** One token for a name or ticker, or why not. Only tokens above the liquidity floor count:
- * the bot could not trade the others anyway. */
-export async function resolveName(name: string, key: string | null): Promise<{ mint: string } | { ask: "ambiguous" | "unknown_name" }> {
+ * the bot could not trade the others anyway.
+ * `sure` is true when there was nothing to guess: SOL, or a ticker that exactly one tradable token carries, so no
+ * look-alike exists. The reply then does not spell out which address the bot read it as. A token matched by its
+ * name, or picked over a smaller look-alike, is a guess: `sure` is false and the reply says the address. */
+export async function resolveName(name: string, key: string | null): Promise<{ mint: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
   const q = norm(name)
   if (!q) return { ask: "unknown_name" }
-  if (KNOWN[q]) return { mint: KNOWN[q] }
+  if (KNOWN[q]) return { mint: KNOWN[q], sure: true }
   const found = (await findTokens(name.replace(/^\$/, ""), key))
     .filter((t) => norm(t.symbol) === q || norm(t.name) === q)
     .filter((t) => t.liquidityUsd >= RULES.liquidityFloorUsd)
     .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
   if (!found.length) return { ask: "unknown_name" }
-  if (found.length === 1 || found[0].liquidityUsd >= found[1].liquidityUsd * CLEAR_LEAD) return { mint: found[0].mint }
+  if (found.length === 1) return { mint: found[0].mint, sure: norm(found[0].symbol) === q }
+  if (found[0].liquidityUsd >= found[1].liquidityUsd * CLEAR_LEAD) return { mint: found[0].mint, sure: false }
   return { ask: "ambiguous" }
 }
 
@@ -113,7 +117,7 @@ export async function readTag(
   const named = async (name: string, direction: "long" | "short", readBy: "code" | "ai", costMicroUsd?: number): Promise<Reading> => {
     try {
       const r = await resolveName(name, opts.key)
-      if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", readBy, costMicroUsd }
+      if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", tokenSure: r.sure, readBy, costMicroUsd }
       return { kind: "ask", ask: r.ask, readBy, costMicroUsd }
     } catch {
       // The token search is down: wait for it rather than guess. An old tag is let go.
@@ -232,7 +236,7 @@ export async function readReply(
   const asWritten = written.find((t) => norm(t) === names[0]) ?? names[0]
   try {
     const r = await resolveName(asWritten, opts.key)
-    if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", readBy: "ai", costMicroUsd }
+    if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", tokenSure: r.sure, readBy: "ai", costMicroUsd }
     return ask(r.ask)
   } catch {
     return young ? { kind: "retry", why: "search_unavailable" } : { kind: "ignore", why: "search_unavailable", readBy: "ai", costMicroUsd }

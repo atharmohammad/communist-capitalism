@@ -5,11 +5,11 @@ import { listedHandles } from "./readMentions"
 // checkReply({ callId, kind, text }): kind is "yes" or "no" for the reply to a call, "win" or "loss" for the reply at its close.
 // It answers `ok` and, when not ok, every problem in plain words. Only a reply that comes back ok is posted.
 // It also refuses a reply the rules do not allow at all: a call from a handle outside the list while the bot is not
-// open, a second reply to the same call, and a win reply whose share is not the one on record.
+// open, a second reply to the same call, and a win reply that does not say the gain on record or says the caller owns part of the pot.
 // A call the quick judge liked already carries its first reply ("I like it, sizing it up"). The agent's reply after
 // the closer look is its second and last before the close: "yes" says what was done, "no" says it passed and why in
 // one line. The answer then carries `followUp: true`: save that reply as `followReplyId` and `followReplyText`.
-export default async function (args: { callId?: string; kind?: string; text?: string }, ctx: any) {
+export default async function (args: { callId?: string; kind?: string; text?: string; tradeId?: string }, ctx: any) {
   const db = ctx.bounded
   const read = (path: string) => db.get(path).catch(() => null)
   const kind = String(args?.kind ?? "") as ReplyKind
@@ -32,11 +32,13 @@ export default async function (args: { callId?: string; kind?: string; text?: st
   if (closing && call.closeReplyId) problems.push("This call already has its reply at the close.")
   if (closing && call.status !== "closed") problems.push("The call is not closed in the records yet. Write the close first.")
   let share: number | null = null
+  let gain: number | null = null
   if (kind === "win") {
-    const caller = await read(`callers/${call.handle}`)
-    const stats = await read("stats/official")
+    const tradeId = String(args?.tradeId ?? call.tradeId ?? "")
+    const [caller, stats, trade] = await Promise.all([read(`callers/${call.handle}`), read("stats/official"), tradeId ? read(`trades/${tradeId}`) : null])
     share = caller?.score > 0 && stats?.score > 0 ? (caller.score / stats.score) * 100 : null
+    gain = trade?.status === "closed" && typeof trade.gainPct === "number" && trade.gainPct > 0 ? trade.gainPct : null
   }
-  problems.push(...checkReply(kind, text, { share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
-  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(share != null ? { sharePct: Number(share.toFixed(1)) } : {}), problems }
+  problems.push(...checkReply(kind, text, { gain, share, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
+  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), ...(share != null ? { shareSoFarPct: Number(share.toFixed(1)) } : {}), problems }
 }
