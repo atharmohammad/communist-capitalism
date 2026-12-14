@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { CallTag } from "@/components/calls-list"
 import { TradeTag } from "@/components/trade-cards"
-import { ago, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
+import { ago, callHead, callsADay, marketFacts, pct, price, tradeReturnPct, usd, type Call, type Day, type Stats, type Trade } from "@/lib/data"
 import { gainPct } from "@/lib/shares"
 
 function Nums({ items }: { items: (string | null)[] }) {
@@ -36,7 +36,7 @@ const clean = (token: string | null | undefined) => String(token ?? "").replace(
 export function CallReceipt({ call, trade }: { call: Call; trade?: Trade | null }) {
   const words = call.verdict || call.reason
   return (
-    <Slip head={call.token ? `${call.direction ?? ""} ${clean(call.token)}` : "No token"} tag={<CallTag call={call} trade={trade} to={`/calls/${call.id}`} />}>
+    <Slip head={callHead(call) || "No token"} tag={<CallTag call={call} trade={trade} to={`/calls/${call.id}`} />}>
       <div className="lab">Called by</div>
       <div className="by">
         <Link to={`/callers/${call.handle}`}>@{call.handle}</Link> · {ago(call.createdAt)}

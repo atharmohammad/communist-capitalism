@@ -25,6 +25,26 @@ The tag reader gives every call that passes the hard rules a quick look and answ
 - Save that reply as `followReplyId` and `followReplyText`. Keep `likedAt` and `replyId`: they are the first look's.
 - A quick no was already counted in `stats/official` by the reader. A liked call is counted by you at the closer look, as before.
 
+## A call with several tokens, or a plan with legs
+
+The creator's rule since 2026-12-14. A call, or the thesis it replies to, may name more than one token or lay out a plan with several legs. Nobody is asked to post again.
+
+- The reader resolves every token (four at most) and reads each one's market. A token it cannot trade is set aside with the reason: not found, more than one token by that name, fails the hard rules, another call on it still live, short with no perp.
+- One judgement (`planJudge` in `functions/lib/judge.ts`) works out which legs apply now from the numbers (a plan's conditions are checked against them) and judges each on its own token's numbers. It likes the best one, or two when both stand on their own numbers. Never more than two trades from one tweet. If no leg is tradable or none has the numbers, the call is passed and the reply says so.
+- A tweet is judged once. Never run a standing strategy: no re-check every two hours, no rebalancing, whatever the plan says. A plan's own leverage, stops and sizes are the caller's suggestion; yours are your own, never above 3x.
+- The call's record: `legs` is a JSON list, one entry per token: `token`, `mint`, `direction`, `state` (`liked`, `passed`, `untradable`, `taken`) and `why`. `tokenBy` is `plan`. `mint` and `direction` are the first liked leg's. The call's page lists every leg.
+- At the closer look, each liked leg is its own call to judge on a fresh `marketData`: your own size, stop, target, time limit and leverage. Take one, both or neither. The first trade is `t-<postId>`, the second `t-<postId>-2`; each has its own buy or open record, its own end record, and its own win record when it wins, so each win scores for the caller. On the call: `tradeId` (the first), `tradeIds` (both, comma between), `sizeUsd` (both stakes added), each leg's `state` set to `taken` or `passed` in `legs`, and `status` `taken`. Say in the reply which legs you took.
+- At each close, reply once (`checkReply` with `tradeId`): the first trade's reply is `closeReplyId`, `closeReplyText`, the second's `closeReply2Id`, `closeReply2Text`. The call is `closed` when both trades are.
+
+## A perp traded alone
+
+An asset with a Phoenix perp and no Solana pool (GOLD, BTC) can be traded as a perp alone. The reader finds it by its Phoenix symbol, alias or name. A name Phoenix lists as a commodity, a stock or a currency pair is that asset. A crypto name is the Solana token when that token is the same coin as the perp (the same CoinGecko listing); when Solana has none, or only a look-alike, it is the listed asset.
+
+- Its call and trade carry `mint` `perp:<SYMBOL>`. Read it with `marketData` and `{ "perp": "GOLD" }` (or `mint` `perp:GOLD`): the numbers come from Phoenix (`perpMarket` in `functions/lib/market.ts`): candles, volume, trade counts, funding, open interest, the order book. There are no buyer and seller wallet counts, so judge on the rest and say so in the verdict.
+- The hard rules are read on the perp market, since there is no pool: $50,000 of open interest, the market listed 7 days, a position of at most 2% of the order book's depth on its side, and the market open (commodities and stocks keep hours).
+- The switch: `bots/official.perpOnly`. While it is not `true` the reader refuses a perp traded alone and says so. It is turned on only once the constitution's hard rules say how they apply to a perp with no pool.
+- Opening, closing and scoring are a perp's, as above. Some markets are `isolatedOnly` (GOLD is): no perp of that kind has been opened yet, so the first one is the proof.
+
 ## Reading the market data
 
 - Every token is read from its busiest pool: the one with the most volume in the last 24 hours (`pool.pickedBy` `volume24h`), not the one holding the most. The liquidity, pool age and 2% depth rules are checked on that same pool. `pool.name` and `pool.address` say which, and the call's page shows it. Before 2026-12-14 the largest pool was used, and SOL was judged on a thin pool whose buyer and seller counts were the opposite of the main market's.

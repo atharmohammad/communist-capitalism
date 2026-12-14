@@ -11,7 +11,7 @@ The site is https://www.communistcapitalism.fun (also communistcapitalism.openap
 ## Brief
 
 - [The idea](docs/idea.md), [build spec](docs/build-spec.md) (what is built and what is not), [trading](docs/trading.md), [voice](docs/voice.md), [design](DESIGN.md).
-- Create-a-bot is gone. Its work (`create-bot/`, `template/`) is parked: not built, not kept up. Never give its steps to anyone.
+- Create-a-bot is gone (`create-bot/`, `template/` are parked). Never give its steps to anyone.
 
 ## How the work is split
 
@@ -27,7 +27,7 @@ The creator said go on 2026-12-12.
 
 - Anyone on X can call: tag the bot, or tag it in a reply under a thesis. `bots/official`: `status` `live`, `listen` `anyone`.
 - No sign-in is needed to call. A call, its score and its share are kept under the caller's X handle (lower case).
-- Signing in (Google, then Connect X) only claims a handle: `handles/<handle>` gets the owner's wallet, for the payout. Whatever the handle earned before is theirs.
+- Signing in (Google, then Connect X) only claims a handle: `handles/<handle>` gets the owner's wallet, for the payout.
 - A tag with no trade gets no reply.
 - Daily caps on tags per handle, replies, market reads and calls to judge: `functions/lib/caps.ts`. Never raise one without the creator's word.
 - The gate is a switch: `status` `closed` and the creator's handles in `note`. Only on the creator's word.
@@ -37,8 +37,9 @@ The creator said go on 2026-12-12.
 
 A tag is free text. Never guess a token or a direction: unsure means ask.
 
-- Code reads the plainest tags; an AI step reads the rest, at most 1,000 a day. A name or ticker is looked up; when more than one token fits, or none, the reply asks for the address.
-- `readBy` says `code` or `ai`, `tokenBy` says `address` or `name`. When `name`, check the token is the one a person would mean and name it in the verdict. If not, drop the call and ask.
+- Code reads the plainest tags; AI reads the rest, 1,000 a day at most. A name is looked up; when several tokens fit, or none, the reply asks for the address.
+- `tokenBy` `name`: check the token is the one meant and name it in the verdict. If not, drop the call and ask.
+- Several tokens or a plan with legs: `legs` on the call, judged once, two trades at most. A perp with no Solana pool (`perp:GOLD`) trades alone. Steps: docs/trading.md.
 
 ## The quick look
 

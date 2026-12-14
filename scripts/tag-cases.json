@@ -20,7 +20,7 @@
     { "id": "both-ways", "text": "@trycommunist long or short EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?", "want": "ask:direction" },
     { "id": "no-direction", "text": "@trycommunist what do you think of EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm, worth a trade?", "want": "ask:direction" },
     { "id": "no-token", "text": "@trycommunist go long on this one, it's about to run", "want": "ask:token" },
-    { "id": "two-tokens", "text": "@trycommunist long $WIF and $BONK", "want": "ask:many" },
+    { "id": "two-tokens", "text": "@trycommunist long $WIF and $BONK", "want": "plan" },
     { "id": "made-up-name", "text": "@trycommunist long $ZZQXV", "want": "ask:unknown_name", "code": true },
     { "id": "chatter", "text": "@trycommunist gm, love what you're building", "want": "ignore" },
     { "id": "thanks", "text": "@trycommunist thanks for the payout", "want": "ignore" },

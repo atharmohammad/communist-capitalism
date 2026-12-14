@@ -4,7 +4,8 @@
 // a token it names must be written in the tag, and a name is looked up to one address or the bot asks.
 // Nothing here guesses: unsure means ask.
 
-import { SOL_MINT, findTokens, RULES } from "./market"
+import { SOL_MINT, coinGeckoIdOf, findTokens, perpMint, RULES } from "./market"
+import { perpByName, type PerpMatch } from "./phoenix"
 import { parseCall } from "./calls"
 
 const READ_MODEL = "anthropic/claude-haiku-5.5"
@@ -16,8 +17,19 @@ export const CLEAR_LEAD = 10
 export const GIVE_UP_SECONDS = 900
 
 export type Ask = "token" | "direction" | "both" | "many" | "ambiguous" | "unknown_name" | "parent_token"
+/** One token of a call that names several: resolved to a Solana mint, to a perp traded alone (`mint` "perp:GOLD"), or not at all (`problem`). */
+export type PlanToken = { as: string; mint?: string; perp?: string; tokenBy: "address" | "name"; tokenSure?: boolean; problem?: "ambiguous" | "unknown_name" }
+/** The most tokens one call is read for. A post naming more is read for its first four. */
+export const MAX_PLAN_TOKENS = 4
+/** How the reader finds things outside itself; the tests and the test-chain feed hand in their own. */
+export type Lookups = { perp: (name: string) => Promise<PerpMatch | null>; coinId: (mint: string, key: string | null) => Promise<string | null>; search: typeof findTokens }
+const LOOKUPS: Lookups = { perp: perpByName, coinId: coinGeckoIdOf, search: findTokens }
+
 export type Reading =
-  | { kind: "call"; mint: string; direction: "long" | "short"; tokenBy: "address" | "name"; tokenSure?: boolean; readBy: "code" | "ai"; costMicroUsd?: number }
+  | { kind: "call"; mint: string; perp?: string; direction: "long" | "short"; tokenBy: "address" | "name"; tokenSure?: boolean; readBy: "code" | "ai"; costMicroUsd?: number }
+  // More than one token, or a plan with several legs: which legs apply now, and in which direction, is judged on the
+  // market data, not here. `direction` is what the post asks for when it gives one direction for everything.
+  | { kind: "plan"; tokens: PlanToken[]; direction: "long" | "short" | null; readBy: "ai"; costMicroUsd?: number }
   | { kind: "ask"; ask: Ask; readBy: "code" | "ai"; costMicroUsd?: number }
   | { kind: "ignore"; why: string; readBy: "code" | "ai"; costMicroUsd?: number }
   | { kind: "retry"; why: string }
@@ -69,7 +81,8 @@ direction: what the person wants the bot to do, read the way a person would read
 - "unclear": both directions are left standing, the person asks which it should be, or you cannot tell.
 - "none": no direction is given.
 Words about the market are not the direction: "volume is picking up", "short squeeze coming", "long term hold", "sellers are done" describe the token. A direction the person rules out ("not a short") is not their direction.
-tokens: every token the person wants traded, each copied exactly as written in the post: a Solana address, a $ticker, a ticker or a name. Do not correct, expand or translate it. Leave out tokens mentioned only for comparison or as the thing to pay with. An empty list when none is named.
+tokens: every token or asset the person wants traded, each copied exactly as written in the post: a Solana address, a $ticker, a ticker or a name (GOLD and BTC count). Do not correct, expand or translate it. Leave out tokens mentioned only for comparison or as the thing to pay with. An empty list when none is named.
+A post may name several tokens or a plan with several legs ("long A, short B", "if X is up long X and short Y"). That is a call: list every token in it once, and for direction give "long" or "short" only when one direction covers all of them, otherwise "unclear".
 Never guess. If you are not sure of the direction, answer "unclear". If you are not sure a word is the token, leave it out.`
 
 function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: string[] } | null {
@@ -92,11 +105,11 @@ function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: 
  * `sure` is true when there was nothing to guess: SOL, or a ticker that exactly one tradable token carries, so no
  * look-alike exists. The reply then does not spell out which address the bot read it as. A token matched by its
  * name, or picked over a smaller look-alike, is a guess: `sure` is false and the reply says the address. */
-export async function resolveName(name: string, key: string | null): Promise<{ mint: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
+export async function resolveName(name: string, key: string | null, search: typeof findTokens = findTokens): Promise<{ mint: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
   const q = norm(name)
   if (!q) return { ask: "unknown_name" }
   if (KNOWN[q]) return { mint: KNOWN[q], sure: true }
-  const found = (await findTokens(name.replace(/^\$/, ""), key))
+  const found = (await search(name.replace(/^\$/, ""), key))
     .filter((t) => norm(t.symbol) === q || norm(t.name) === q)
     .filter((t) => t.liquidityUsd >= RULES.liquidityFloorUsd)
     .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
@@ -106,18 +119,61 @@ export async function resolveName(name: string, key: string | null): Promise<{ m
   return { ask: "ambiguous" }
 }
 
+/**
+ * What a name or ticker means: a Solana token, or an asset Phoenix lists as a perp that has no Solana pool (GOLD, BTC),
+ * which is traded as a perp alone.
+ * - A name Phoenix lists as a commodity, a stock or a currency pair is that asset.
+ * - A name Phoenix lists as a crypto perp is the Solana token when the Solana token found is that same coin (the same
+ *   CoinGecko listing: its market data then carries the perp as its venue). When Solana has no such token, or only a
+ *   look-alike with the same ticker, it is the well-known asset, as a perp alone.
+ * - Anything else is looked up on Solana as before.
+ */
+export async function resolveToken(name: string, key: string | null, lookups: Lookups = LOOKUPS): Promise<{ mint: string; perp?: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
+  const q = norm(name)
+  if (!q) return { ask: "unknown_name" }
+  if (KNOWN[q]) return { mint: KNOWN[q], sure: true }
+  const perp = await lookups.perp(name)
+  const alone = (p: PerpMatch) => ({ mint: perpMint(p.symbol), perp: p.symbol, sure: true })
+  if (perp && perp.assetClass !== "crypto") return alone(perp)
+  const onSolana = await resolveName(name, key, lookups.search)
+  if (!perp) return onSolana
+  if (!("mint" in onSolana)) return alone(perp)
+  const id = await lookups.coinId(onSolana.mint, key)
+  return id && perp.coinGeckoId && id === perp.coinGeckoId ? onSolana : alone(perp)
+}
+
+/** Every token of a call that names several, each resolved or marked with why not. Addresses first, then names, as written. */
+async function planTokens(mints: string[], names: string[], key: string | null, lookups: Lookups): Promise<PlanToken[]> {
+  const out: PlanToken[] = mints.slice(0, MAX_PLAN_TOKENS).map((mint) => ({ as: mint, mint, tokenBy: "address" as const }))
+  for (const name of names.slice(0, MAX_PLAN_TOKENS - out.length)) {
+    const r = await resolveToken(name, key, lookups)
+    if ("mint" in r) {
+      if (!out.some((t) => t.mint === r.mint)) out.push({ as: name, mint: r.mint, ...(r.perp ? { perp: r.perp } : {}), tokenBy: "name", tokenSure: r.sure })
+    } else out.push({ as: name, tokenBy: "name", problem: r.ask })
+  }
+  return out
+}
+
+/** Several names that turned out to be one token (a ticker beside its name) with one direction is a plain call. */
+function onePlan(tokens: PlanToken[], direction: "long" | "short" | null, costMicroUsd?: number): Reading {
+  const only = tokens.length === 1 ? tokens[0] : null
+  if (only?.mint && direction) return { kind: "call", mint: only.mint, ...(only.perp ? { perp: only.perp } : {}), direction, tokenBy: only.tokenBy, tokenSure: only.tokenSure, readBy: "ai", costMicroUsd }
+  return { kind: "plan", tokens, direction, readBy: "ai", costMicroUsd }
+}
+
 /** Read one tag. `ai` is null when the day's AI reads are used up. `ageSeconds` is how old the tag is. */
 export async function readTag(
   raw: unknown,
-  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number },
+  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number; lookups?: Lookups },
 ): Promise<Reading> {
+  const lookups = opts.lookups ?? LOOKUPS
   const { text, mints } = strip(raw)
   if (!text) return { kind: "ignore", why: "empty", readBy: "code" }
   const young = opts.ageSeconds < GIVE_UP_SECONDS
   const named = async (name: string, direction: "long" | "short", readBy: "code" | "ai", costMicroUsd?: number): Promise<Reading> => {
     try {
-      const r = await resolveName(name, opts.key)
-      if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", tokenSure: r.sure, readBy, costMicroUsd }
+      const r = await resolveToken(name, opts.key, lookups)
+      if ("mint" in r) return { kind: "call", mint: r.mint, ...(r.perp ? { perp: r.perp } : {}), direction, tokenBy: "name", tokenSure: r.sure, readBy, costMicroUsd }
       return { kind: "ask", ask: r.ask, readBy, costMicroUsd }
     } catch {
       // The token search is down: wait for it rather than guess. An old tag is let go.
@@ -163,7 +219,15 @@ export async function readTag(
   const direction = answer.direction === "long" || answer.direction === "short" ? answer.direction : null
   const ask = (a: Ask): Reading => ({ kind: "ask", ask: a, readBy: "ai", costMicroUsd })
 
-  if (mints.length > 1 || (mints.length === 0 && names.length > 1)) return ask("many")
+  // More than one token: not asked to post again. Each is resolved, and which legs apply now is judged on the numbers.
+  if (mints.length > 1 || (mints.length === 0 && names.length > 1)) {
+    try {
+      const asWritten = names.map((name) => written.find((t) => norm(t) === name) ?? name)
+      return onePlan(await planTokens(mints, mints.length > 1 ? [] : asWritten, opts.key, lookups), direction, costMicroUsd)
+    } catch {
+      return young ? { kind: "retry", why: "search_unavailable" } : { kind: "ignore", why: "search_unavailable", readBy: "ai", costMicroUsd }
+    }
+  }
   if (mints.length === 0 && names.length === 0) return ask(direction ? "token" : "both")
   if (!direction) return ask("direction")
   if (mints.length === 1) return { kind: "call", mint: mints[0], direction, tokenBy: "address", readBy: "ai", costMicroUsd }
@@ -180,7 +244,8 @@ Answer with one JSON object and nothing else:
 
 call: true when the tag asks the bot to trade or look at what the parent says. false for chatter, thanks, jokes, questions to the parent's author, and spam.
 direction: first what the tag itself asks for ("short this", "fade it"). If the tag gives none, the direction of the parent's own thesis: bullish and wanting in is "long", bearish or calling a top is "short". If the parent states no view, or both ways, "unclear". Words about the market are not a direction by themselves.
-tokens: every token the parent (or the tag) wants traded, each copied exactly as written in either text: a Solana address, a $ticker, a ticker or a name. Do not correct, expand or translate it. Leave out tokens mentioned only for comparison. An empty list when none is named.
+tokens: every token or asset the parent (or the tag) wants traded, each copied exactly as written in either text: a Solana address, a $ticker, a ticker or a name (GOLD and BTC count). Do not correct, expand or translate it. Leave out tokens mentioned only for comparison. An empty list when none is named.
+The parent may name several tokens or lay out a plan with several legs and rules for when each applies. That is still a call when the tag asks the bot to act on it: list every token in it once, and for direction give "long" or "short" only when one direction covers all of them, otherwise "unclear".
 Never guess. If you are not sure of the direction, answer "unclear". If you are not sure a word is the token, leave it out.`
 
 /**
@@ -190,8 +255,9 @@ Never guess. If you are not sure of the direction, answer "unclear". If you are 
 export async function readReply(
   tagRaw: unknown,
   parentRaw: unknown,
-  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number },
+  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number; lookups?: Lookups },
 ): Promise<Reading> {
+  const lookups = opts.lookups ?? LOOKUPS
   const tag = strip(tagRaw)
   const parent = strip(parentRaw)
   const young = opts.ageSeconds < GIVE_UP_SECONDS
@@ -229,14 +295,21 @@ export async function readReply(
   const direction = answer.direction === "long" || answer.direction === "short" ? answer.direction : null
   const ask = (a: Ask): Reading => ({ kind: "ask", ask: a, readBy: "ai", costMicroUsd })
 
-  if (mints.length > 1 || (mints.length === 0 && names.length > 1)) return ask("many")
+  if (mints.length > 1 || (mints.length === 0 && names.length > 1)) {
+    try {
+      const all = names.map((name) => written.find((t) => norm(t) === name) ?? name)
+      return onePlan(await planTokens(mints, mints.length > 1 ? [] : all, opts.key, lookups), direction, costMicroUsd)
+    } catch {
+      return young ? { kind: "retry", why: "search_unavailable" } : { kind: "ignore", why: "search_unavailable", readBy: "ai", costMicroUsd }
+    }
+  }
   if (mints.length === 0 && names.length === 0) return ask("parent_token")
   if (!direction) return ask("direction")
   if (mints.length === 1) return { kind: "call", mint: mints[0], direction, tokenBy: "address", readBy: "ai", costMicroUsd }
   const asWritten = written.find((t) => norm(t) === names[0]) ?? names[0]
   try {
-    const r = await resolveName(asWritten, opts.key)
-    if ("mint" in r) return { kind: "call", mint: r.mint, direction, tokenBy: "name", tokenSure: r.sure, readBy: "ai", costMicroUsd }
+    const r = await resolveToken(asWritten, opts.key, lookups)
+    if ("mint" in r) return { kind: "call", mint: r.mint, ...(r.perp ? { perp: r.perp } : {}), direction, tokenBy: "name", tokenSure: r.sure, readBy: "ai", costMicroUsd }
     return ask(r.ask)
   } catch {
     return young ? { kind: "retry", why: "search_unavailable" } : { kind: "ignore", why: "search_unavailable", readBy: "ai", costMicroUsd }

@@ -61,6 +61,56 @@ export async function phoenixVenue(coinGeckoId: string | null, spotUsd: number |
   const id = SAME_COIN[coinGeckoId] ?? coinGeckoId
   const market = (await markets()).find((m) => m?.metadata?.coinGeckoId === id && m?.metadata?.assetClass === "crypto" && m?.marketStatus === "active")
   if (!market) return { listed: false }
+  return venueOf(market, spotUsd, depthShare)
+}
+
+export type PerpMatch = { symbol: string; name: string; assetClass: string | null; coinGeckoId: string | null }
+const plainName = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "")
+
+/**
+ * The active Phoenix market a name or ticker means, or null: matched whole against the market's symbol (kBONK also
+ * answers to BONK), its search aliases (XAU for GOLD) and its name (Bitcoin, Gold). Never by a part of a word.
+ * Throws when Phoenix does not answer.
+ */
+export async function perpByName(name: string): Promise<PerpMatch | null> {
+  const q = plainName(String(name ?? "").replace(/^\$/, ""))
+  if (q.length < 2) return null
+  const hit = (await markets()).find((m) => {
+    if (m?.marketStatus !== "active" || !m?.symbol) return false
+    const symbol = String(m.symbol)
+    const names = [symbol, unitOf(symbol) > 1 ? symbol.slice(1) : "", m?.metadata?.name, ...(Array.isArray(m?.metadata?.searchAliases) ? m.metadata.searchAliases : [])]
+    return names.some((n) => n && plainName(n) === q)
+  })
+  if (!hit) return null
+  const id = hit.metadata?.coinGeckoId ?? null
+  return { symbol: String(hit.symbol), name: String(hit.metadata?.name ?? hit.symbol), assetClass: hit.metadata?.assetClass ?? null, coinGeckoId: id }
+}
+
+/** One Phoenix market's own numbers by its symbol, for an asset traded as a perp alone. null when Phoenix has no such active market. */
+export async function perpVenue(symbol: string, depthShare: number): Promise<(PhoenixVenue & { raw: any }) | null> {
+  const market = (await markets()).find((m) => m?.symbol === symbol && m?.marketStatus === "active")
+  if (!market) return null
+  const venue = await venueOf(market, null, depthShare)
+  // Commodities and stocks keep hours. Outside them the market is not traded here.
+  const hours = market.commodityMetadata ?? market.equityMetadata ?? null
+  const open = !hours || ((hours.status ?? "active") === "active" && hours.isAfterHours !== true && hours.isReopen !== true)
+  return { ...venue, name: String(market.metadata?.name ?? symbol), assetClass: market.metadata?.assetClass ?? null, open, raw: market }
+}
+
+export type PerpCandle = { t: number; o: number; h: number; l: number; c: number; v: number; trades: number }
+
+/** A Phoenix market's candles, oldest first, prices per token (a k-market's are divided down), volume in dollars. */
+export async function perpCandles(symbol: string, timeframe: "5m" | "15m" | "1d", limit: number): Promise<PerpCandle[]> {
+  const raw = await api(`/v1/candles/${encodeURIComponent(symbol)}?timeframe=${timeframe}&limit=${limit}`)
+  const unit = unitOf(symbol)
+  const six = (v: unknown) => Number(((num(v) ?? 0) / unit).toPrecision(6))
+  return (Array.isArray(raw) ? raw : [])
+    .map((c: any) => ({ t: Math.floor((num(c?.time) ?? 0) / 1000), o: six(c?.open), h: six(c?.high), l: six(c?.low), c: six(c?.close), v: Math.round(num(c?.volumeQuote) ?? 0), trades: num(c?.tradeCount) ?? 0 }))
+    .filter((c) => c.t > 0 && c.c > 0)
+    .sort((a, b) => a.t - b.t)
+}
+
+async function venueOf(market: any, spotUsd: number | null, depthShare: number): Promise<PhoenixVenue> {
   const symbol: string = market.symbol
   const unit = unitOf(symbol)
   const [stats, book] = await Promise.all([api(`/v1/market/${encodeURIComponent(symbol)}/stats/latest`), api(`/v1/view/orderbook/${encodeURIComponent(symbol)}`)])

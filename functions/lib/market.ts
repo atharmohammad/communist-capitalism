@@ -1,7 +1,7 @@
 // Market numbers for one Solana token, from CoinGecko's onchain API.
 // One object per token: what the bot stores with a call and reads again before a trade.
 
-import { MAX_LEVERAGE, phoenixVenue, sizePerp, type PhoenixVenue } from "./phoenix"
+import { MAX_LEVERAGE, perpCandles, perpVenue, phoenixVenue, sizePerp, type PerpCandle, type PhoenixVenue } from "./phoenix"
 
 export const RULES = {
   liquidityFloorUsd: 50_000,
@@ -278,4 +278,96 @@ export async function findTokens(query: string, key: string | null): Promise<{ m
     }
   }
   return [...out.values()]
+}
+
+/** The id of a token's CoinGecko listing, or null: how a Solana token is told apart from a well-known asset of the same ticker. */
+export async function coinGeckoIdOf(mint: string, key: string | null): Promise<string | null> {
+  if (!MINT_RE.test(mint)) return null
+  const raw = await get(`/networks/solana/tokens/${mint}/info`, key)
+  const id = raw?.data?.attributes?.coingecko_coin_id
+  return typeof id === "string" && id ? id : null
+}
+
+// An asset traded as a perp alone: it has a Phoenix perp and no Solana pool (GOLD, BTC). The call and the trade keep it
+// under "perp:<SYMBOL>" where a token keeps its mint address.
+export const perpMint = (symbol: string) => `perp:${symbol}`
+export const perpSymbolOf = (mint: unknown): string | null => (typeof mint === "string" && /^perp:[A-Za-z0-9]{1,16}$/.test(mint) ? mint.slice(5) : null)
+
+const changePct = (cs: PerpCandle[], price: number, secondsBack: number, nowSeconds: number): number | null => {
+  const from = cs.filter((c) => c.t <= nowSeconds - secondsBack).pop()
+  return from?.c ? round(((price - from.c) / from.c) * 100, 2) : null
+}
+
+/**
+ * Everything the bot looks at for an asset traded as a perp alone, in the shape of `marketData`, read from Phoenix
+ * itself. There is no pool, so the hard rules are read on the perp market: $50k of open interest where a pool needs
+ * $50k of liquidity, the market listed for 7 days where a pool needs 7 days of age, and a position of at most 2% of
+ * the order book's depth on its side. There are no buyer and seller wallet counts: `missing` says so.
+ */
+export async function perpMarket(symbol: string, fundUsd: number | null): Promise<Market> {
+  const venue = await perpVenue(symbol, RULES.poolDepthShare)
+  if (!venue) throw new Error("not_found")
+  const [c5, c15, days] = await Promise.all([perpCandles(symbol, "5m", 24), perpCandles(symbol, "15m", 96), perpCandles(symbol, "1d", 9)])
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  const price: number = venue.priceUsd
+  const mark = (cs: PerpCandle[], period: number) =>
+    cs.map((c) => (c.t + period > nowSeconds ? { ...c, unfinished: true as const, secondsIn: Math.max(0, nowSeconds - c.t) } : c))
+  const c15all = mark(c15, 900)
+  const c15shown = c15all.slice(-32)
+  const hourUsd = c15.filter((c) => c.t > nowSeconds - 3600).reduce((sum, c) => sum + c.v, 0)
+  const dayUsd = venue.volume24hUsd ?? c15.reduce((sum, c) => sum + c.v, 0)
+  const moves = c5.filter((c) => c.t + 300 <= nowSeconds).map((c) => ({ t: c.t, pct: c.o ? round(((c.c - c.o) / c.o) * 100, 2)! : 0 }))
+  const largest = moves.sort((x, y) => Math.abs(y.pct) - Math.abs(x.pct))[0] ?? null
+  // Listed at least as long as its oldest daily candle (nine are read, so this tops out a little over eight days).
+  const ageDays = days.length ? round((Date.now() / 1000 - days[0].t) / 86_400, 1) : null
+  const oi: number | null = venue.openInterestUsd ?? null
+  const liqOk = oi != null && oi >= RULES.liquidityFloorUsd
+  const ageOk = ageDays != null && ageDays >= RULES.minPoolAgeDays
+  const maxByFund = fundUsd == null ? null : round(fundUsd * RULES.fundSharePerTrade, 2)
+  const side = (book: number | null) => (book == null ? null : maxByFund == null ? book : Math.min(book, maxByFund))
+  const maxLong = side(venue.maxLongUsd ?? null)
+  const maxShort = side(venue.maxShortUsd ?? null)
+  const { raw: _raw, ...phoenix } = venue
+  Object.assign(phoenix, { listed: true, priceAgrees: true, basisPct: null, perpOnly: true })
+  return {
+    mint: perpMint(symbol),
+    perpOnly: true,
+    symbol,
+    name: venue.name ?? symbol,
+    at: nowSeconds,
+    price: {
+      usd: sig(price),
+      change: { m5: changePct(c5, price, 300, nowSeconds), m15: changePct(c5, price, 900, nowSeconds), h1: changePct(c15, price, 3600, nowSeconds), h6: changePct(c15, price, 21_600, nowSeconds), h24: changePct(c15, price, 85_500, nowSeconds) },
+    },
+    candles5m: mark(c5, 300),
+    candles15m: c15shown,
+    computed: {
+      rangePos8h: rangePos(c15shown as Candle[], price),
+      rangePos24h: rangePos(c15all as Candle[], price),
+      volumeHourVsDayAvg: dayUsd ? round(hourUsd / (dayUsd / 24), 2) : null,
+      largestCandleMove5m: largest,
+    },
+    trades: null,
+    perpFlow: { tradesLastHour: c15.filter((c) => c.t > nowSeconds - 3600).reduce((sum, c) => sum + c.trades, 0), tradesLastDay: c15.reduce((sum, c) => sum + c.trades, 0), volumeLastHourUsd: hourUsd, note: "Trade counts and dollar volume on the perp market. A perp has no buyer and seller wallet counts." },
+    pool: null,
+    perpMarket: { symbol, market: venue.market, assetClass: venue.assetClass ?? null, open: venue.open, openInterestUsd: oi, volume24hUsd: venue.volume24hUsd ?? null, ageDays, depth2PctUsd: venue.depth2PctUsd ?? null },
+    token: null,
+    context: null,
+    venue: { spot: false, phoenix },
+    hardRules: {
+      on: "perp market",
+      liquidity: { pass: liqOk, value: oi, floor: RULES.liquidityFloorUsd, of: "open interest" },
+      poolAge: { pass: ageOk, days: ageDays, floor: RULES.minPoolAgeDays, of: "perp market" },
+      open: venue.open,
+      maxSizeUsd: maxLong == null || maxShort == null ? (maxLong ?? maxShort) : Math.min(maxLong, maxShort),
+      maxSizeByPoolUsd: null,
+      maxSizeByFundUsd: maxByFund,
+      maxLeverage: RULES.maxLeverage,
+      pass: liqOk && ageOk && venue.open,
+      long: { venue: "phoenix", maxSizeUsd: maxLong },
+      short: { pass: liqOk && ageOk && venue.open && (maxShort ?? 0) > 0, venue: "phoenix", maxSizeUsd: maxShort, maxSizeByPerpBookUsd: venue.maxShortUsd ?? null },
+    },
+    missing: ["trades.hour", "trades.buyers", "token.top10Share", "context"],
+    source: "phoenix",
+  }
 }

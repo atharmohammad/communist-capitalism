@@ -112,6 +112,7 @@
       "listen": "String",
       "appUrl": "String?",
       "note": "String?",
+      "perpOnly": "Bool?",
       "createdAt": "UInt!",
       "updatedAt": "UInt?"
     },
@@ -139,6 +140,10 @@
       "thesisText": "String?",
       "tokenBy": "String?",
       "tokenSure": "Bool?",
+      "legs": "String?",
+      "tradeIds": "String?",
+      "closeReply2Id": "String?",
+      "closeReply2Text": "String?",
       "status": "String",
       "reason": "String?",
       "verdict": "String?",

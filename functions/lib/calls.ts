@@ -117,8 +117,22 @@ export const replies = {
   // Set replies in the bot's short voice: the verdict, one reason, one number at most. The full numbers are on the call's page.
   hardRule(m: any): string {
     const r = m?.hardRules
+    if (m?.perpOnly) {
+      if (r?.open === false) return "No. That market is closed right now, and I don't trade a market that is shut."
+      if (r && !r.liquidity?.pass) return `No. That perp market is too thin: I need ${money(r.liquidity?.floor)} of open interest in it before I get in.`
+      return `No. That perp market is too new. I don't touch anything listed under ${r?.poolAge?.floor ?? 7} days.`
+    }
     if (r && !r.liquidity?.pass) return `No. That pool is a puddle and I need ${money(r.liquidity?.floor)} in it before I get in.`
     return `No. That pool is too new. I don't touch anything younger than ${r?.poolAge?.floor ?? 7} days.`
+  },
+  planNone(): string {
+    return "No. Nothing in that is tradable for me right now. The reason for each is on the call's page."
+  },
+  perpAloneOff(): string {
+    return "No. That one trades only as a perp, with no Solana pool, and I am not cleared for those yet."
+  },
+  perpGone(): string {
+    return "No. I could not find that perp market just now. Call again in a few minutes."
   },
   noCash(): string {
     return "No. Every dollar I have is already in a trade. Call again when one closes."

@@ -2,8 +2,8 @@ import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, replies } from ".
 import { CALLS_TO_JUDGE_PER_DAY, MARKET_READS_PER_DAY, READER_REPLIES_PER_DAY, REPLIES_PER_HANDLE_DAY, TAGS_PER_HANDLE_DAY, counter } from "./lib/caps"
 import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
-import { marketData } from "./lib/market"
-import { numbersLine, quickJudge } from "./lib/judge"
+import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
+import { numbersLine, planJudge, quickJudge, type PlanLegIn } from "./lib/judge"
 
 // The tag reader. Reads the bot's new tags on X, works out which token and direction each asks for
 // (code for the plainest, AI for the rest: functions/lib/read.ts), asks when it cannot tell,
@@ -108,14 +108,17 @@ export default async function (_args: unknown, ctx: any) {
     const id = String(post.id)
     if (!readings.has(id)) {
       const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
-      readings.set(id, quiet(readTag(post.text, { postId: id, key, ai, ageSeconds: t - postedAt })))
+      readings.set(id, quiet(readTag(post.text, { postId: id, key, ai, ageSeconds: t - postedAt, lookups: ctx.lookups })))
     }
     return readings.get(id)!
   }
   // `ctx.marketData` exists only in the test-chain feed (functions/testFeed.ts), which hands in a snapshot read from
   // the live data source moments before; the platform never sets it.
   const marketOnce = (mint: string): Promise<any> => {
-    if (!markets.has(mint)) markets.set(mint, quiet(Promise.resolve().then(() => (ctx.marketData ?? marketData)(mint, key, stats?.fundUsd ?? null))))
+    // An asset traded as a perp alone ("perp:GOLD") is read from Phoenix itself; a token from its busiest Solana pool.
+    const perp = perpSymbolOf(mint)
+    const readIt = () => (ctx.marketData ? ctx.marketData(mint, key, stats?.fundUsd ?? null) : perp ? perpMarket(perp, stats?.fundUsd ?? null) : marketData(mint, key, stats?.fundUsd ?? null))
+    if (!markets.has(mint)) markets.set(mint, quiet(Promise.resolve().then(readIt)))
     return markets.get(mint)!
   }
   // Start the slow reads for the whole batch now, side by side, so a burst does not queue behind itself. Only for tags
@@ -186,6 +189,148 @@ export default async function (_args: unknown, ctx: any) {
     counts.quickYes++
   }
 
+  // A call that names several tokens, or a plan with several legs. Nobody is asked to post again: every token is read,
+  // the ones the bot cannot trade are set aside with the reason, and one judgement works out which legs apply now and
+  // which one or two are worth a closer look. Each taken leg becomes its own trade, at most two from one tweet.
+  // It is judged once: nothing here re-checks a plan later.
+  const planOne = async (job: { post: any; postId: string; handle: string; caller: any; reading: any; thesis: Parent | null; postedAt: number; t: number }): Promise<string | void> => {
+    const { post, postId, handle, caller, reading, thesis, postedAt, t } = job
+    const lead = thesis ? replies.thesisFrom(thesis.author) : ""
+    const base = {
+      botId: BOT_ID,
+      postId,
+      handle,
+      text: String(post.text ?? "").slice(0, 600),
+      readBy: reading.readBy,
+      tokenBy: "plan",
+      ...(thesis ? { thesisPostId: thesis.id, thesisBy: thesis.author, thesisText: thesis.text.slice(0, 600) } : {}),
+      postedAt,
+      createdAt: t,
+    }
+    type Leg = { token: string; mint: string | null; perp?: string; direction: string | null; state: "new" | "liked" | "passed" | "untradable"; why: string }
+    const legs: Leg[] = []
+    const ready: (PlanLegIn & { leg: Leg })[] = []
+    const link = await read(`handles/${handle}`)
+    for (const token of reading.tokens as any[]) {
+      const leg: Leg = { token: String(token.as).replace(/^\$/, "").toUpperCase().slice(0, 44), mint: token.mint ?? null, ...(token.perp ? { perp: token.perp } : {}), direction: null, state: "untradable", why: "" }
+      if (token.mint && token.tokenBy === "address") leg.token = token.mint.slice(0, 4) + "..." + token.mint.slice(-4)
+      legs.push(leg)
+      if (!token.mint) {
+        leg.why = token.problem === "ambiguous" ? "More than one Solana token goes by that name, so it was not guessed." : "No tradable token or perp by that name was found."
+        continue
+      }
+      if (token.perp && bot.perpOnly !== true) {
+        leg.why = "It trades only as a perp, with no Solana pool, and the fund manager is not cleared for those yet."
+        continue
+      }
+      const sameMint = rows(await db.get("calls", { filter: { mint: token.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
+      if (sameMint.find((c) => c.status === "new" || c.status === "liked" || c.status === "taken")) {
+        leg.why = "Another call on it is still live. One call per token."
+        continue
+      }
+      if (!(await marketReads.take())) {
+        leg.why = "The day's market reads were used up."
+        continue
+      }
+      let market: any
+      marketsUsed.add(token.mint)
+      try {
+        market = await marketOnce(token.mint)
+      } catch (error) {
+        const code = error instanceof Error ? error.message : ""
+        if (code === "not_found" || code === "no_pool" || code === "bad_mint") {
+          leg.why = "No market was found for it."
+          continue
+        }
+        return `market_data:${code || "failed"}`
+      }
+      if (market.symbol) leg.token = String(market.symbol)
+      if (!market.hardRules?.pass) {
+        leg.why = market.perpOnly
+          ? `It fails the hard rules on its perp market: open interest $${market.hardRules?.liquidity?.value ?? "unknown"} against a $50,000 floor, listed ${market.hardRules?.poolAge?.days ?? "unknown"} days against 7${market.hardRules?.open === false ? ", and the market is closed now" : ""}.`
+          : `It fails the hard rules: ${!market.hardRules?.liquidity?.pass ? `$${market.hardRules?.liquidity?.value ?? "unknown"} of liquidity against a $50,000 floor` : `a pool ${market.hardRules?.poolAge?.days ?? "unknown"} days old against 7`}.`
+        continue
+      }
+      const canLong = (market.hardRules?.long?.maxSizeUsd ?? market.hardRules?.maxSizeUsd ?? 0) >= MIN_TRADE_USD || market.hardRules?.maxSizeUsd == null
+      const canShort = market.hardRules?.short?.pass === true
+      leg.state = "new"
+      leg.why = canShort ? "" : "Long only: it has no Phoenix perp to short on."
+      ready.push({ token: leg.token, mint: token.mint, canLong, canShort, market, leg })
+    }
+    const legsJson = () => JSON.stringify(legs).slice(0, 6000)
+    const title = legs.map((l) => l.token).join(" + ").slice(0, 60)
+    const first = ready[0]
+    const extra = {
+      token: title,
+      mint: first?.mint ?? legs.find((l) => l.mint)?.mint ?? null,
+      ...(link?.wallet ? { wallet: link.wallet, callerId: link.userId } : {}),
+      ...(first ? { market: JSON.stringify(first.market) } : {}),
+    }
+    const drop = async (reason: string, verdict: string) => {
+      const replyId = await reply(postId, lead + reason, handle)
+      await db.setMany([
+        { path: `calls/${postId}`, document: { ...base, ...extra, legs: legsJson(), status: "dropped", reason, verdict, judgedAt: now(), ...(replyId ? { replyId, replyText: lead + reason } : {}) } },
+        { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
+        await dayWrite(),
+      ])
+      counts.dropped++
+    }
+    const setAside = () => legs.filter((l) => l.state === "untradable").map((l) => `${l.token}: ${l.why}`).join(" ")
+    if (!ready.length) {
+      await drop(replies.planNone(), `Passed. Nothing this call names is tradable for the fund manager. ${setAside()}`)
+      return
+    }
+    if ((stats?.cashUsd ?? 0) < MIN_TRADE_USD) {
+      await drop(replies.noCash(), "Passed: the fund has no cash free for a new trade.")
+      return
+    }
+    if (!(await toJudge.take())) {
+      await drop(replies.fullToday(), "Passed: the day's judgements were used up.")
+      return
+    }
+    await db.setMany([
+      { path: `calls/${postId}`, document: { ...base, ...extra, legs: legsJson(), status: "new" } },
+      { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
+      await dayWrite(),
+    ])
+    counts.passed++
+    const judgePlan = async () => {
+      const quick = await planJudge(ctx.ai, { postId, text: base.text, thesis, legs: ready, untradable: legs.filter((l) => l.state === "untradable").map((l) => ({ token: l.token, why: l.why })), caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null }).catch((error) => ({ failed: `error: ${error instanceof Error ? error.message : "unknown"}` }))
+      if ("failed" in quick) {
+        gated.push({ postId, problems: [quick.failed] })
+        unjudged.push(postId)
+        return
+      }
+      for (const r of ready) {
+        const take = quick.takes.find((k) => k.mint === r.mint)
+        const pass = quick.passed.find((k) => k.token === r.token)
+        r.leg.state = take ? "liked" : "passed"
+        r.leg.direction = take?.direction ?? pass?.direction ?? null
+        r.leg.why = take?.why ?? pass?.why ?? "Not a leg the plan gives now."
+      }
+      const text = lead + quick.reply
+      if (quick.gate.length) gated.push({ postId, problems: quick.gate })
+      const replyId = await reply(postId, text, handle)
+      const at = now()
+      const said = replyId ? { replyId, replyText: text, repliedAt: at } : {}
+      const perLeg = legs.map((l) => `${l.token}${l.direction ? " " + l.direction : ""}: ${l.state === "liked" ? "liked" : l.state === "passed" ? "passed" : "not tradable"}. ${l.why}`).join("\n")
+      const numbers = ready.map((r) => numbersLine(r.market)).join("\n")
+      const main = quick.takes[0]
+      const mainLeg = main ? ready.find((r) => r.mint === main.mint) : null
+      const shown = main ? { mint: main.mint, direction: main.direction, ...(mainLeg ? { market: JSON.stringify(mainLeg.market) } : {}) } : {}
+      if (!quick.takes.length) {
+        await db.set(`calls/${postId}`, { ...shown, legs: legsJson(), status: "dropped", judgedBy: "quick", quickTake: false, reason: quick.reply, verdict: `Passed at the quick look. Judged once, as every call is.\n\n${quick.reasons}\n\n${perLeg}\n\n${numbers}`, quickVerdict: quick.reasons, judgedAt: at, ...said })
+        await countDropped()
+        counts.quickNo++
+        return
+      }
+      await db.set(`calls/${postId}`, { ...shown, legs: legsJson(), status: "liked", judgedBy: "quick", quickTake: true, verdict: `Liked at the quick look: ${quick.takes.map((k) => `${k.direction} ${k.token}`).join(" and ")}. Nothing is bought yet: the fund manager is looking closer and sizing each leg as its own trade. Judged once, as every call is.\n\n${quick.reasons}\n\n${perLeg}\n\n${numbers}`, quickVerdict: quick.reasons, likedAt: at, ...said })
+      await db.set(`doorbells/calls-${at}-${postId}`, { kind: "calls", count: 1, refs: postId, createdAt: at })
+      counts.quickYes++
+    }
+    judging.push(judgePlan().catch(() => void unjudged.push(postId)))
+  }
+
   // The per-handle count taken for the tag in hand: given back when the tag has to wait for the next read,
   // so a tag that waits is counted once, not once a minute.
   let counted: ReturnType<typeof counter> | null = null
@@ -246,7 +391,7 @@ export default async function (_args: unknown, ctx: any) {
         if (found === "waiting") return t - postedAt < 900 ? "parent_lookup" : undefined
         await db.set(lookupPath, { n: used + 1, updatedAt: t }).catch(() => null)
         if (found) {
-          const again = await readReply(post.text, found.text, { postId, key, ai: ctx.ai, ageSeconds: t - postedAt })
+          const again = await readReply(post.text, found.text, { postId, key, ai: ctx.ai, ageSeconds: t - postedAt, lookups: ctx.lookups })
           if (again.kind === "retry") return `read:${again.why}`
           if (again.readBy === "ai") {
             counts.ai++
@@ -279,6 +424,7 @@ export default async function (_args: unknown, ctx: any) {
       counts.incomplete++
       return
     }
+    if (reading.kind === "plan") return planOne({ post, postId, handle, caller, reading, thesis, postedAt, t })
     const parsed = { mint: reading.mint, direction: reading.direction }
     // When the token was guessed from a name, every set reply starts by saying which token the bot took it to be.
     // Not for SOL or a ticker only one tradable token carries: there was nothing to guess.
@@ -311,6 +457,11 @@ export default async function (_args: unknown, ctx: any) {
     // No wallet is needed to call. When the handle's owner has already signed in and connected X, the wallet they
     // claimed it with is saved on the call for the record; the score is kept under the handle either way.
     const link = await read(`handles/${handle}`)
+    // A perp traded alone is taken only once the switch is on (`bots/official.perpOnly`): the hard rules were written for pools.
+    if (perpSymbolOf(parsed.mint) && bot.perpOnly !== true) {
+      await drop(replies.perpAloneOff(), true)
+      return
+    }
     const sameMint = rows(await db.get("calls", { filter: { mint: parsed.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
     const live = sameMint.find((c) => c.status === "new" || c.status === "liked" || c.status === "taken")
     if (live) {
@@ -329,7 +480,7 @@ export default async function (_args: unknown, ctx: any) {
       market = await marketOnce(parsed.mint)
     } catch (error) {
       const code = error instanceof Error ? error.message : ""
-      if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(replies.notFound(), true)
+      if (code === "not_found" || code === "no_pool" || code === "bad_mint") await drop(perpSymbolOf(parsed.mint) ? replies.perpGone() : replies.notFound(), true)
       // The data source is down: leave the tag for the next read rather than judge blind.
       else return `market_data:${code || "failed"}`
       return

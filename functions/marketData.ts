@@ -1,14 +1,17 @@
-import { marketData } from "./lib/market"
+import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { clampLeverage, sizePerp } from "./lib/phoenix"
 
 // The numbers the bot judges a token on. Called by the bot's agent before it opens or closes a trade.
 // With `sizeUsd` (the stake) and `leverage` (1 to 3, 1 when left out), it also answers the lots and margin a perp is opened with.
 // A position above the token's size cap is refused: the cap is on stake x leverage.
-export default async function (args: { mint: string; fundUsd?: number; sizeUsd?: number; leverage?: number }, ctx: any) {
+// An asset traded as a perp alone (no Solana pool) is asked for by `perp` (its Phoenix symbol, "GOLD") or by `mint` "perp:GOLD".
+export default async function (args: { mint?: string; perp?: string; fundUsd?: number; sizeUsd?: number; leverage?: number }, ctx: any) {
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) ?? ctx.env?.COINGECKO_API_KEY ?? null
   const usable = typeof key === "string" && key.length > 0 ? key : null
   try {
-    const market = await marketData(String(args?.mint ?? "").trim(), usable, args?.fundUsd ?? null)
+    const mint = String(args?.mint ?? "").trim()
+    const perpOnly = String(args?.perp ?? "").trim() || perpSymbolOf(mint)
+    const market = perpOnly ? await perpMarket(perpOnly, args?.fundUsd ?? null) : await marketData(mint, usable, args?.fundUsd ?? null)
     const size = Number(args?.sizeUsd)
     const leverage = clampLeverage(args?.leverage)
     const perp = market.venue?.phoenix?.listed && size > 0 ? { market: market.venue.phoenix.market, symbol: market.venue.phoenix.symbol, ...sizePerp(market.venue.phoenix, size, leverage) } : null

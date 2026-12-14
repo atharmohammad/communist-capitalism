@@ -53,8 +53,40 @@ export type Call = {
   /** Its reply at the close of the trade. */
   closeReplyId?: string | null
   closeReplyText?: string | null
+  /** A call that named several tokens or a plan: its legs as JSON (see `callLegs`), and up to two trades, one per leg taken. */
+  legs?: string | null
+  tradeIds?: string | null
+  /** The reply at the close of the call's second trade. */
+  closeReply2Id?: string | null
+  closeReply2Text?: string | null
   createdAt: number
   judgedAt?: number | null
+}
+
+/** One leg of a call that named several tokens: what became of it and why. */
+export type Leg = { token: string; mint: string | null; perp?: string; direction: string | null; state: "new" | "liked" | "taken" | "passed" | "untradable" | string; why: string }
+
+/** The legs of a call that named several tokens or a plan; empty for an ordinary call. */
+export function callLegs(call: Pick<Call, "legs"> | null | undefined): Leg[] {
+  if (!call?.legs) return []
+  try {
+    const list = JSON.parse(call.legs)
+    return Array.isArray(list) ? list.filter((l) => l && typeof l.token === "string") : []
+  } catch {
+    return []
+  }
+}
+
+/** "long ETCHY", or for a call with several legs the ones it liked or took ("short BTC + long GOLD"), or just the tokens. */
+export function callHead(call: Pick<Call, "legs" | "token" | "direction"> | null | undefined): string {
+  if (!call) return ""
+  const legs = callLegs(call)
+  const clean = (token: unknown) => String(token ?? "").replace(/^\$/, "")
+  if (legs.length) {
+    const live = legs.filter((l) => (l.state === "liked" || l.state === "taken") && l.direction)
+    return live.length ? live.map((l) => `${l.direction} ${clean(l.token)}`).join(" + ") : legs.map((l) => clean(l.token)).join(" + ")
+  }
+  return call.token ? `${call.direction ?? ""} ${clean(call.token)}`.trim() : ""
 }
 
 export type Trade = {

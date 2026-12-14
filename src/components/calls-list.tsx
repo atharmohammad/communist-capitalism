@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { TradeTag } from "@/components/trade-cards"
 import { useLive } from "@/hooks/use-live"
-import { BOT_HANDLE, ago, callWords, type Call, type Stats, type Trade } from "@/lib/data"
+import { BOT_HANDLE, ago, callHead, callWords, type Call, type Stats, type Trade } from "@/lib/data"
 
 export type Filter = "all" | "open" | "win" | "loss" | "passed"
 const PAGE = 20
@@ -37,7 +37,7 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
   const fetched = useLive<Call>(given ? null : `calls/${callId}`)
   const call = given ?? fetched.data ?? null
   const [all, setAll] = useState(false)
-  const words = callWords(call) || [call?.direction ?? trade?.direction, call?.token ?? trade?.token].filter(Boolean).join(" ")
+  const words = callWords(call) || (callHead(call) || [trade?.direction, trade?.token].filter(Boolean).join(" "))
   const long = words.length > LONG_CALL
   const reply = call?.replyText?.trim() || null
   const follow = call?.followReplyText?.trim() || null
@@ -67,6 +67,7 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
         {reply ? <p className="bot"><span>BOT</span>{reply}</p> : null}
         {follow ? <p className="bot"><span>AFTER A CLOSER LOOK</span>{follow}</p> : null}
         {closing ? <p className="bot"><span>AT THE CLOSE</span>{closing}</p> : null}
+        {call?.closeReply2Text?.trim() ? <p className="bot"><span>AT THE SECOND CLOSE</span>{call.closeReply2Text.trim()}</p> : null}
         <div className="more">
           {when ? <span>{when}</span> : null}
           <Link to={`/calls/${callId}`}>Full reasons</Link>

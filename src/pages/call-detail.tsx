@@ -5,7 +5,7 @@ import { Blank, LoadError, ReceiptSkeletons } from "@/components/receipts"
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { ago, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { ago, callHead, callLegs, leverageLabel, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 import { gainPct, points } from "@/lib/shares"
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -17,14 +17,52 @@ function Row({ label, value }: { label: string; value: string }) {
   )
 }
 
+const LEG_STATE: Record<string, string> = { liked: "Liked, sizing", taken: "Taken", passed: "Passed", untradable: "Not tradable", new: "Being judged" }
+
+/** One trade's numbers: what went in, where, and how it stands or ended. */
+function TradeRows({ t }: { t: Trade }) {
+  const added = Math.max(0, gainPct(t) ?? 0)
+  return (
+    <>
+      <Row label="Money put in" value={usd(t.sizeUsd)} />
+      <Row label="Where" value={t.venue === "phoenix" ? "Phoenix perp" : "Spot swap"} />
+      <Row label="Leverage" value={t.venue === "phoenix" ? (leverageLabel(t) ?? "1x") : "None (1x)"} />
+      {leverageLabel(t) ? <Row label="Position" value={usd(t.sizeUsd * (t.leverage ?? 1))} /> : null}
+      <Row label="Entry" value={price(t.entryPrice)} />
+      {t.status === "closing" ? (
+        <>
+          <Row label="Last price seen" value={price(t.lastPrice)} />
+          <Row label="Sold" value="Result in a moment" />
+        </>
+      ) : t.status === "open" ? (
+        <>
+          <Row label="Last price" value={price(t.lastPrice)} />
+          <Row label="Stop" value={price(t.stop)} />
+          <Row label="Target" value={price(t.target)} />
+          <Row label="Return so far" value={pct(tradeReturnPct(t))} />
+        </>
+      ) : (
+        <>
+          <Row label="Exit" value={price(t.exitPrice)} />
+          <Row label="Return on the money put in" value={pct(gainPct(t) ?? tradeReturnPct(t))} />
+          <Row label="Profit, back in the fund" value={usd(t.pnlUsd, true)} />
+          <Row label="Added to the caller's score" value={added > 0 ? points(added) : "0 (a loss takes nothing away)"} />
+        </>
+      )}
+    </>
+  )
+}
+
 /** One call, printed as a full paper slip: the call, the reply, the full reasons, the numbers and the trade. */
 export function CallDetailPage() {
   const { callId = "" } = useParams()
   const call = useLive<Call>(callId ? `calls/${callId}` : null)
-  const trades = useLive<Trade[]>(callId ? "trades" : null, { filter: { callId }, limit: 1 })
+  // A call opens one trade, or two when it named several legs and two stood on their own numbers.
+  const trades = useLive<Trade[]>(callId ? "trades" : null, { filter: { callId }, limit: 2 })
   const c = call.data
-  const t = useSold(trades.data)?.[0] ?? null
-  const added = t ? Math.max(0, gainPct(t) ?? 0) : 0
+  const all = (useSold(trades.data) ?? []).slice().sort((a, b) => (a.openedAt ?? 0) - (b.openedAt ?? 0))
+  const t = all[0] ?? null
+  const legs = callLegs(c)
   const source = marketSource(c?.market)
   // The three states, in words: liked and sizing, taken, or passed.
   const standing = !c
@@ -51,7 +89,7 @@ export function CallDetailPage() {
       ) : (
         <>
           <div className="kick">Call receipt. {ago(c.createdAt)}.</div>
-          <h1>{c.token ? `${c.direction ?? ""} ${String(c.token).replace(/^\$/, "")}` : "No token"}</h1>
+          <h1>{callHead(c) || "No token"}</h1>
           <article className="slip" style={{ marginTop: 24 }}>
             <div className="top">
               <b>Called by <Link to={`/callers/${c.handle}`}>@{c.handle}</Link></b>
@@ -77,6 +115,7 @@ export function CallDetailPage() {
                   <p className="words" style={{ marginTop: 4 }}>{c.replyText}</p>
                   {c.followReplyText ? <p className="words">{c.followReplyText}</p> : null}
                   {c.closeReplyText ? <p className="words">{c.closeReplyText}</p> : null}
+                  {c.closeReply2Text ? <p className="words">{c.closeReply2Text}</p> : null}
                 </div>
               ) : null}
 
@@ -84,6 +123,17 @@ export function CallDetailPage() {
                 <div className="part">
                   <div className="lab">Where it stands</div>
                   <p className="words" style={{ marginTop: 4 }}>{standing}</p>
+                </div>
+              ) : null}
+
+              {legs.length ? (
+                <div className="part">
+                  <div className="lab">The legs. Judged once, two trades at most.</div>
+                  {legs.map((l) => (
+                    <p key={l.token + (l.direction ?? "")} className="words" style={{ marginTop: 4, fontSize: 15 }}>
+                      <b>{l.direction ? `${l.direction} ` : ""}{String(l.token).replace(/^\$/, "")}: {LEG_STATE[l.state] ?? l.state}.</b> {l.why}
+                    </p>
+                  ))}
                 </div>
               ) : null}
 
@@ -113,37 +163,17 @@ export function CallDetailPage() {
                     const i = fact.lastIndexOf(" ")
                     return <Row key={fact} label={fact.slice(0, i)} value={fact.slice(i + 1)} />
                   })}
-                  {t ? (
-                    <>
-                      <Row label="Money put in" value={usd(t.sizeUsd)} />
-                      <Row label="Where" value={t.venue === "phoenix" ? "Phoenix perp" : "Spot swap"} />
-                      <Row label="Leverage" value={t.venue === "phoenix" ? (leverageLabel(t) ?? "1x") : "None (1x)"} />
-                      {leverageLabel(t) ? <Row label="Position" value={usd(t.sizeUsd * (t.leverage ?? 1))} /> : null}
-                      <Row label="Entry" value={price(t.entryPrice)} />
-                      {t.status === "closing" ? (
-                        <>
-                          <Row label="Last price seen" value={price(t.lastPrice)} />
-                          <Row label="Sold" value="Result in a moment" />
-                        </>
-                      ) : t.status === "open" ? (
-                        <>
-                          <Row label="Last price" value={price(t.lastPrice)} />
-                          <Row label="Stop" value={price(t.stop)} />
-                          <Row label="Target" value={price(t.target)} />
-                          <Row label="Return so far" value={pct(tradeReturnPct(t))} />
-                        </>
-                      ) : (
-                        <>
-                          <Row label="Exit" value={price(t.exitPrice)} />
-                          <Row label="Return on the money put in" value={pct(gainPct(t) ?? tradeReturnPct(t))} />
-                          <Row label="Profit, back in the fund" value={usd(t.pnlUsd, true)} />
-                          <Row label="Added to the caller's score" value={added > 0 ? points(added) : "0 (a loss takes nothing away)"} />
-                        </>
-                      )}
-                    </>
-                  ) : null}
+                  {all.length === 1 && t ? <TradeRows t={t} /> : null}
                 </dl>
-                {c.mint ? <p className="mint">Mint: {c.mint}</p> : null}
+                {all.length > 1
+                  ? all.map((one) => (
+                      <div key={one.id} style={{ marginTop: 14 }}>
+                        <div className="lab">The trade: {one.direction} {String(one.token).replace(/^\$/, "")}</div>
+                        <dl><TradeRows t={one} /></dl>
+                      </div>
+                    ))
+                  : null}
+                {c.mint && !c.mint.startsWith("perp:") ? <p className="mint">Mint: {c.mint}</p> : null}
               </div>
             </div>
           </article>
