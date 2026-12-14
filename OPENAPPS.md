@@ -17,7 +17,7 @@ The site is https://www.communistcapitalism.fun (also communistcapitalism.openap
 
 - Code: the site, the data rules, `marketData` (a token's numbers, the hard rules, the Phoenix perp), `card` (share pictures).
 - Code, every minute: `readMentions` (reads the X tags, asks when unsure, drops what fails the hard rules, gives the rest the quick look) and `watchTrades` (prices and `ticks`). Neither trades.
-- The agent: looks closer at each liked call, opens, watches and closes trades, records scores, replies on X.
+- The agent: the closer look, opening, watching and closing trades, scores, replies on X.
 - Keep `stats/official.fundUsd` (treasury USDC plus open trades at their last price) and `cashUsd` current after every money change. The site reads them.
 - A deposit from the creator: add it to `fundUsd` and `cashUsd`, nothing else. Never to `realisedUsd`, a score or a win.
 
@@ -28,7 +28,7 @@ The creator said go on 2026-12-12.
 - Anyone on X can call: tag the bot, or tag it in a reply under a thesis. `bots/official`: `status` `live`, `listen` `anyone`.
 - No sign-in is needed. A call, its score and its share are kept under the caller's X handle (lower case).
 - Signing in (Google, then Connect X) only claims a handle: `handles/<handle>` gets the owner's wallet, for the payout.
-- A tag that is not a call gets one fresh line from the reader: a roast of the tweet, or a straight answer to a real question. Only when the handle was typed, once per person per thread; unsafe tweets get nothing. You write none (docs/voice.md).
+- A tag that is not a call gets one fresh line from the reader: a roast of the tweet, or a straight answer to a real question. Only when the handle was typed, once per person per thread; unsafe tweets get nothing (docs/voice.md).
 - Daily caps on tags per handle, replies, market reads and calls to judge: `functions/lib/caps.ts`. Never raise one without the creator's word.
 - The gate is a switch: `status` `closed` and the creator's handles in `note`. Only on the creator's word.
 - Never post from the X account on your own: only replies to calls, and the one goal tweet.
@@ -87,7 +87,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 - On chain: `pot/official`, `shares/<handle>`, `wins/<tradeId>` (its hook adds the points), `perpopens/<tradeId>` (written when a perp opens). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
 - Open trades are counted on chain (`book/official.open`). Write `ends/<tradeId>` at every close, win or loss.
-- The goal: `goal/official` needs $100,000 in USDC in the treasury alone, `fund` empty and no trade open. The creator then approves one move of the pot into `payout`, and each handle's owner withdraws on the site, once. The agent pays nobody. Then the bot stops. Steps, and the one goal tweet: docs/trading.md.
+- The goal: `goal/official` needs $100,000 in USDC in the treasury alone, `fund` empty and no trade open. The creator then approves one move of the pot into `payout`, and each handle's owner withdraws on the site, once. The agent pays nobody. Then the bot stops. Steps and the goal tweet: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record.
 
 ## Records the agent keeps
