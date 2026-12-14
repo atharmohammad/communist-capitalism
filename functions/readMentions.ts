@@ -4,6 +4,7 @@ import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { numbersLine, planJudge, quickJudge, type PlanLegIn } from "./lib/judge"
+import { REMEMBERED, ownPost, typedAtBot, writeRoast } from "./lib/roast"
 
 // The tag reader. Reads the bot's new tags on X, works out which token and direction each asks for
 // (code for the plainest, AI for the rest: functions/lib/read.ts), asks when it cannot tell,
@@ -63,7 +64,7 @@ export default async function (_args: unknown, ctx: any) {
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
-  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0, replyFailed: 0, quickYes: 0, quickNo: 0 }
+  const counts = { read: posts.length, ignored: 0, incomplete: 0, dropped: 0, passed: 0, ai: 0, replyFailed: 0, quickYes: 0, quickNo: 0, roasted: 0, answered: 0 }
 
   // Calls a day: every tag that names a token and a direction counts once, on the UTC day it was read.
   // The count is written in the same batch as the call's own record, so a stored call is never counted twice.
@@ -331,6 +332,50 @@ export default async function (_args: unknown, ctx: any) {
     judging.push(judgePlan().catch(() => void unjudged.push(postId)))
   }
 
+  // A tag that is not a call: one line back, a roast of the tweet and "bring a trade", or a straight answer to a real
+  // question about the bot. Only when the person typed the bot's handle (not when a reply chain carried it along), once
+  // per person per thread, inside the same daily caps as every reply. Anything unsure ends in silence, never a set line.
+  let roastQueue: Promise<unknown> = Promise.resolve()
+  const roastOne = async (job: { postId: string; handle: string; day: string; aiPath: string }) => {
+    const { postId, handle } = job
+    const lookupPath = `botstate/parents-${job.day}`
+    const used = (await read(lookupPath))?.n ?? 0
+    if (used >= PARENT_READS_PER_DAY) return
+    const mine = await ownPost(ctx, postId)
+    if (mine === "waiting") return
+    await db.set(lookupPath, { n: used + 1, updatedAt: now() }).catch(() => null)
+    if (!mine || !typedAtBot(mine.typed, own)) return
+    // One at a time from here: the thread check and the "last lines" list must not be read by two roasts at once.
+    const turn = roastQueue.then(async () => {
+      const threadPath = `botstate/roast-${handle}-${mine.thread}`
+      if (await read(threadPath)) return
+      const aiUsed = (await read(job.aiPath))?.n ?? 0
+      if (aiUsed >= AI_READS_PER_DAY) return
+      await db.set(job.aiPath, { n: aiUsed + 1, updatedAt: now() }).catch(() => null)
+      let recent: string[] = []
+      try {
+        const list = JSON.parse((await read("botstate/roast-last"))?.value ?? "[]")
+        if (Array.isArray(list)) recent = list.filter((l) => typeof l === "string")
+      } catch {
+        recent = []
+      }
+      const line = await writeRoast(ctx.ai, { postId, typed: mine.typed, recent })
+      if (line.kind === "silent") {
+        gated.push({ postId, problems: [`no line: ${line.why}`] })
+        return
+      }
+      const replyId = await reply(postId, line.reply, handle)
+      if (!replyId) return
+      const t = now()
+      await db.set(threadPath, { value: line.reply.slice(0, 200), updatedAt: t }).catch(() => null)
+      await db.set("botstate/roast-last", { value: JSON.stringify([...recent, line.reply].slice(-REMEMBERED)), updatedAt: t }).catch(() => null)
+      if (line.kind === "answer") counts.answered++
+      else counts.roasted++
+    })
+    roastQueue = turn.catch(() => null)
+    await turn
+  }
+
   // The per-handle count taken for the tag in hand: given back when the tag has to wait for the next read,
   // so a tag that waits is counted once, not once a minute.
   let counted: ReturnType<typeof counter> | null = null
@@ -403,9 +448,11 @@ export default async function (_args: unknown, ctx: any) {
         }
       }
     }
-    // Chatter, thanks, a comment under a call already in hand: no reply and no strike.
+    // Not a call: no record and no strike. When the person typed the bot's handle themselves, the tweet gets one line
+    // back (functions/lib/roast.ts), written on the side like a judgement so the next tag does not wait for it.
     if (reading.kind === "ignore") {
       counts.ignored++
+      if (reading.why === "not_a_call" && ctx.ai) judging.push(roastOne({ postId, handle, day, aiPath }).catch(() => undefined))
       return
     }
     if (reading.kind === "ask") {
