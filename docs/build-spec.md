@@ -65,7 +65,7 @@ In this order, for each new tag, oldest first:
 A tag is free text, so it is read for its meaning, not matched against word lists (`functions/lib/read.ts`).
 
 - Code reads only the plainest tags on its own: one direction word and one token and nothing else ("long <address>", "buy sol", "short $BONK"). Code never rejects a tag: everything else goes to the AI.
-- The AI step (`ctx.ai.run`, model `anthropic/claude-haiku-5.5`) answers three things: is this a call, which direction, and which tokens, each copied as written. Measured on 2026-12-11: about $0.00004 a tag, $0.0001 at most. At most 1,000 AI reads a day; past that only tags code reads alone are taken.
+- The AI step (`ctx.ai.run`, model `anthropic/claude-sonnet-5.5`, the quick judge's model, since 2026-12-14) answers three things: is this a call, which direction, and which tokens, each copied as written. The smaller model before it gave different answers to the same post run to run. Measured on 2026-12-14: about $0.001 a tag, $0.004 at most. At most 1,000 AI reads a day; past that only tags code reads alone are taken.
 - Code checks the answer. A token counts only if the tag itself names it. An address in the tag always wins over a name. More than one token, or a direction other than long or short, is an ask.
 - A name or ticker is looked up on Solana. Only tokens with at least $50k of liquidity whose ticker or name matches whole count. One such token, or one with 10 times the liquidity of the next, is the token. Otherwise the reply asks for the address. SOL is known without a lookup.
 - When the token came from a name, the call's `tokenBy` is `name` and every set reply starts by saying which address the bot took it to be. The agent says the same in its verdict.

@@ -8,7 +8,7 @@ import { SOL_MINT, coinGeckoIdOf, findTokens, perpMint, RULES } from "./market"
 import { perpByName, type PerpMatch } from "./phoenix"
 import { parseCall } from "./calls"
 
-const READ_MODEL = "anthropic/claude-haiku-5.5"
+const READ_MODEL = "anthropic/claude-sonnet-5.5"
 /** AI reads a day, across all tags. Past it, only tags code can read on its own are taken. */
 export const AI_READS_PER_DAY = 1000
 /** A name is one token when the next token with that name holds this many times less liquidity. */

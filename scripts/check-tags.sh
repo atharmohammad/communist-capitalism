@@ -1,15 +1,17 @@
 #!/bin/sh
 # Runs every tag in scripts/tag-cases.json through a deployed readTag function, AI and token search included,
 # then every reply case through checkParent (the token search stood in for by an empty one: BTC and GOLD are perps),
-# and compares what it made of each with what is wanted. Use on a preview: sh scripts/check-tags.sh <appId> [round]
-APP="$1"; ROUND="${2:-1}"
-python3 - "$APP" "$ROUND" <<'PY'
+# and compares what it made of each with what is wanted. Use on a preview: sh scripts/check-tags.sh <appId> [round] [stub]
+# With "stub" the tag cases use a stand-in token search (WIF and BONK only), for when the preview's keyless search is down.
+APP="$1"; ROUND="${2:-1}"; STUB="${3:-}"
+python3 - "$APP" "$ROUND" "$STUB" <<'PY'
 import json, subprocess, sys
 app, rnd = sys.argv[1], sys.argv[2]
 f = json.load(open("scripts/tag-cases.json"))
+stub = {"searches": {"wif": [{"mint": f["WIF"], "symbol": "WIF", "name": "dogwifhat", "liquidityUsd": 5000000}], "bonk": [{"mint": f["BONK"], "symbol": "Bonk", "name": "Bonk", "liquidityUsd": 5000000}]}} if len(sys.argv) > 3 and sys.argv[3] == "stub" else {}
 bad = 0; cost = 0; ai = 0
 for c in f["cases"]:
-    out = subprocess.run(["openapps", "functions", "invoke", "readTag", "--app-id", app, "--data", json.dumps({"text": c["text"], "id": f'{c["id"]}-{rnd}'}), "--idempotency-key", f'check-{c["id"]}-{rnd}', "--json"], capture_output=True, text=True).stdout
+    out = subprocess.run(["openapps", "functions", "invoke", "readTag", "--app-id", app, "--data", json.dumps({"text": c["text"], "id": f'{c["id"]}-{rnd}', **stub}), "--idempotency-key", f'check-{c["id"]}-{rnd}', "--json"], capture_output=True, text=True).stdout
     try: r = json.loads(out[out.index("{"):]).get("reading", {})
     except Exception: r = {"kind": "error", "raw": out[:200]}
     w = c["want"]
