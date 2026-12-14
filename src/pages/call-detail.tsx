@@ -138,7 +138,7 @@ export function CallDetailPage() {
                       <a href={shareLink(win)} target="_blank" rel="noreferrer">Share on X</a>
                     </Button>
                     {c.shareImage ? (
-                      <Button type="button" variant="outline" className="h-11" onClick={() => void savePicture(c.shareImage!, `communist-capitalism-${String(win.token).replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "win"}.png`)}>
+                      <Button type="button" variant="ghost" className="h-11" style={{ background: "transparent", color: "inherit", border: "2px solid currentColor" }} onClick={() => void savePicture(c.shareImage!, `communist-capitalism-${String(win.token).replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "win"}.png`)}>
                         Save picture
                       </Button>
                     ) : null}
