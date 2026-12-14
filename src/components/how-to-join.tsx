@@ -5,6 +5,7 @@ import { tweetUrl } from "@/components/film"
 import { openJoin } from "@/components/join-card"
 import { useLive } from "@/hooks/use-live"
 import { useXLink } from "@/hooks/use-x-link"
+import { GOAL_LINE } from "@/lib/shares"
 import { BOT_HANDLE, OFFICIAL, notOpenYet, type Bot, type Stats } from "@/lib/data"
 
 const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`
@@ -80,7 +81,10 @@ export function HowToJoin() {
           </a>
           {error ? <p className="fine" style={{ color: "var(--destructive)", fontStyle: "normal" }}>{error}</p> : null}
           {stopped ? (
-            <p className="fine">The goal is reached. The whole pot is paid out by share, and the bot has stopped.</p>
+            <>
+              <p className="fine" style={{ fontStyle: "normal", fontWeight: 700 }}>{GOAL_LINE}</p>
+              <p className="fine">The goal is reached. The whole pot is paid out by share, and the bot has stopped.</p>
+            </>
           ) : gated ? (
             <p className="fine">Calls are paused for now: the bot is reading a short list of accounts only.</p>
           ) : null}

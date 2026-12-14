@@ -39,7 +39,7 @@ export function Home() {
   return (
     <div className="nr" id="top">
       <Hero handle={handle} pot={pot} stopped={stopped} />
-      <Ticker pot={pot} won={stats.data ? (stats.data.wins ?? 0) : null} />
+      <Ticker pot={pot} won={stats.data ? (stats.data.wins ?? 0) : null} stopped={stopped} />
       <div className="strip">
         <Places />
         <div className="me">

@@ -6,6 +6,7 @@ import { Facts } from "@/components/facts"
 import { startReel } from "@/film/reel"
 import reel from "@/film/reel.svg.html?raw"
 import { potUsd } from "@/lib/data"
+import { GOAL_LINE } from "@/lib/shares"
 
 /** Opens X with the bot's tag typed, ready for a trade. */
 export const tweetUrl = (handle: string) => `https://x.com/intent/post?text=${encodeURIComponent("@" + handle + " ")}`
@@ -40,8 +41,10 @@ export function Hero({ handle, pot, stopped }: { handle: string; pot: number | n
 }
 
 /** The bulletin under the film. The first four lines are the record; the rest are the reference's jokes. */
-export function Ticker({ pot, won }: { pot: number | null; won: number | null }) {
+export function Ticker({ pot, won, stopped }: { pot: number | null; won: number | null; stopped?: boolean }) {
   const items = [
+    // Once the goal is recorded the bulletin leads with the goal line, the same one the bot tweeted.
+    ...(stopped ? [GOAL_LINE] : []),
     `Pot: ${pot == null ? "$-" : potUsd(pot)}`,
     "Goal: $100,000",
     "Cost to call: $0",

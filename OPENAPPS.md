@@ -32,7 +32,7 @@ The creator said go on 2026-12-12.
 - A tag with no trade in it gets no reply.
 - Daily caps on tags per handle, replies, market reads and calls to judge: `functions/lib/caps.ts`. Never raise one without the creator's word.
 - The gate is a switch. If spam becomes a real problem: `status` `closed` and the creator's handles in `note`. Only on the creator's word.
-- Never post from the X account on your own: only replies to calls.
+- Never post from the X account on your own: only replies to calls, and the one goal tweet.
 
 ## How a tag is read
 
@@ -78,7 +78,7 @@ The goal is the challenge: grow $100 to $100,000 without blowing up.
 - A win adds its percent gain on the stake to its caller's score (+5.3% adds 5.3). A loss adds nothing and takes nothing away. A share is a caller's score over everyone's.
 - On chain: `pot/official` (all points), `shares/<handle>` (one caller's points), `wins/<tradeId>` (one win; its hook adds the points), `perpopens/<tradeId>` (a perp's handle and margin, written when it opens; its win is checked against it). Points are hundredths of a percent, rounded down.
 - For the site, in the same step: `callers/<handle>.score`, `stats/official.score`, the trade's `gainPct` and `points`. They must equal the chain's.
-- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<handle>` pays each claimed handle once, to `handles/<handle>.wallet`, at most its part of the whole fund; an unclaimed handle's part waits in `fund` for its owner. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. Steps: docs/trading.md.
+- The goal: `goal/official` can be written only when treasury plus `fund` hold $100,000 in USDC. Then `sharepays/<handle>` pays each claimed handle once, to `handles/<handle>.wallet`, at most its part of the whole fund; an unclaimed handle's part waits in `fund` for its owner. Before it, the rules refuse every payment to a caller. After it the bot stops: no call, no trade. On the day, post the one goal tweet, word for word as docs/trading.md gives it; the site shows the same line. Steps: docs/trading.md.
 - The BIRB loss and the WIF pass stay in the record. Nobody had a score on 2026-12-11.
 
 ## Records the agent keeps

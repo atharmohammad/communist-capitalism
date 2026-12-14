@@ -5,7 +5,7 @@ import { Blank, CallReceipt, LoadError, ReceiptSkeletons } from "@/components/re
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { count, potUsd, usd, type Call, type Caller } from "@/lib/data"
-import { sharePct } from "@/lib/shares"
+import { GOAL_LINE, sharePct } from "@/lib/shares"
 import { useTradesByCall } from "@/pages/home"
 
 /** The full share table: the fund against the goal, the viewer's own share, then every caller's share, largest first. */
@@ -31,7 +31,8 @@ export function CallersPage() {
               </div>
             </div>
             <div className="row">
-              <p className="note" style={{ marginTop: 0 }}>
+              {reached ? <p className="note" style={{ marginTop: 0, fontWeight: 700 }}>{GOAL_LINE}</p> : null}
+              <p className="note" style={{ marginTop: reached ? undefined : 0 }}>
                 {reached
                   ? "The goal is reached. The whole pot is paid out by share. The bot has stopped."
                   : "At $100,000, the whole pot is paid out by share. Then the bot stops. No caller is paid before that."}

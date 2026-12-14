@@ -5,6 +5,8 @@
 import type { Caller, Stats, Trade } from "@/lib/data"
 
 export const GOAL_USD = 100_000
+/** The one line for the day the goal is reached: the bot's single tweet (docs/trading.md) and the site's stopped state say the same. */
+export const GOAL_LINE = "$100 to $100,000. Paying the comrades. Back soon, don't touch anything."
 
 /** What a closed trade returned on its stake, in percent. */
 export function gainPct(t: Trade): number | null {

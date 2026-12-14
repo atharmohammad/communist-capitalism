@@ -1,6 +1,8 @@
 // Data script: the goal. Only when the fund holds $100,000 in USDC, counted on chain in the treasury and the fund
 // account together. Close every trade first: the whole fund is paid out, and after this record the bot stops
 // (the rules refuse every new buy, trade and win). Tell the creator before any of it: this pays real money out.
+// Right after STEP "goal" lands and stats/official.goalReachedAt is set: post the one goal tweet from the bot, word for word
+// (docs/trading.md, the goal, step 3): "$100 to $100,000. Paying the comrades. Back soon, don't touch anything."
 // STEP "goal": once. readPaths: ["pot/official", "goal/official"].
 // STEP "pay": once per handle with points, after the whole fund is in the fund account.
 //             readPaths: ["pot/official", "shares/<handle>", "sharepays/<handle>", "handles/<handle>"].
