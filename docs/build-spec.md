@@ -222,6 +222,7 @@ Not yet done with real money: opening and closing a perp from the treasury. The 
 ## Connecting and identity
 
 - A person signs in with Google and gets a wallet. Google is the only way in (the creator's rule since 2026-12-11): no wallet sign-in, no email code, no guest account. Signing in is optional and only claims a share (since 2026-12-12): calling needs none. The steps card and the sign-in dialog say "sign in with Google, then connect X".
+- The claim card (`src/components/join-card.tsx`) is one modal with three steps shown from the start and ticked as they complete: 1 Sign in with Google, 2 Connect X, 3 Done. After Google it stays and moves to step 2 ("Now connect X", one button, one line why). After X it shows the result: the handle, the score, and after the goal the withdrawal. Closed half way, the header button says Connect X and opens it at step 2. After a return from Google's or X's page it opens by itself at the right step. After the goal the line under a list of scores says the scores are final, never "Scores keep moving until then".
 - Connect X uses OpenApps' linked accounts: X's own consent screen confirms the handle, and one X account links to one Communist Capitalism account.
 - The site then saves `handles/<handle>` with the person's wallet and the X account's id: that is the claim. The rules refuse any handle X did not confirm for that person, so nobody can claim a handle they do not own.
 

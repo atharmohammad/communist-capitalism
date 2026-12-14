@@ -5,7 +5,7 @@ import { openJoin } from "@/components/join-card"
 import { useCaller } from "@/hooks/use-caller"
 import { useLive } from "@/hooks/use-live"
 import { BOT_HANDLE, OFFICIAL, type Bot, type Caller, type Stats } from "@/lib/data"
-import { scoreText, shareRows, SPLIT_LINE, type ShareRow } from "@/lib/shares"
+import { scoreText, shareRows, splitLine, type ShareRow } from "@/lib/shares"
 
 /** Every caller's score, live: the callers list and the fund's totals. */
 export function useShares() {
@@ -28,7 +28,7 @@ function record(r: ShareRow): string {
  * those appear only after the goal is recorded.
  */
 export function ShareTable({ limit }: { limit?: number }) {
-  const { rows, loading, error } = useShares()
+  const { rows, stats, loading, error } = useShares()
   const { handle } = useCaller()
   const bot = useLive<Bot>(`bots/${OFFICIAL}`)
   const botHandle = bot.data?.xHandle || BOT_HANDLE
@@ -65,7 +65,7 @@ export function ShareTable({ limit }: { limit?: number }) {
         </tbody>
       </table>
       <p className="rule">
-        {SPLIT_LINE}
+        {splitLine(!!stats?.goalReachedAt)}
         {limit && rows.length > limit ? <> <Link to="/callers" className="underline underline-offset-4">See all {rows.length} comrades.</Link></> : null}
       </p>
     </>
@@ -74,7 +74,7 @@ export function ShareTable({ limit }: { limit?: number }) {
 
 /** The signed-in caller's own score in plain words, or the way in for everyone else. */
 export function MyShare() {
-  const { rows } = useShares()
+  const { rows, stats } = useShares()
   const { user, loading, handle } = useCaller()
   if (loading) return null
   if (!user || !handle) {
@@ -92,7 +92,7 @@ export function MyShare() {
   return (
     <div className="row">
       <div className="lab">@{handle}</div>
-      <p className="note" style={{ color: "var(--w)", fontSize: 16 }}>{mine.score > 0 ? `Your score: ${scoreText(mine.score)}.` : "No score yet. A call of yours that closes in profit starts it."} {SPLIT_LINE}</p>
+      <p className="note" style={{ color: "var(--w)", fontSize: 16 }}>{mine.score > 0 ? `Your score: ${scoreText(mine.score)}.` : (stats?.goalReachedAt ? "No score." : "No score yet. A call of yours that closes in profit starts it.")} {splitLine(!!stats?.goalReachedAt)}</p>
     </div>
   )
 }

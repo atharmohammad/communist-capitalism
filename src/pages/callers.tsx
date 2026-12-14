@@ -5,7 +5,7 @@ import { Blank, CallReceipt, LoadError, ReceiptSkeletons } from "@/components/re
 import { PageTitle, Section, SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { count, potUsd, type Call, type Caller } from "@/lib/data"
-import { GOAL_LINE, scoreText } from "@/lib/shares"
+import { GOAL_LINE, scoreText, splitLine } from "@/lib/shares"
 import { useTradesByCall } from "@/pages/home"
 
 /** The full score table: the fund against the goal, the viewer's own score, then every caller's score, highest first. */
@@ -66,7 +66,7 @@ export function CallerPage() {
   ]
   return (
     <SiteShell>
-      <PageTitle kick="Comrade." title={`@${id}`} lead="This caller's calls and their score. At $100,000 the pot is split by score. Scores keep moving until then." />
+      <PageTitle kick="Comrade." title={`@${id}`} lead={`This caller's calls and their score. ${splitLine(!!shares.stats?.goalReachedAt)}`} />
       <div className="frame">
         <div className="in">
           <div className="cells">

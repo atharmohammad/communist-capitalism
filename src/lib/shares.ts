@@ -92,3 +92,6 @@ export function scoreText(score: number | null | undefined): string {
 
 /** The one line under every list of scores. */
 export const SPLIT_LINE = "At $100,000 the pot is split by score. Scores keep moving until then."
+/** The same line once the goal is recorded: nothing moves any more. */
+export const SPLIT_LINE_REACHED = "The goal is reached. The pot is split by these scores, and they are final."
+export const splitLine = (reached: boolean | null | undefined) => (reached ? SPLIT_LINE_REACHED : SPLIT_LINE)
