@@ -11,9 +11,13 @@ const SAME_COIN: Record<string, string> = { "wrapped-solana": "solana" }
 let cache: { at: number; markets: any[] } | null = null
 
 async function api(path: string): Promise<any> {
-  const res = await fetch(PHOENIX_API + path, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) })
-  if (!res.ok) throw new Error(`phoenix ${res.status}`)
-  return res.json()
+  // Phoenix answers 429 when asked too fast (a perp traded alone takes five reads). Wait a moment and ask again, three times at most.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(PHOENIX_API + path, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) })
+    if (res.ok) return res.json()
+    if (res.status !== 429 || attempt >= 3) throw new Error(`phoenix ${res.status}`)
+    await new Promise((r) => setTimeout(r, 600 * (attempt + 1) + Math.floor(Math.random() * 300)))
+  }
 }
 
 async function markets(): Promise<any[]> {
