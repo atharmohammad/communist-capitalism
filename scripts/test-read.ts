@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-read.ts
 import { readFileSync } from "node:fs"
 import { parseCall, replies } from "../functions/lib/calls.ts"
-import { plain, readReply, readTag, strip } from "../functions/lib/read.ts"
+import { needsParent, plain, readReply, readTag, strip, underPost } from "../functions/lib/read.ts"
 import { findTokens } from "../functions/lib/market.ts"
 
 const file = JSON.parse(readFileSync(new URL("./tag-cases.json", import.meta.url), "utf8"))
@@ -148,6 +148,28 @@ r = await reply("@trycommunist take this", `long ${WIF}`, ai("down"))
 check("reply: AI down, new tag: read again next minute", r.kind === "retry", r)
 r = await reply("@trycommunist take this", `long ${WIF}`, null)
 check("reply: day's AI reads used up: nothing taken", r.kind === "ignore", r)
+
+// 8. A short reply that names its own trade and gives no reason: the post above is the thesis, and only its address counts.
+for (const c of file.replyCases.filter((c: any) => c.searches)) {
+  const own = { ...lookups, search: async (query: string) => c.searches[query.toLowerCase()] ?? [] }
+  const token = c.id.includes("riv") || c.id === "r-own-direction" ? "RIV" : c.id.includes("etchy") ? "Etchy" : "$mihao"
+  const alone = await readTag(c.tag, { postId: "u", key: null, ai: ai({ call: true, direction: c.want, tokens: [token], reason: !c.thesis }), ageSeconds: 0, lookups: own })
+  const need = needsParent(alone)
+  const u: any = need === "thesis" ? await underPost(alone, c.parent, { key: null, ageSeconds: 0, lookups: own }) : alone
+  check(`under a post: ${c.id}`, (need === "thesis") === c.thesis && u.kind === "call" && u.direction === c.want && [c.token].flat().includes(u.mint) && (!c.by || u.tokenBy === c.by), u)
+}
+r = await read("long twin", ai({ call: true, direction: "long", tokens: ["twin"], reason: false }))
+check("a name two tokens share, no reason: the post above is read", r.ask === "ambiguous" && needsParent(r) === "thesis", r)
+const TWIN = "EqpKp3bkjxmSCzGW8WHiu3GyjwRBQqjCKAEYQpPwVHg2"
+const byMint = { ...lookups, search: async (q: string) => (q === TWIN ? [{ mint: TWIN, symbol: "TWIN", name: "Twin B", liquidityUsd: 300_000 }] : []) }
+check("its address above settles which one", ((u: any) => u.kind === "call" && u.mint === TWIN && u.direction === "long")(await underPost(r, `twin is ready ${TWIN}`, { key: null, ageSeconds: 0, lookups: byMint })))
+check("no address above: still asked", (await underPost(r, "twin is ready", { key: null, ageSeconds: 0, lookups: byMint })).kind === "ask")
+const downSearch = { ...lookups, search: async () => { throw new Error("down") } }
+check("search down on the address above: read again next minute", (await underPost(r, `twin ${TWIN}`, { key: null, ageSeconds: 0, lookups: downSearch })).kind === "retry")
+r = await read(`long ${WIF}`, ai("down"))
+check("an address and a direction alone: the post above is the thesis, the address stays", needsParent(r) === "thesis" && ((await underPost(r, `buy ${BONK}`, { key: null, ageSeconds: 0, lookups })) as any).mint === WIF)
+r = await read(first, ai({ call: true, direction: "long", tokens: [WIF], reason: true }))
+check("a call with its own reason stands alone", needsParent(r) === null, r)
 check("parent-token ask fits a post and has no link", replies.ask("parent_token").length <= 280 && !/https?:|www\./.test(replies.ask("parent_token")))
 check("thesis line names the author without an @", replies.thesisFrom("someone") === "Taking someone's post as your thesis. ")
 

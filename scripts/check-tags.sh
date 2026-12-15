@@ -25,13 +25,16 @@ for c in f["cases"]:
     if r.get("readBy") == "ai": ai += 1; cost += r.get("costMicroUsd") or 0
     print("ok  " if ok else "FAIL", c["id"], "->", r.get("kind"), r.get("direction") or r.get("ask") or r.get("why") or "", (r.get("mint") or "")[:6], r.get("readBy"), r.get("costMicroUsd", ""))
 for c in f.get("replyCases", []):
-    out = subprocess.run(["openapps", "functions", "invoke", "checkParent", "--app-id", app, "--data", json.dumps({"tag": c["tag"], "parentText": c["parent"], "id": f'{c["id"]}-{rnd}', "searches": {}}), "--idempotency-key", f'check-{c["id"]}-{rnd}', "--json"], capture_output=True, text=True).stdout
-    try: r = json.loads(out[out.index("{"):]).get("reading", {})
+    out = subprocess.run(["openapps", "functions", "invoke", "checkParent", "--app-id", app, "--data", json.dumps({"tag": c["tag"], "parentText": c["parent"], "id": f'{c["id"]}-{rnd}', "searches": c.get("searches", {})}), "--idempotency-key", f'check-{c["id"]}-{rnd}', "--json"], capture_output=True, text=True).stdout
+    whole = {}
+    try: whole = json.loads(out[out.index("{"):]); r = whole.get("reading", {})
     except Exception: r = {"kind": "error", "raw": out[:200]}
     w = c["want"]
-    if w in ("long", "short"): ok = r.get("kind") == "call" and r.get("direction") == w and c["token"].lower() in ((r.get("perp") or "") + " " + (r.get("mint") or "")).lower()
+    if w in ("long", "short"): ok = r.get("kind") == "call" and r.get("direction") == w and any(k.lower() in ((r.get("perp") or "") + " " + (r.get("mint") or "")).lower() for k in (c["token"] if isinstance(c["token"], list) else [c["token"]]))
     elif w.startswith("ask:"): ok = r.get("kind") == "ask" and r.get("ask") == w[4:]
     else: ok = r.get("kind") == w
+    if "thesis" in c: ok = ok and whole.get("thesis") == c["thesis"]
+    if "by" in c: ok = ok and r.get("tokenBy") == c["by"]
     bad += 0 if ok else 1
     if r.get("readBy") == "ai": ai += 1; cost += r.get("costMicroUsd") or 0
     print("ok  " if ok else "FAIL", c["id"], "->", r.get("kind"), r.get("direction") or r.get("ask") or r.get("why") or r.get("raw") or "", (r.get("mint") or "")[:10], r.get("readBy"), r.get("costMicroUsd", ""))

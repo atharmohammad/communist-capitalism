@@ -1,4 +1,4 @@
-// The post a tag replies to, one hop up. Two lookups at most per tag, and only for a tag that names no trade itself:
+// The post a tag replies to, one hop up. Two lookups at most per tag, and only for a short tag that names no trade or gives no reason:
 // the tag's own post (to learn which post it answers) and then that parent. A lookup costs about $0.001 and is
 // billed to the app's credits; it is not an X API read, so it does not count in the daily X reads.
 
@@ -50,7 +50,10 @@ export async function parentOf(ctx: any, postId: string, ownHandle: string): Pro
   const post = await lookup(ctx, parentId)
   if (post === "waiting") return "waiting"
   const author = String(post?.author?.screen_name ?? "").replace(/^@/, "")
-  const text = String(post?.display_text ?? post?.text ?? "").trim()
+  // `text` is the whole post; `display_text` stops at about 280 characters. The handles a reply carries in front and a
+  // picture's link at the end are X's, not the author's words.
+  const whole = String(post?.text ?? post?.display_text ?? "").replace(/(\s*https:\/\/t\.co\/\w+)+\s*$/, "")
+  const text = (post?.in_reply_to_status_id_str ? whole.replace(/^\s*(@\w+\s+)+/, "") : whole).trim()
   if (!author || !text || author.toLowerCase() === ownHandle) return null
   return { id: parentId, author, text }
 }

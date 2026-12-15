@@ -1,6 +1,6 @@
 import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
 import { CALLS_TO_JUDGE_PER_DAY, MARKET_READS_PER_DAY, READER_REPLIES_PER_DAY, REPLIES_PER_HANDLE_DAY, TAGS_PER_HANDLE_DAY, counter } from "./lib/caps"
-import { AI_READS_PER_DAY, readReply, readTag, strip } from "./lib/read"
+import { AI_READS_PER_DAY, needsParent, readReply, readTag, strip, underPost } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { numbersLine, planJudge, quickJudge, type PlanLegIn } from "./lib/judge"
@@ -430,25 +430,28 @@ export default async function (_args: unknown, ctx: any) {
       aiNow++
       await db.set(aiPath, { n: aiNow, updatedAt: t }).catch(() => null)
     }
-    // A short tag with no token of its own ("take this") that answers another post: that post is the thesis.
-    // One hop up only. The tagger stays the caller. A tag that names a trade itself never gets here.
+    // A short tag that answers another post and names no trade ("take this"), or names one with no reason ("long RIV"):
+    // that post is the thesis. One hop up only. The tagger stays the caller, and the tag's own token and direction win.
     let thesis: Parent | null = null
-    const bare = (reading.kind === "ask" && (reading.ask === "token" || reading.ask === "both")) || (reading.kind === "ignore" && reading.why === "not_a_call")
-    if (bare && ctx.ai && aiNow < AI_READS_PER_DAY && post.inReplyToUserId !== null && strip(post.text).text.length <= MAX_TAG_CHARS) {
+    const need = needsParent(reading)
+    if ((need === "thesis" || (need === "read" && ctx.ai && aiNow < AI_READS_PER_DAY)) && post.inReplyToUserId !== null && strip(post.text).text.length <= MAX_TAG_CHARS) {
       const lookupPath = `botstate/parents-${day}`
       const used = (await read(lookupPath))?.n ?? 0
       if (used < PARENT_READS_PER_DAY) {
         const found = await parentOf(ctx, postId, own)
-        if (found === "waiting") return t - postedAt < 900 ? "parent_lookup" : undefined
+        if (found === "waiting" && t - postedAt < 900) return "parent_lookup"
+        // The post above never came. A tag that names its own trade is still judged, on its own words.
+        if (found === "waiting" && need === "read") return
         await db.set(lookupPath, { n: used + 1, updatedAt: t }).catch(() => null)
-        if (found) {
-          const again = await readReply(post.text, found.text, { postId, key, ai: ctx.ai, ageSeconds: t - postedAt, lookups: ctx.lookups })
+        if (found && found !== "waiting") {
+          const opts = { postId, key, ai: ctx.ai, ageSeconds: t - postedAt, lookups: ctx.lookups }
+          const again = need === "thesis" ? await underPost(reading, found.text, opts) : await readReply(post.text, found.text, opts)
           if (again.kind === "retry") return `read:${again.why}`
-          if (again.readBy === "ai") {
+          if (need === "read" && again.readBy === "ai") {
             counts.ai++
             await db.set(aiPath, { n: aiNow + 1, updatedAt: t }).catch(() => null)
           }
-          // The reading with the parent in view replaces the first one, which had nothing to go on.
+          // The reading with the parent in view replaces the first one.
           reading = again
           thesis = found
         }

@@ -81,8 +81,8 @@ check("live: a stranger's call is stored as new, with no reply from code", r.out
 check("list reading", JSON.stringify(listedHandles("@A, b\n@@c")) === '["a","b","c"]')
 
 // A reply that tags the bot with no trade of its own: the post it answers is the thesis (one hop up).
-async function runReply(post: any, lookups: Record<string, any>) {
-  const store = new Map<string, any>([["bots/official", { ...base, status: "live", listen: "anyone", xHandle: "trycommunist" }], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
+async function runReply(post: any, lookups: Record<string, any>, seed: [string, any][] = []) {
+  const store = new Map<string, any>([...seed, ["bots/official", { ...base, status: "live", listen: "anyone", xHandle: "trycommunist" }], ["stats/official", { fundUsd: 100, cashUsd: 100 }]])
   const replies: string[] = []
   const texts: string[] = []
   const asked: string[] = []
@@ -114,8 +114,15 @@ q = await runReply(reply("1310000000000000902"), { "1310000000000000902": { in_r
 check("reply tag: not a reply, one lookup, the old ask", q.asked.join() === "1310000000000000902" && q.texts.length === 1 && /can't read this as a call/.test(q.texts[0]), { asked: q.asked, texts: q.texts })
 q = await runReply(reply("1310000000000000903"), { "1310000000000000903": { in_reply_to_status_id_str: "1310000000000000803", in_reply_to_screen_name: "trycommunist" } })
 check("reply tag: a reply to the bot's own post is not followed up", q.asked.join() === "1310000000000000903", q.asked)
-q = await runReply(reply("1310000000000000904", `@trycommunist long ${M}`), {})
-check("a tag with its own trade never looks anything up", q.asked.length === 0, q.asked)
+const up = (id: string, text: string) => ({ [id]: { in_reply_to_status_id_str: "1310000000000000804", in_reply_to_screen_name: "thesisguy" }, "1310000000000000804": { display_text: text.slice(0, 280), text, author: { screen_name: "thesisguy" } } })
+const long = `${"It held the range low all week. ".repeat(12)}Load up here.`
+q = await runReply(reply("1310000000000000904", `@trycommunist long ${M}`), up("1310000000000000904", long))
+const named = q.store.get("calls/1310000000000000904")
+check("a tag with its own trade and no reason: the whole post above is the thesis", q.asked.length === 2 && named?.mint === M && named?.direction === "long" && named?.thesisBy === "thesisguy" && named?.thesisText === long, named)
+q = await runReply({ ...reply("1310000000000000906", `@trycommunist long ${M}`), inReplyToUserId: null }, {})
+check("the same tag when it is not a reply: nothing looked up, judged alone", q.asked.length === 0 && q.store.get("calls/1310000000000000906")?.status === "new", q.asked)
+q = await runReply(reply("1310000000000000907", `@trycommunist long ${M}`), {}, [[`botstate/parents-${new Date().toISOString().slice(0, 10)}`, { n: 150 }]])
+check("the day's lookups used up: judged on its own words", q.asked.length === 0 && q.store.get("calls/1310000000000000907")?.status === "new" && !q.store.get("calls/1310000000000000907")?.thesisBy, q.asked)
 q = await runReply(reply("1310000000000000905", "@trycommunist " + "x".repeat(200)), {})
 check("a long reply is not treated as take this: no lookup", q.asked.length === 0, q.asked)
 console.log(bad ? `${bad} failed` : "all passed")
