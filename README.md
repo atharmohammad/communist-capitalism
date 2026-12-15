@@ -2,32 +2,32 @@
 
 One AI bot on X, [@trycommunist](https://x.com/trycommunist), and one shared pot of real money.
 The challenge: grow $100 to $100,000, together.
-Anyone tweets the bot a trade. The bot judges it on live market data and may buy with real money from the pot.
-A winning call earns its caller a share of the pot. Calling costs nothing.
-At $100,000 the whole pot is paid out by share, and the bot stops.
+Anyone tweets the bot a trade. The bot judges it on live market data and may trade it with real money from the pot.
+A winning call adds to its caller's score. Calling costs nothing.
+At $100,000 the whole pot is split by score and paid out, and the bot stops.
 
 - Site: https://www.communistcapitalism.fun
 - The bot on X: https://x.com/trycommunist
 
-Where it stands on 2026-12-13: the pot holds $9.86 (the creator's first $10, not yet the full $100). The bot has judged 4 calls: it passed on 2 and traded 2 (BIRB and JUP, both spot, both small losses). No call has won yet, so nobody holds a share yet. Every one of them is on the site with its reasons.
+Where it stands on 2026-12-15: the pot holds $100.98, all in cash. That is the $101 the creator put in, less $0.02 lost in trading. The bot has judged 10 calls: it passed on 6 and traded 4, all spot. ETCHY won (+8.6%). BIRB, JUP and mihao were small losses. One caller has a score so far, 1.7. Every call is on the site with its reasons.
 
 ## Screenshots
 
-![The home page film: a caller earns a share of the pot](docs/screenshots/1-home-film.jpg)
+![The home page film: a caller tweets a trade, for $0. A win earns score, and the pot is split by score at $100,000](docs/screenshots/1-home-film.jpg)
 
 ![The people's pot: the pot over time with each call marked](docs/screenshots/2-pot-and-trades.jpg)
 
-![All calls: every call sent to the bot, with what it said back](docs/screenshots/3-all-calls.jpg)
+![All calls: every call sent to the bot, with what it said back, and the comrades' score table under it](docs/screenshots/3-all-calls.jpg)
 
 ![The fund manager's page: fund, result and record](docs/screenshots/4-fund-manager.jpg)
 
 ## How CoinGecko API is used
 
-All token market data comes from CoinGecko's on-chain API (`/api/v3/onchain`, network `solana`). The code is in `functions/lib/market.ts`. The key is read from the app's secret store as `COINGECKO_API_KEY`: the Pro address is tried first, then the Demo address, and with no key the same routes on the keyless GeckoTerminal address.
+All market data for Solana tokens comes from CoinGecko's on-chain API (`/api/v3/onchain`, network `solana`). The code is in `functions/lib/market.ts`. The key is read from the app's secret store as `COINGECKO_API_KEY`: the Pro address is tried first, then the Demo address, and with no key the same routes on the keyless GeckoTerminal address.
 
 | Endpoint | What it gives | Used for |
 | --- | --- | --- |
-| `/networks/solana/tokens/{mint}/pools` | The token's pools. The one with the most liquidity gives price, liquidity, pool age, 24h and 1h volume, price change, and the hour's and day's counts of buys, sells, buyers and sellers. | The hard rules (liquidity of $50,000 or more, pool age of 7 days or more), the size cap (2% of the pool's liquidity), and the bot's judgement. Also SOL's own move, as market context. |
+| `/networks/solana/tokens/{mint}/pools` | The token's pools. The busiest one (most volume in 24 hours) gives price, liquidity, pool age, 24h and 1h volume, price change, and the hour's and day's counts of buys, sells, buyers and sellers. | The hard rules (liquidity of $50,000 or more, pool age of 7 days or more), the size cap (2% of the pool's liquidity), and the bot's judgement. Also SOL's own move, as market context. |
 | `/networks/solana/pools/{pool}/ohlcv/minute` with `aggregate=5` and `aggregate=15` | 5 and 15 minute candles (2 hours and 24 hours of them). | Judging the call: where the price sits in its 8h and 24h range, the largest 5 minute move. Placing the stop, the target and the alarms. |
 | `/networks/solana/pools/{pool}/trades` | The pool's latest trades (300 at most). | Judging: the largest trades and the dollar split between buys and sells. |
 | `/networks/solana/tokens/{mint}/info` | Symbol, name, holder count, the top 10 holders' share, the CoinGecko coin id. | Judging (how concentrated the holders are). The coin id is how a token is matched to a Phoenix perp market, never the ticker. |
@@ -36,7 +36,7 @@ All token market data comes from CoinGecko's on-chain API (`/api/v3/onchain`, ne
 
 How those feed each decision:
 
-- Judging a call: the tag reader stores the full snapshot with the call. The bot reads it, takes a fresh one, and writes its verdict from the numbers.
+- Judging a call: the tag reader takes the snapshot, stores it with the call, and the quick look judges on it at once. If the quick look likes the call, the bot takes a fresh snapshot before it decides to trade.
 - Sizing: no trade is larger than 2% of the pool's liquidity, and never larger than the fund. Inside that cap the size is the bot's judgement of the call.
 - Stops and targets: set from the candles when the trade opens, then checked against the minute price.
 - Closing: the minute price rings the bot. The bot takes a fresh snapshot and decides to close or to hold and move the alarm.
@@ -44,9 +44,9 @@ How those feed each decision:
 Where the data is credited on the site:
 
 - Home page, under the pot chart in "The people's pot": "Data source: CoinGecko".
-- Every call's page: "Data source: CoinGecko", next to the numbers the call was judged on, with the pool's name and the time they were read.
+- The page of a call on a Solana token: "Data source: CoinGecko", next to the numbers the call was judged on, with the pool's name and the time they were read.
 
-A perp's own price, funding rate and order book are read from Phoenix, not from CoinGecko.
+A perp's own price, funding rate and order book are read from Phoenix, not from CoinGecko. So is everything about an asset traded as a perp alone, such as GOLD, which has no Solana pool.
 
 ## How Solana is used
 
@@ -54,8 +54,8 @@ The app runs on OpenApps with Solana mainnet as its chain. The money is USDC.
 
 - The pot. It sits in the app's treasury wallet on Solana: `2ZhD3pjhvKhe4do8Cvn7T7CgduKMn8zCPKUZCuKVD1zi`. For a trade, money leaves the treasury only under an approval the creator gave, and only into the app's own fund account. (The app's running costs on OpenApps are also paid from the treasury when its credits run low.)
 - The fund account. For a spot trade, the trade's size moves from the treasury into `fund`, an account the app itself owns on chain: `CArRzRJvA7uSC76XRk9r2aqiMo16Lis1NyHb6heeBMJf`. Only the bot's wallet can move it, and only through three kinds of record whose rules are in `policy.json`: a buy (USDC into the token), a sell (the token back into USDC) and a return to the treasury. The return can go to the treasury's address and nowhere else. The swaps go through the platform's swap step, which the platform's guide says routes through Jupiter on mainnet.
-- Perps. The code reads Phoenix perp markets (`functions/lib/phoenix.ts`) and prefers a perp, long or short, at 1x to 3x, when the token has one whose price agrees with spot. No perp has been opened with real money yet: the one try was refused before anything moved. So far every trade has been a spot swap, and a short has never been taken.
-- Shares. A caller's score is kept on chain in three kinds of record, written once and never changed: `pot/official` (everyone's points), `shares/<handle>` (one caller's points) and `wins/<tradeId>` (one winning trade). A win's points are its profit as a part of the whole pot when it closed, in hundredths of a percent: $0.17 made on a $9.86 pot is 1.7, and so is $850 made on $50,000. The rule caps them on chain at (back - stake) x 10000 / pot, counting the pot itself from the USDC the treasury and the fund account hold. It cannot see a perp's collateral or tokens held in other open trades; the agent counts those at their stake, which only lowers the number. The rules check a win against the buy record written when the trade opened, so the caller and the stake are fixed before anyone knows the result. A share is a caller's points over everyone's. A loss adds nothing and takes nothing away.
+- Perps. The code reads Phoenix perp markets (`functions/lib/phoenix.ts`) and prefers a perp, long or short, at 1x to 3x, when the token has one whose price agrees with spot. An asset with a Phoenix perp and no Solana pool (GOLD, BTC) can be called too, and is traded as a perp alone. A perp's margin goes from the treasury, not through the fund account. No perp has been opened with real money yet: the one try was refused before anything moved. So far every trade has been a spot swap, and a short has never been taken.
+- Score. A caller's score is kept on chain in three kinds of record: `pot/official` (everyone's points), `shares/<handle>` (one caller's points) and `wins/<tradeId>` (one winning trade, written once and never changed, which adds its points to the other two). A win's points are its profit as a part of the whole pot when it closed, in hundredths of a percent: $0.17 made on a $9.86 pot is 1.7, and so is $850 made on $50,000. The rule caps them on chain at (back - stake) x 10000 / pot, counting the pot itself from the USDC the treasury and the fund account hold. It cannot see a perp's collateral or tokens held in other open trades; the agent counts those at their stake, which only lowers the number. The rules check a win against the buy record written when the trade opened, so the caller and the stake are fixed before anyone knows the result. At the goal the pot is split by score: a caller's part is their points over everyone's. Until then the site shows scores only, never a percent of the pot or a dollar amount for a person. A loss adds nothing and takes nothing away. The first win (ETCHY) was recorded under an older sum, its gain on the stake, and was restated once on chain to the same 1.7.
 - The payout is a self-serve withdrawal from a locked account. The goal record can be written only when the treasury alone holds $100,000 in USDC, counted on chain, with the fund account empty and no trade counted open. Then the creator approves one move of the pot from the treasury into the `payout` account. Money leaves `payout` two ways only: a handle's owner withdraws their own share on the site, once, with the wallet they claimed the handle with (the rule works out the amount from their points; nobody types an amount or an address), or it goes back to the treasury. The bot cannot pay a caller. After the goal the rules refuse every new buy, trade and win.
 
 What the chain does not hold: the verdicts, the trade records the site shows, and prices are app data, not on-chain records. Money in the treasury itself moves by the platform's approvals, not by the app's rules.
@@ -63,13 +63,13 @@ What the chain does not hold: the verdicts, the trade records the site shows, an
 ## How a call flows
 
 1. Someone on X tags @trycommunist with a trade ("long $SOL, it's cooking"), or tags it in a reply under someone's thesis. No sign-in is needed.
-2. The tag reader (`functions/readMentions.ts`) runs every minute. It reads the new tags and works out the token and the direction: code reads the plainest tags, an AI step reads the rest. It never guesses. Unsure means it asks.
-3. Checks in code, the hard rules: the token needs $50,000 of liquidity and a pool 7 days old, a short needs a perp market, the fund needs cash, and daily caps stop a flood of tags. A call that fails is dropped with a reply that says why.
-4. A call that passes gets a quick look in the same function, at once (`functions/lib/judge.ts`): one AI call on the market numbers just read, and the reply is posted the moment it is judged. A no ends there, with the full reasons on the call's page. A yes is not a trade: the reply says the bot likes the call and is sizing it up, never that it bought. A burst of tags is read and judged side by side, so nobody queues.
-5. A liked call rings the bot. The bot is the app's AI agent. It looks closer on fresh numbers. If it takes the call it picks the size, the stop, the target and the time limit (48 hours at most), moves that money into the fund account and buys.
+2. The tag reader (`functions/readMentions.ts`) runs every minute. It reads the new tags and works out the token and the direction: code reads the plainest tags, an AI step reads the rest, on Claude Sonnet 5.5, the same model as the quick look. It never guesses. Unsure means it asks. A post that names several tokens is read as one call, and at most two trades come from it. A tag that is not a call may get one line back: a roast, or a straight answer to a real question.
+3. Checks in code, the hard rules: the token needs $50,000 of liquidity and a pool 7 days old, a short needs a perp market, a perp traded alone needs $50,000 of open interest and 7 days listed, the fund needs cash, and daily caps stop a flood of tags. A call that fails is dropped with a reply that says why.
+4. A call that passes gets a quick look in the same function, at once (`functions/lib/judge.ts`): one AI call on the market numbers just read, and the reply is posted the moment it is judged. Its brief is one question: does this trade make money from here, not is the tweet true. No single signal is required, a read that comes out against the trade is a no, and it sees the bot's own notes from its latest closed trades. A no ends there, with the full reasons on the call's page. A yes is not a trade: the reply says the bot likes the call and is sizing it up, never that it bought. A burst of tags is read and judged side by side, so nobody queues.
+5. A liked call rings the bot. The bot is the app's AI agent. It looks closer on fresh numbers, under the same brief. If it takes the call it picks the size, the stop, the target and the time limit (48 hours at most), then opens the trade: a spot buy through the fund account, or a perp from the treasury at 1x to 3x.
 6. It replies once more: what it did, or that it passes after all and why, in one line. So nobody hears "I'm in" and then "no". Every reply first passes a check in code (`functions/lib/voice.ts`, `functions/checkReply.ts`): no links, no promises, never "bought" before the buy. The site shows the same three states: liked and sizing, taken, or passed.
-7. The trade watcher prices every open trade each minute and rings the bot at an alarm, the stop, the target or the time limit. The bot sells, writes the result, and sends everything back to the treasury.
-8. A win adds its profit, as a percent of the whole pot, to the caller's score, on chain. A loss adds nothing. The bot replies once more at the close. To withdraw at the goal, a caller signs in on the site and connects X, which claims their handle.
+7. The trade watcher prices every open trade each minute and rings the bot at an alarm, the stop, the target or the time limit. The bot closes the trade, writes the result and a short note on what it would read differently, and everything goes back to the treasury.
+8. A win adds its profit, as a percent of the whole pot, to the caller's score, on chain. A loss adds nothing. The bot replies once more at the close, and on a win it attaches a picture of the call as a newspaper front page (`functions/card.ts`). To withdraw at the goal, a caller signs in on the site and connects X, which claims their handle.
 
 ## Setup
 
@@ -114,9 +114,9 @@ All of the code was written by the app's own AI agent on OpenApps, steered by th
 ## Risks
 
 - This is real money on Solana mainnet. The pot can lose all of it.
-- Nothing here is financial advice, and nobody is promised a return. A share is worth nothing unless the pot reaches $100,000.
-- The pot is small. It holds about $10 today.
-- The bot is an AI. It can be wrong, and it has been: both trades so far lost.
+- Nothing here is financial advice, and nobody is promised a return. A score is worth nothing unless the pot reaches $100,000.
+- The pot is small. It holds about $101 today.
+- The bot is an AI. It can be wrong, and it has been: three of its four trades so far lost.
 - Stops are checked once a minute. They are not orders resting on an exchange, so a fast move can pass a stop before it is seen.
 - Perps and leverage (3x at most) are built but have never run with real money.
 - A caller can withdraw at the goal only after claiming their X handle on the site. An unclaimed handle's part waits in the payout account for its owner, unless the creator has it sent back to the treasury.
