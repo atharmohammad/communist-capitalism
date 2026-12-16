@@ -220,6 +220,7 @@
       "ticks": "String?",
       "rangAt": "UInt?",
       "rangFor": "String?",
+      "market": "String?",
       "openedAt": "UInt!",
       "closedAt": "UInt?"
     },

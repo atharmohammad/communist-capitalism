@@ -1,7 +1,7 @@
 // Market numbers for one Solana token, from CoinGecko's onchain API.
 // One object per token: what the bot stores with a call and reads again before a trade.
 
-import { MAX_LEVERAGE, perpCandles, perpVenue, phoenixVenue, sizePerp, type PerpCandle, type PhoenixVenue } from "./phoenix"
+import { MAX_BASIS_PCT, MAX_LEVERAGE, perpCandles, perpVenue, phoenixVenue, sizePerp, type PerpCandle, type PhoenixVenue } from "./phoenix"
 
 export const RULES = {
   liquidityFloorUsd: 50_000,
@@ -130,6 +130,59 @@ function rangePos(cs: Candle[], price: number): number | null {
 }
 
 export type Market = Record<string, any>
+
+// ---- CoinGecko's coin endpoints: an asset with a Phoenix perp and no Solana pool (BTC, GOLD) ----
+
+const COIN_SOURCES: Source[] = [
+  { base: "https://pro-api.coingecko.com/api/v3", header: "x-cg-pro-api-key" },
+  { base: "https://api.coingecko.com/api/v3", header: "x-cg-demo-api-key" },
+]
+
+/**
+ * The CoinGecko coin a Phoenix market's own id stands for, or null when there is no honest one.
+ * Crypto: the coin itself. Gold: CoinGecko has no price for raw gold, so the gold token Phoenix names is a stand-in and
+ * is always said to be one. Stocks and funds: the ids Phoenix gives are thin tokenized copies, not the share, so none.
+ */
+export function coinMatch(venue: { symbol?: string; assetClass?: string | null; coinGeckoId?: string | null }): { id: string; standInFor: string | null } | null {
+  const id = venue.coinGeckoId
+  if (!id) return null
+  if (venue.assetClass === "crypto") return { id, standInFor: null }
+  if (venue.symbol === "GOLD" && (id === "tether-gold" || id === "pax-gold")) return { id, standInFor: "gold" }
+  return null
+}
+
+export type CoinQuote = { id: string; symbol: string | null; name: string | null; standInFor: string | null; priceUsd: number; change: { h1: number | null; h24: number | null }; volume24hUsd: number | null; updatedAt: number | null }
+
+/** One row of `/coins/markets` as the snapshot keeps it, or null when it is not the coin asked for or has no price. */
+export function coinRow(raw: any, match: { id: string; standInFor: string | null }): CoinQuote | null {
+  const c = (Array.isArray(raw) ? raw : []).find((x: any) => x?.id === match.id)
+  const usd = num(c?.current_price)
+  if (!c || usd == null || usd <= 0) return null
+  const updated = Date.parse(c.last_updated ?? "")
+  return {
+    id: match.id,
+    symbol: c.symbol ? String(c.symbol).toUpperCase() : null,
+    name: c.name ?? null,
+    standInFor: match.standInFor,
+    priceUsd: sig(usd)!,
+    change: { h1: round(num(c.price_change_percentage_1h_in_currency)), h24: round(num(c.price_change_percentage_24h_in_currency)) },
+    volume24hUsd: round(num(c.total_volume), 0),
+    updatedAt: Number.isFinite(updated) ? Math.floor(updated / 1000) : null,
+  }
+}
+
+async function coinQuote(match: { id: string; standInFor: string | null }, key: string | null): Promise<CoinQuote | null> {
+  let last = "no source"
+  // The plan's own address first; without a key, the public address.
+  for (const source of key ? COIN_SOURCES : [{ base: COIN_SOURCES[1].base }]) {
+    const headers: Record<string, string> = { accept: "application/json" }
+    if ("header" in source && source.header && key) headers[source.header] = key
+    const res = await fetch(`${source.base}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(match.id)}&price_change_percentage=1h,24h`, { headers, signal: AbortSignal.timeout(8000) })
+    if (res.ok) return coinRow(await res.json(), match)
+    last = String(res.status)
+  }
+  throw new Error("coin_unavailable: " + last)
+}
 
 /** The pool with the most volume in the last 24 hours; between equals, the one holding more. */
 export function busiestPool(list: any[]): any | null {
@@ -299,15 +352,24 @@ const changePct = (cs: PerpCandle[], price: number, secondsBack: number, nowSeco
 }
 
 /**
- * Everything the bot looks at for an asset traded as a perp alone, in the shape of `marketData`, read from Phoenix
- * itself. There is no pool, so the hard rules are read on the perp market: $50k of open interest where a pool needs
+ * Everything the bot looks at for an asset traded as a perp alone, in the shape of `marketData`. The asset's own price,
+ * moves and 24 hour volume are CoinGecko's (`coin`), by the CoinGecko id Phoenix gives. The perp's price, funding, open
+ * interest, book and candles are Phoenix's: CoinGecko's coin candles are 30 minutes at the finest, too coarse here.
+ * The two prices are checked against each other, and more than 5% apart the perp is not traded. `coin` is null when
+ * CoinGecko has no honest match or did not answer (`missing` says which). There is no pool, so the hard rules are read on the perp market: $50k of open interest where a pool needs
  * $50k of liquidity, the market listed for 7 days where a pool needs 7 days of age, and a position of at most 2% of
  * the order book's depth on its side. There are no buyer and seller wallet counts: `missing` says so.
  */
-export async function perpMarket(symbol: string, fundUsd: number | null): Promise<Market> {
+export async function perpMarket(symbol: string, fundUsd: number | null, key: string | null): Promise<Market> {
   const venue = await perpVenue(symbol, RULES.poolDepthShare)
   if (!venue) throw new Error("not_found")
-  const [c5, c15, days] = await Promise.all([perpCandles(symbol, "5m", 24), perpCandles(symbol, "15m", 96), perpCandles(symbol, "1d", 9)])
+  const match = coinMatch({ symbol, assetClass: venue.assetClass, coinGeckoId: venue.coinGeckoId })
+  const [c5, c15, days, coin] = await Promise.all([
+    perpCandles(symbol, "5m", 24),
+    perpCandles(symbol, "15m", 96),
+    perpCandles(symbol, "1d", 9),
+    match ? coinQuote(match, key).catch(() => null) : null,
+  ])
   const nowSeconds = Math.floor(Date.now() / 1000)
   const price: number = venue.priceUsd
   const mark = (cs: PerpCandle[], period: number) =>
@@ -327,14 +389,20 @@ export async function perpMarket(symbol: string, fundUsd: number | null): Promis
   const side = (book: number | null) => (book == null ? null : maxByFund == null ? book : Math.min(book, maxByFund))
   const maxLong = side(venue.maxLongUsd ?? null)
   const maxShort = side(venue.maxShortUsd ?? null)
-  const { raw: _raw, ...phoenix } = venue
-  Object.assign(phoenix, { listed: true, priceAgrees: true, basisPct: null, perpOnly: true })
+  const { raw: _raw, coinGeckoId: _id, ...phoenix } = venue
+  // null: there was nothing to check the perp's price against. Only a real disagreement stops a trade.
+  const basisPct = coin ? round(((price - coin.priceUsd) / coin.priceUsd) * 100, 2) : null
+  const priceAgrees = basisPct == null ? null : Math.abs(basisPct) <= MAX_BASIS_PCT
+  const ok = liqOk && ageOk && venue.open && priceAgrees !== false
+  Object.assign(phoenix, { listed: true, priceAgrees, basisPct, perpOnly: true })
   return {
     mint: perpMint(symbol),
     perpOnly: true,
     symbol,
     name: venue.name ?? symbol,
     at: nowSeconds,
+    coin,
+    // The perp's own price and moves: what a trade here is opened and closed at.
     price: {
       usd: sig(price),
       change: { m5: changePct(c5, price, 300, nowSeconds), m15: changePct(c5, price, 900, nowSeconds), h1: changePct(c15, price, 3600, nowSeconds), h6: changePct(c15, price, 21_600, nowSeconds), h24: changePct(c15, price, 85_500, nowSeconds) },
@@ -359,15 +427,16 @@ export async function perpMarket(symbol: string, fundUsd: number | null): Promis
       liquidity: { pass: liqOk, value: oi, floor: RULES.liquidityFloorUsd, of: "open interest" },
       poolAge: { pass: ageOk, days: ageDays, floor: RULES.minPoolAgeDays, of: "perp market" },
       open: venue.open,
+      priceAgrees,
       maxSizeUsd: maxLong == null || maxShort == null ? (maxLong ?? maxShort) : Math.min(maxLong, maxShort),
       maxSizeByPoolUsd: null,
       maxSizeByFundUsd: maxByFund,
       maxLeverage: RULES.maxLeverage,
-      pass: liqOk && ageOk && venue.open,
+      pass: ok,
       long: { venue: "phoenix", maxSizeUsd: maxLong },
-      short: { pass: liqOk && ageOk && venue.open && (maxShort ?? 0) > 0, venue: "phoenix", maxSizeUsd: maxShort, maxSizeByPerpBookUsd: venue.maxShortUsd ?? null },
+      short: { pass: ok && (maxShort ?? 0) > 0, venue: "phoenix", maxSizeUsd: maxShort, maxSizeByPerpBookUsd: venue.maxShortUsd ?? null },
     },
-    missing: ["trades.hour", "trades.buyers", "token.top10Share", "context"],
-    source: "phoenix",
+    missing: ["trades.hour", "trades.buyers", "token.top10Share", "context", ...(match && !coin ? ["coin"] : [])],
+    source: coin ? "coingecko+phoenix" : "phoenix",
   }
 }

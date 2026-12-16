@@ -128,6 +128,8 @@ export type Trade = {
   ticks?: string | null
   openedAt: number
   closedAt?: number | null
+  /** The market as read right before the trade, in the shape of a call's `market`. Missing on trades before 2026-12-16. */
+  market?: string | null
 }
 
 /** Who linked an X handle. `imageUrl` is their X picture, saved when they open the site with X connected. */

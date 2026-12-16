@@ -4,8 +4,10 @@
 
 export type Receipt = { endpoint: string; from: "CoinGecko" | "Phoenix"; rows: [label: string, value: string][] }
 export type Receipts = {
-  /** Who the numbers are credited to. A perp traded alone has no Solana pool, so all of its numbers are Phoenix's. */
-  source: "CoinGecko" | "Phoenix"
+  /** Who the numbers are credited to. A perp traded alone has no Solana pool: its own numbers are Phoenix's, and the asset's are CoinGecko's when the snapshot holds them. */
+  source: "CoinGecko" | "Phoenix" | "CoinGecko and Phoenix"
+  /** The coin whose numbers stand in for an asset CoinGecko has no price for (a gold token for gold). */
+  standIn: { coin: string; for: string } | null
   symbol: string | null
   pool: string | null
   busiest: boolean
@@ -126,8 +128,17 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
   if (m.perpOnly) {
     const symbol = String(m.symbol ?? "")
     const market = m.perpMarket ?? {}
+    const coin = m.coin
+    if (coin?.id) {
+      add("CoinGecko", `/coins/markets?ids=${coin.id}`, [
+        row(coin.standInFor ? `Price of ${coin.name ?? coin.id}` : "Price", isNum(coin.priceUsd) ? coin.priceUsd : null, price),
+        row("Price change", moves(coin.change), (v) => v),
+        row("Volume, 24 hours, all exchanges", coin.volume24hUsd, whole),
+        row("Perp price against this one", isNum(p?.basisPct) ? p.basisPct : null, pct),
+      ])
+    }
     add("Phoenix", `/v1/market/${symbol}/stats/latest`, [
-      row("Price", isNum(m.price?.usd) ? m.price.usd : null, price),
+      row("Perp price", isNum(m.price?.usd) ? m.price.usd : null, price),
       row("Open interest", market.openInterestUsd, whole),
       row("Volume, 24 hours", market.volume24hUsd, whole),
       row("Funding", funding, (v) => v),
@@ -172,7 +183,8 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
   }
   if (!groups.length) return null
   return {
-    source: m.perpOnly ? "Phoenix" : "CoinGecko",
+    source: !m.perpOnly ? "CoinGecko" : groups.some((g) => g.from === "CoinGecko") ? "CoinGecko and Phoenix" : "Phoenix",
+    standIn: m.perpOnly && m.coin?.standInFor ? { coin: String(m.coin.name ?? m.coin.id), for: String(m.coin.standInFor) } : null,
     symbol: typeof m.symbol === "string" ? m.symbol.replace(/^\$/, "") : null,
     pool: typeof m.pool?.name === "string" ? m.pool.name : null,
     busiest: m.pool?.pickedBy === "volume24h",

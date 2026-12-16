@@ -98,7 +98,7 @@ export async function perpVenue(symbol: string, depthShare: number): Promise<(Ph
   // Commodities and stocks keep hours. Outside them the market is not traded here.
   const hours = market.commodityMetadata ?? market.equityMetadata ?? null
   const open = !hours || ((hours.status ?? "active") === "active" && hours.isAfterHours !== true && hours.isReopen !== true)
-  return { ...venue, name: String(market.metadata?.name ?? symbol), assetClass: market.metadata?.assetClass ?? null, open, raw: market }
+  return { ...venue, name: String(market.metadata?.name ?? symbol), assetClass: market.metadata?.assetClass ?? null, coinGeckoId: market.metadata?.coinGeckoId ?? null, open, raw: market }
 }
 
 export type PerpCandle = { t: number; o: number; h: number; l: number; c: number; v: number; trades: number }

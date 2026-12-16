@@ -9,9 +9,11 @@ from that record and the call, never typed. Entry price = stake / tokens receive
 489.68562, not base units). It writes, in one batch: the trade (`open`), the call (`taken`, a short verdict that keeps
 the quick look's reasons), the totals, the caller's count and the doorbell as handled.
 The full verdict is written right after the reply, with `openapps data set` on the call: the reply does not wait for it.
+The market look.py read before the buy is saved on the trade as `market`, the second read the call's page shows. A read
+of another token, or one made after the buy, is never saved: the trade is recorded without it and the output says so.
 `--second` is the second leg of a call with two (`t-<postId>-2`).
 """
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 
 APP = "9d975d710234fd0e52829af6"
 a = sys.argv[1:]
@@ -73,6 +75,17 @@ trade = {
     "entryPrice": entry, "stop": stop, "target": target, "alarmLow": alarm_low, "alarmHigh": alarm_high, "deadline": opened + int(hours * 3600),
     "openedAt": opened, "openRef": f"fundbuys/{trade_id}",
 }
+second_read = None
+look = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"look-{call_id}-{buy['mint']}.json")
+try:
+    m = json.load(open(look))
+    if m.get("mint") == buy["mint"] and m.get("at") and m["at"] <= opened:
+        second_read = json.dumps(m, separators=(",", ":"), ensure_ascii=False)
+except Exception:
+    pass
+if not second_read:
+    print(f"WARNING: no market read from before the buy at {look}: the trade is recorded without its second read", file=sys.stderr)
+trade["market"] = second_read
 trade = {k: v for k, v in trade.items() if v is not None}
 verdict = (
     f"Taken. {reason}\n\nHow it was bought: ${stake:.2f} became {tokens:g} {trade.get('token')} at {time.strftime('%H:%M', time.gmtime(opened))} UTC, in at ${entry:g}. "

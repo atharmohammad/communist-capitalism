@@ -11,7 +11,7 @@ export default async function (args: { mint?: string; perp?: string; fundUsd?: n
   try {
     const mint = String(args?.mint ?? "").trim()
     const perpOnly = String(args?.perp ?? "").trim() || perpSymbolOf(mint)
-    const market = perpOnly ? await perpMarket(perpOnly, args?.fundUsd ?? null) : await marketData(mint, usable, args?.fundUsd ?? null)
+    const market = perpOnly ? await perpMarket(perpOnly, args?.fundUsd ?? null, usable) : await marketData(mint, usable, args?.fundUsd ?? null)
     const size = Number(args?.sizeUsd)
     const leverage = clampLeverage(args?.leverage)
     const perp = market.venue?.phoenix?.listed && size > 0 ? { market: market.venue.phoenix.market, symbol: market.venue.phoenix.symbol, ...sizePerp(market.venue.phoenix, size, leverage) } : null

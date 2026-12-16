@@ -38,7 +38,13 @@ check("figures as stored", full.groups[0].rows.slice(0, 4), [["Price", "$0.05362
 
 const perp = receipts(JSON.stringify({ perpOnly: true, symbol: "GOLD", at: T, price: { usd: 3708.9 }, pool: null, perpMarket: { openInterestUsd: 52859 }, venue: { phoenix: { listed: true, funding: { hourlyPct: 0.0631 } } } }))!
 check("a perp alone is never credited to CoinGecko", [perp.source, perp.groups.every((g) => g.from === "Phoenix")], ["Phoenix", true])
+const alone = (coin: unknown, basisPct: number | null) => receipts(JSON.stringify({ perpOnly: true, symbol: "X", at: T, coin, price: { usd: 3681.3 }, pool: null, perpMarket: { openInterestUsd: 52859 }, venue: { phoenix: { listed: true, basisPct } } }))!
+const gold = alone({ id: "tether-gold", name: "Tether Gold", standInFor: "gold", priceUsd: 3663.3, change: { h1: -0.08, h24: -0.46 }, volume24hUsd: 144012804 }, 0.49)
+check("a perp with a coin is credited to both", gold.source, "CoinGecko and Phoenix")
+check("the gold token is named as a stand-in", [gold.standIn, gold.groups[0].endpoint, gold.groups[0].rows[0]], [{ coin: "Tether Gold", for: "gold" }, "/coins/markets?ids=tether-gold", ["Price of Tether Gold", "$3,663.3"]])
+check("the perp's own price stays under Phoenix", [gold.groups[1].from, gold.groups[1].rows[0]], ["Phoenix", ["Perp price", "$3,681.3"]])
+check("no coin, Phoenix only", [alone(null, null).source, alone(null, null).standIn], ["Phoenix", null])
 check("no snapshot, broken snapshot, empty snapshot", [receipts(null), receipts("{"), receipts("{}")], [null, null, null])
 
-console.log(failed ? `${failed} failed` : "ok, 11 checks")
+console.log(failed ? `${failed} failed` : "ok, 15 checks")
 if (failed) process.exit(1)

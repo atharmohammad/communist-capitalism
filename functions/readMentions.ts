@@ -116,9 +116,9 @@ export default async function (_args: unknown, ctx: any) {
   // `ctx.marketData` exists only in the test-chain feed (functions/testFeed.ts), which hands in a snapshot read from
   // the live data source moments before; the platform never sets it.
   const marketOnce = (mint: string): Promise<any> => {
-    // An asset traded as a perp alone ("perp:GOLD") is read from Phoenix itself; a token from its busiest Solana pool.
+    // An asset traded as a perp alone ("perp:GOLD") is read from CoinGecko and Phoenix; a token from its busiest Solana pool.
     const perp = perpSymbolOf(mint)
-    const readIt = () => (ctx.marketData ? ctx.marketData(mint, key, stats?.fundUsd ?? null) : perp ? perpMarket(perp, stats?.fundUsd ?? null) : marketData(mint, key, stats?.fundUsd ?? null))
+    const readIt = () => (ctx.marketData ? ctx.marketData(mint, key, stats?.fundUsd ?? null) : perp ? perpMarket(perp, stats?.fundUsd ?? null, key) : marketData(mint, key, stats?.fundUsd ?? null))
     if (!markets.has(mint)) markets.set(mint, quiet(Promise.resolve().then(readIt)))
     return markets.get(mint)!
   }
@@ -254,7 +254,9 @@ export default async function (_args: unknown, ctx: any) {
       if (market.symbol) leg.token = String(market.symbol)
       if (!market.hardRules?.pass) {
         leg.why = market.perpOnly
-          ? `It fails the hard rules on its perp market: open interest $${market.hardRules?.liquidity?.value ?? "unknown"} against a $50,000 floor, listed ${market.hardRules?.poolAge?.days ?? "unknown"} days against 7${market.hardRules?.open === false ? ", and the market is closed now" : ""}.`
+          ? market.hardRules?.priceAgrees === false
+            ? `The perp's price and CoinGecko's price are ${Math.abs(market.venue?.phoenix?.basisPct ?? 0)}% apart, and above 5% I trust neither.`
+            : `It fails the hard rules on its perp market: open interest $${market.hardRules?.liquidity?.value ?? "unknown"} against a $50,000 floor, listed ${market.hardRules?.poolAge?.days ?? "unknown"} days against 7${market.hardRules?.open === false ? ", and the market is closed now" : ""}.`
           : `It fails the hard rules: ${!market.hardRules?.liquidity?.pass ? `$${market.hardRules?.liquidity?.value ?? "unknown"} of liquidity against a $50,000 floor` : `a pool ${market.hardRules?.poolAge?.days ?? "unknown"} days old against 7`}.`
         continue
       }

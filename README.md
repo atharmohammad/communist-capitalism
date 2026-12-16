@@ -14,13 +14,13 @@ At $100,000 the whole pot is split by score and paid out, and the bot stops.
 ## How to check it in two minutes
 
 1. Open a call the bot took: [long jellyjelly, 2026-12-15](https://www.communistcapitalism.fun/calls/2132856444961829259). It shows the tweet, the bot's replies, its full reasons and the result.
-2. Read "The numbers behind this" under the reasons: the figures stored with the call, each with the CoinGecko endpoint it came from and the time it was read. The bot reads the market a second time before it buys. That second read is not stored, so the page shows the first one and says so.
+2. Read "The numbers behind this" under the reasons: the figures stored with the call, each with the CoinGecko endpoint it came from and the time it was read. The bot reads the market a second time before it buys. That second read was not stored for this trade, so the page shows the first one and says so. Trades from 2026-12-16 on store both, and their pages show both.
 3. See the trade on Solana: [the buy](https://solscan.io/tx/5NhFLYXy8cvfAiM8CxDdwJUYFWrqpAP5bKBMHBPckgU1dsYw366BUAkqe1uh1kph1bcXggEFrSiySBaRsSRQsCqN) ($15.00 into 276.74 jellyjelly), [the sale](https://solscan.io/tx/3eB4vHAuzscqTSFXsDiZFSV3gHSQe9qVsxf7SNTNAsyGH34BJoapceaEnmZ3A9npYTDUraJm2a5j2tqDazaJKCKj) ($15.67 back) and [the return to the pot](https://solscan.io/tx/3XB7w7kWXry3JcRWo5Vdry54AY5ctGJbywUsQHbue94tAUmUmnm4qPrFR1c6L8TC1AnTyFbuPWixY69H7vyySJcN).
 
 ## What we do, by what is judged
 
 - **Usefulness:** anyone on X can have a trade idea checked against live market data and answered with reasons, free and without signing in.
-- **CoinGecko data at work:** six on-chain endpoints. Four feed the verdict on a Solana token, one finds a token by its name, one prices every open trade each minute.
+- **CoinGecko data at work:** seven endpoints. Four feed the verdict on a Solana token, one gives the price and volume of an asset with no Solana pool (BTC, gold), one finds a token by its name, one prices every open trade each minute.
 - **Execution:** live with real money. The bot has bought, watched and closed five trades, and the losses are on the site next to the wins.
 - **Solana:** every buy, sale and return to the pot is a mainnet transaction, and callers' scores are kept on chain, where each win is checked against its own buy record.
 - **Design and demo:** one look throughout, a 1930s newsreel. The home page film explains the idea, and every call has its own page.
@@ -42,7 +42,7 @@ On 2026-12-16 the pot holds $101.65, all in cash: the $101 the creator put in, p
 
 ## How CoinGecko API is used
 
-All market data for Solana tokens comes from CoinGecko's on-chain API (`/api/v3/onchain`, network `solana`). The code is in `functions/lib/market.ts`. The key is read from the app's secret store as `COINGECKO_API_KEY`: the Pro address is tried first, then the Demo address, and with no key the same routes on the keyless GeckoTerminal address.
+Market data for Solana tokens comes from CoinGecko's on-chain API (`/api/v3/onchain`, network `solana`). The code is in `functions/lib/market.ts`. The key is read from the app's secret store as `COINGECKO_API_KEY`: the Pro address is tried first, then the Demo address, and with no key the same routes on the keyless GeckoTerminal address.
 
 | Endpoint | What it gives | Used for |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ All market data for Solana tokens comes from CoinGecko's on-chain API (`/api/v3/
 | `/networks/solana/tokens/{mint}/info` | Symbol, name, holder count, the top 10 holders' share, the CoinGecko coin id. | Judging (how concentrated the holders are). The coin id is how a token is matched to a Phoenix perp market, never the ticker. |
 | `/simple/networks/solana/token_price/{mints}` | The price of every token with an open trade, in one request. | The trade watcher (`functions/watchTrades.ts`), every minute: it saves the price on the trade and rings the bot when a trade reaches an alarm, its stop, its target or its time limit. That is how a close starts. |
 | `/search/pools?network=solana` | Pools matching a name or ticker. | Reading a tag that names a token ("long $WIF") instead of giving its address. If more than one token fits, the bot asks for the address instead of guessing. |
+| `/coins/markets?ids={coin id}` (under `/api/v3`, not on-chain) | The asset's price, its 1h and 24h change, and its 24h volume across exchanges. | Judging an asset with a Phoenix perp and no Solana pool (BTC, HYPE, gold), by the CoinGecko id Phoenix gives for it. The perp's price is checked against this one: more than 5% apart, no trade. |
 
 How those feed each decision:
 
@@ -63,9 +64,13 @@ How those feed each decision:
 Where the data is credited on the site:
 
 - Home page, under the pot chart in "The people's pot": "Data source: CoinGecko".
-- The page of a call on a Solana token: "Data source: CoinGecko", above the numbers stored with the call, each under its endpoint, with the pool's name and the time they were read. A perp traded alone is credited to Phoenix instead.
+- The page of a call on a Solana token: "Data source: CoinGecko", above the numbers stored with the call, each under its endpoint, with the pool's name and the time they were read. A perp traded alone is credited to CoinGecko and Phoenix, each number under the one it came from.
 
-A perp's own price, funding rate and order book are read from Phoenix, not from CoinGecko. So is everything about an asset traded as a perp alone, such as GOLD, which has no Solana pool.
+A perp's own price, funding rate and order book are read from Phoenix, not from CoinGecko. For an asset traded as a perp alone (no Solana pool), the asset's price, moves and volume are CoinGecko's, and so is the check on the perp's price. Three limits:
+
+- Its 5 and 15 minute candles are still Phoenix's. CoinGecko's coin candles are 30 minutes at the finest, too coarse for trades of a few hours.
+- CoinGecko has no price for raw gold. Tether Gold (XAUT), a token backed by gold, stands in, and the call's page says so.
+- Stocks, currencies, silver, copper and oil have no honest CoinGecko match through Phoenix, so they stay on Phoenix alone and are credited to Phoenix.
 
 ## How Solana is used
 

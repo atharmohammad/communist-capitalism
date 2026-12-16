@@ -69,11 +69,13 @@ export function CallDetailPage() {
   const legs = callLegs(c)
   const onSolana = Boolean(c?.mint && !c.mint.startsWith("perp:"))
   const numbers = receipts(c?.market, c?.verdict)
+  // The second read: what the fund manager saw right before it traded, kept on each trade since 2026-12-16.
+  const second = all.map((one) => ({ one, data: receipts(one.market, c?.verdict) })).filter((x) => x.data !== null)
   // What the stored numbers do not cover, said on the page rather than left for a reader to find.
   const numberNotes = !c?.verdict
     ? []
     : [
-        trades.data?.length || (c.likedAt && c.status === "dropped")
+        (trades.data?.length && second.length < all.length) || (c.likedAt && c.status === "dropped")
           ? `The fund manager read the market again before ${trades.data?.length ? "the trade" : "passing"}. That second read was not saved, so it is not shown here: the reasons above quote it.`
           : c.quickVerdict
             ? null
@@ -183,6 +185,13 @@ export function CallDetailPage() {
                   <Numbers data={numbers} notes={numberNotes} />
                 </div>
               ) : null}
+
+              {second.map(({ one, data }) => (
+                <div key={"second" + one.id} className="part">
+                  <div className="lab">The second read, before the trade{all.length > 1 ? `: ${String(one.token).replace(/^\$/, "")}` : ""}</div>
+                  <Numbers data={data!} notes={[]} />
+                </div>
+              ))}
 
               {all.length || onSolana ? (
                 <div className="part">

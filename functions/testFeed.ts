@@ -35,7 +35,7 @@ export default async function (args: { posts?: any[]; lookups?: Record<string, a
       ? {
           marketData: async (mint: string, _key: unknown, fundUsd: number | null) => {
             // An asset traded as a perp alone is read live from Phoenix unless a snapshot is handed in.
-            if (!args.markets![mint] && mint.startsWith("perp:")) return (await import("./lib/market")).perpMarket(mint.slice(5), fundUsd)
+            if (!args.markets![mint] && mint.startsWith("perp:")) return (await import("./lib/market")).perpMarket(mint.slice(5), fundUsd, null)
             if (!args.markets![mint]) throw new Error("not_found")
             return args.markets![mint]
           },

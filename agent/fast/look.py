@@ -4,7 +4,7 @@
   python3 agent/fast/look.py <callId> [--app-id <id>]
 
 Prints the call, the fund's cash, the open trades and a fresh market read (the numbers the verdict needs), and saves
-the whole market answer beside it as $TMPDIR/look-<callId>.json. It reads only; it never writes and never trades.
+the whole market answer beside it as $TMPDIR/look-<callId>-<mint>.json: take.py keeps it on the trade as the second read. It reads only; it never writes and never trades.
 Run it in the same step as the funding move (docs/trading.md, "The fast path"), not after it.
 """
 import json, os, subprocess, sys, time
@@ -63,7 +63,7 @@ for mint in mints:
     m = out.get("market") or out.get("result", {}).get("market") if isinstance(out, dict) else None
     if not m:
         print("MARKET FAILED", json.dumps(out)[:400]); continue
-    path = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"look-{call_id}.json")
+    path = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"look-{call_id}-{str(mint).replace(':', '_')}.json")
     json.dump(m, open(path, "w"))
     print(f"\nMARKET {m.get('symbol')} ({m.get('name')}) {mint} read at {m.get('at')} saved {path}")
     for k, v in m.items():

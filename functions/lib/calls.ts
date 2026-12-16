@@ -119,6 +119,7 @@ export const replies = {
     const r = m?.hardRules
     if (m?.perpOnly) {
       if (r?.open === false) return "No. That market is closed right now, and I don't trade a market that is shut."
+      if (r?.priceAgrees === false) return replies.shortMismatch(m)
       if (r && !r.liquidity?.pass) return `No. That perp market is too thin: I need ${money(r.liquidity?.floor)} of open interest in it before I get in.`
       return `No. That perp market is too new. I don't touch anything listed under ${r?.poolAge?.floor ?? 7} days.`
     }
