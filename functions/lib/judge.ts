@@ -186,7 +186,7 @@ export async function quickJudge(
   const caller = input.caller ?? {}
   const user = [
     `${input.found ? "A public post you found, from an author" : "The call, from a caller"} with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses)${input.found ? `, seen ${input.found.views} times so far` : ""}:`,
-    `"""\n${String(input.text ?? "").slice(0, 600)}\n"""`,
+    `"""\n${String(input.text ?? "").slice(0, input.found ? 1500 : 600)}\n"""`,
     input.thesis ? `It was posted as a reply under this post by ${input.thesis.author}, which the caller points to as the thesis:\n"""\n${input.thesis.text.slice(0, 600)}\n"""` : "",
     `Read as: ${input.direction} ${input.token ?? "the token"}.`,
     `The fund holds $${n(input.fundUsd)} with $${n(input.cashUsd)} of it in cash.`,

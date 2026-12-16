@@ -230,7 +230,7 @@ export async function readTag(
     const bucket = Math.floor(Date.now() / 600_000)
     const out = await opts.ai.run(
       READ_MODEL,
-      { messages: [{ role: "system", content: opts.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: `The post:\n"""\n${text.slice(0, 600)}\n"""` }], max_tokens: 800, temperature: 0 },
+      { messages: [{ role: "system", content: opts.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: `The post:\n"""\n${text.slice(0, opts.found ? 1500 : 600)}\n"""` }], max_tokens: 800, temperature: 0 },
       { idempotencyKey: `readtag:v2:${opts.postId}:${bucket}` },
     )
     answer = parseAnswer(out?.response ?? out?.choices?.[0]?.message?.content)

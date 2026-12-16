@@ -20,6 +20,9 @@ export const PASS_SHARE = 0.7
 /** A pass is only posted about a call this many people have seen. */
 export const MIN_VIEWS_TO_ROAST = 500
 
+/** A trader's own setup often runs long. Tags are read to 600 characters, found posts to this. */
+export const MAX_TEXT = 1500
+
 export type Found = { id: string; handle: string; text: string; postedAt: number; followers: number; views: number }
 
 const SIDE = /\b(longing|longed|shorting|shorted|going (long|short)|(long|short) here|i'?m (long|short)|opened a (long|short)|bought|buying|aping|aped|loaded|loading|accumulating|accumulated|bidding)\b/i
@@ -69,7 +72,7 @@ export function worthReading(timeline: unknown, nowSeconds: number, own: string)
     if (p?.type !== "tweet" || !/^\d{5,25}$/.test(id) || !/^[a-z0-9_]{1,15}$/.test(handle) || handle === own) continue
     if (p.lang !== "en" || p.sensitive === true || (p.conversation_id && String(p.conversation_id) !== id)) continue
     if (!Number.isFinite(postedAt) || nowSeconds - postedAt > MAX_AGE_SECONDS || followers < MIN_FOLLOWERS) continue
-    if (text.length > 600 || !(SIDE.test(text) || text.match(MINT)) || SELLING.test(text)) continue
+    if (text.length > MAX_TEXT || !(SIDE.test(text) || text.match(MINT)) || SELLING.test(text)) continue
     if (!oneToken(text)) continue
     out.push({ id, handle, text, postedAt, followers, views: Number(p.views ?? 0) })
   }
