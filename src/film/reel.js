@@ -3,6 +3,16 @@
 // the same scenes, words and timing. Only the wrapper is new: it takes gsap as an import, starts on mount and stops cleanly.
 import gsap from "gsap"
 
+/** Writes the two lines on the parade's banner. Only a number off the record may go here. */
+export function setBanner(line, figure) {
+  var a = document.getElementById('bannerLine'), b = document.getElementById('bannerFigure');
+  if (!a || !b) return;
+  a.textContent = line;
+  b.textContent = figure;
+  b.removeAttribute('textLength');
+  try { var m = +b.getAttribute('data-max'); if (b.getComputedTextLength() > m) { b.setAttribute('textLength', m); b.setAttribute('lengthAdjust', 'spacingAndGlyphs') } } catch (e) {}
+}
+
 export function startReel() {
 var START=0; // seconds into the reel to start from
 var K='#0b0a09',D='#2b2926',M='#6e6a62',L='#b8b3a5',W='#ece7d8',R='#d3281c';
@@ -95,7 +105,7 @@ $('#s3rays').innerHTML=rays(800,700,16,'#ece7d8',.3);
   var t4=680-.1125*420-72-96-38, t6=680-.1125*940-72-172-38;
   h+='<g id="bannerWrap"><line x1="420" y1="'+t4.toFixed(0)+'" x2="420" y2="104" stroke="'+K+'" stroke-width="8"/><line x1="940" y1="'+t6.toFixed(0)+'" x2="940" y2="104" stroke="'+K+'" stroke-width="8"/>'+
     '<g id="banner"><rect x="420" y="110" width="520" height="134" fill="'+R+'" stroke="'+K+'" stroke-width="6"/><rect x="432" y="122" width="496" height="110" fill="none" stroke="#fff" stroke-width="2"/>'+
-    '<text x="680" y="156" text-anchor="middle" font-size="24" letter-spacing="5" fill="#fff">OUR TRADE IS UP</text><g id="pct"><text x="680" y="225" text-anchor="middle" font-size="76" fill="#fff" data-max="440">+31.4%</text></g></g></g>';
+    '<text x="680" y="156" text-anchor="middle" font-size="24" letter-spacing="5" fill="#fff" id="bannerLine">THE GOAL</text><g id="pct"><text x="680" y="225" text-anchor="middle" font-size="76" fill="#fff" data-max="440" id="bannerFigure">$100,000</text></g></g></g>';
   $('#march').innerHTML=h;
   h='';for(var i=0;i<11;i++)h+=rb(60+i*150,822+(i%2)*10,.85,K,'#4a4743',K);
   $('#s3crowd').innerHTML=h;
