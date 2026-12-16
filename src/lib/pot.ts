@@ -12,17 +12,24 @@ export function openPnl(t: Trade): number | null {
 /**
  * The pot right now: the cash plus every open trade at its last price. The watcher saves prices every minute,
  * so this moves between the fund manager's own updates of the recorded total.
+ * `open` is every trade whose money is not back in the cash yet, a sale still landing included. While that list has
+ * not loaded (null or undefined), the recorded total stands in: cash alone would leave out the open trade.
  */
-export function potNow(stats: Stats | null | undefined, open: Trade[]): number | null {
+export function potNow(stats: Stats | null | undefined, open: Trade[] | null | undefined): number | null {
   if (!stats) return null
-  if (stats.cashUsd == null) return stats.fundUsd ?? null
+  if (stats.cashUsd == null || !open) return stats.fundUsd ?? null
   return stats.cashUsd + open.reduce((sum, t) => sum + (t.sizeUsd ?? 0) + (openPnl(t) ?? 0), 0)
 }
 
+/** The trades whose money is not back in the cash yet: open, or sold with the result still to be written. Nothing while the list has not loaded. */
+export function inTrades(trades: Trade[] | null | undefined): Trade[] | null {
+  return trades ? trades.filter((t) => t.status === "open" || t.status === "closing") : null
+}
+
 /** What the pot started with: everything put in. It is what the pot holds now, less everything trading has made or lost. */
-export function potStart(stats: Stats | null | undefined, open: Trade[]): number | null {
+export function potStart(stats: Stats | null | undefined, open: Trade[] | null | undefined): number | null {
   const now = potNow(stats, open)
-  if (now == null) return null
+  if (now == null || !open) return null
   const unrealised = open.reduce((sum, t) => sum + (openPnl(t) ?? 0), 0)
   return now - unrealised - (stats?.realisedUsd ?? 0)
 }

@@ -13,7 +13,7 @@ import { UserButton } from "@/components/user-button"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
 import { BOT_HANDLE, OFFICIAL, type Bot, type Stats, type Trade } from "@/lib/data"
-import { potNow } from "@/lib/pot"
+import { inTrades, potNow } from "@/lib/pot"
 
 export function useTradesByCall() {
   const trades = useLive<Trade[]>("trades", { sort: { openedAt: -1 }, limit: 200 })
@@ -33,7 +33,8 @@ export function Home() {
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const { byCall, data: trades, loading: tradesLoading, error: tradesError } = useTradesByCall()
   const live = useMemo(() => pickTrades(trades), [trades])
-  const pot = stats.error ? null : potNow(stats.data, live.open)
+  const held = useMemo(() => inTrades(trades), [trades])
+  const pot = stats.error ? null : potNow(stats.data, held)
   const stopped = !!stats.data?.goalReachedAt
 
   return (
@@ -64,7 +65,7 @@ export function Home() {
             <div className="kick">Reel 3. Production report.</div>
             <h2>The people's pot</h2>
             <p className="lede">One pot of real money. Everyone can see it. The bot is the only one who can spend it. <Link to="/bot" className="underline underline-offset-4">Rules and full record.</Link></p>
-            {stats.error ? <p className="empty">This did not load. Check your connection and reload the page.</p> : <PotReport stats={stats.data} open={live.open} loading={stats.loading} />}
+            {stats.error ? <p className="empty">This did not load. Check your connection and reload the page.</p> : <PotReport stats={stats.data} open={held} loading={stats.loading} />}
           </div>
         </section>
 

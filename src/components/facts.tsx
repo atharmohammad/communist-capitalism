@@ -25,7 +25,7 @@ export function Facts({ pot, className = "" }: { pot?: number | null; className?
   const own = pot === undefined
   const stats = useLive<Stats>(`stats/${OFFICIAL}`)
   const open = useLive<Trade[]>(own ? "trades" : null, { filter: { status: "open" }, limit: 50 })
-  const mine = useMemo(() => (stats.error ? null : potNow(stats.data, open.data ?? [])), [stats.data, stats.error, open.data])
+  const mine = useMemo(() => (stats.error ? null : potNow(stats.data, open.data)), [stats.data, stats.error, open.data])
   const shown = own ? mine : pot
   const calls = useCallCount(stats.data)
   return (

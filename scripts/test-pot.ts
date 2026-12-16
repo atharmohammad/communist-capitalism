@@ -1,6 +1,6 @@
 // Checks the pot's sums: money the creator puts in raises "started with" and is never a gain or a win.
-// Run: node --experimental-strip-types scripts/test-pot.ts
-import { afterDeposit, potNow, potStart } from "../src/lib/pot.ts"
+// Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-pot.ts
+import { afterDeposit, inTrades, potNow, potStart } from "../src/lib/pot.ts"
 
 let bad = 0
 const near = (a: number | null, b: number) => a != null && Math.abs(a - b) < 1e-6
@@ -29,6 +29,12 @@ check("open trade up $2: started with $80", near(potStart(mid, open), 80), potSt
 check("open trade up $2: the pot holds $82", near(potNow(mid, open), 82))
 const mid2 = afterDeposit(mid, 50)
 check("then $50 in: started with $130, still up $2", near(potStart(mid2, open), 130) && near(potNow(mid2, open)! - potStart(mid2, open)!, 2))
+
+// The header showed the cash alone while the list of trades was still loading.
+check("trades not loaded: the recorded total, never the cash alone", near(potNow(mid, undefined), 82) && potStart(mid, undefined) === null)
+check("trades loaded, none open: the cash", near(potNow(mid, []), 60))
+const landing = inTrades([trade({ sizeUsd: 20, entryPrice: 1, exitPrice: 1.1, status: "closing" }), trade({ sizeUsd: 9, entryPrice: 1, exitPrice: 2, status: "closed", pnlUsd: 9 })])
+check("sold, result not written yet: still counted, a closed one is not", landing?.length === 1 && near(potNow(mid, landing), 82), potNow(mid, landing))
 
 // A win, by contrast, moves the pot and not the start.
 const won = { ...topped, cashUsd: topped.cashUsd! + 5, fundUsd: topped.fundUsd! + 5, realisedUsd: topped.realisedUsd! + 5, wins: 1 }

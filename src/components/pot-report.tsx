@@ -123,12 +123,12 @@ function railAt(pot: number): number {
 }
 
 /** The people's pot: the live total, its real line, the road to $100,000 and four figures. */
-export function PotReport({ stats, open, loading }: { stats: Stats | null | undefined; open: Trade[]; loading: boolean }) {
+export function PotReport({ stats, open, loading }: { stats: Stats | null | undefined; open: Trade[] | null; loading: boolean }) {
   // The newest closed trades carry the line's past; the newest calls are its marks.
   const closed = useLive<Trade[]>("trades", { filter: { status: "closed" }, sort: { closedAt: -1 }, limit: 100 })
   const calls = useLive<Call[]>("calls", { sort: { createdAt: -1 }, limit: MARKS + 1 })
   const callers = useLive<Caller[]>("callers", { limit: 500 })
-  const all = useMemo(() => [...(closed.data ?? []), ...open], [closed.data, open])
+  const all = useMemo(() => [...(closed.data ?? []), ...(open ?? [])], [closed.data, open])
   const now = potNow(stats, open)
   const start = potStart(stats, open)
   const comrades = (callers.data ?? []).filter((c) => (c.calls ?? 0) > 0 || (c.score ?? 0) > 0).length
