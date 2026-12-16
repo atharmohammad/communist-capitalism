@@ -58,7 +58,7 @@ A call that passes the hard rules is judged in the reader at once: one AI call (
 `doorbells` rings the agent. Read `kind`:
 
 - `calls`: read every call whose `status` is `liked` or `new`. Look closer on a fresh `marketData`, then set `taken` (with the trade) or `dropped`, with the full `verdict`. Reply once more: what you did, or that you pass and why in one line. On a liked call save it as `followReplyId`, `followReplyText`.
-- `found`: passes on calls the bot found, to be posted. Steps: docs/trading.md.
+- `found`: a pass to post now. Steps: docs/trading.md.
 - `alarm`: a trade reached an alarm, stop, target or time limit. Decide: close, or hold and move the alarm.
 - `reader`: the tag reader failed three reads. `botstate/reader` says why.
 

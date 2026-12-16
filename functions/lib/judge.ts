@@ -65,7 +65,7 @@ const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, 
 - One line, one or two short sentences, under 120 characters in all, shorter is better. Say clearly that you pass, with the word "no", "nah" or "pass".
 - Never name them or say anything about who they are: no handle, no name, no follower count, no job. "You" is fine when it is about the trade. Never quote more than three of their words.
 - At most one number, and only when it is the joke. No links, no @, no addresses, no hashtags, no cashtag sign, no emoji, no long dashes. No advice. Never promise a return.
-- Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "Paying rent by the hour to hold this. Nah."
+- Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "I have seen parking tickets with a better entry. Nah."
 
 post: whether that line goes out. You judge many calls and post few: the bot's page is there to be read. true only when the line is properly funny on its own and lands on something specific in this trade, so that a stranger scrolling past would laugh. false for a plain no, a line that could sit under any trade, or a call too dull to bring up. Be honest about your own line, neither shy nor kind. When take is true, false. This never changes take: the trade is judged first, on the numbers alone.`
 
@@ -180,7 +180,7 @@ function parse(raw: unknown): { take: boolean; reasons: string; reply: string; p
  */
 export async function quickJudge(
   ai: any,
-  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[]; found?: { handle: string; views: number } },
+  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[]; found?: { handle: string; views: number; /** Its last lines, newest first. */ lines?: string[] } },
 ): Promise<Quick | { failed: string }> {
   if (!ai?.run) return { failed: "no_ai" }
   const caller = input.caller ?? {}
@@ -192,6 +192,7 @@ export async function quickJudge(
     `The fund holds $${n(input.fundUsd)} with $${n(input.cashUsd)} of it in cash.`,
     `The market numbers, read moments ago:\n${JSON.stringify(brief(input.market))}`,
     notesBlock(input.notes),
+    input.found?.lines?.length ? `The last lines you posted. Never use the same joke or the same target again (a second line about funding or rent is a repeat):\n${input.found.lines.map((l) => `- ${l}`).join("\n")}` : "",
   ].filter(Boolean).join("\n\n")
   let out: any
   try {

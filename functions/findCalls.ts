@@ -38,8 +38,10 @@ export default async function (args: { dry?: boolean }, ctx: any) {
   const ai = counter(db, "ai", AI_READS_PER_DAY)
   const marketReads = counter(db, "market", MARKET_READS_PER_DAY)
   const judges = counter(db, "foundjudged", JUDGED_PER_DAY)
+  const ours = await list("calls", { filter: { found: true }, sort: { createdAt: -1 }, limit: 60 })
+  const lines = ours.map((c) => c.replyText || c.draft).filter(Boolean).slice(0, 10)
   // What went out today, read from the calls themselves: a like the agent refused without a post is not a post.
-  const today = (await list("calls", { filter: { found: true }, sort: { createdAt: -1 }, limit: 60 })).filter((c) => (c.createdAt ?? 0) >= t - (t % 86_400))
+  const today = ours.filter((c) => (c.createdAt ?? 0) >= t - (t % 86_400))
   const passes = today.filter((c) => c.status === "dropped" && (c.replyId || c.draft)).length
   const room = perDay - passes - today.filter((c) => c.status !== "dropped").length
   const passRoom = Math.min(room, Math.floor(perDay * PASS_SHARE) - passes)
@@ -117,7 +119,7 @@ export default async function (args: { dry?: boolean }, ctx: any) {
     await Promise.all(
       picked.map(async (p) => {
         const caller = (await read(`callers/${p.post.handle}`)) ?? {}
-        const quick = await quickJudge(ctx.ai, { postId: `found-${p.post.id}`, text: p.post.text, token: p.market.symbol ?? null, direction: p.reading.direction, market: p.market, caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes, found: { handle: p.post.handle, views: p.post.views } })
+        const quick = await quickJudge(ctx.ai, { postId: `found-${p.post.id}`, text: p.post.text, token: p.market.symbol ?? null, direction: p.reading.direction, market: p.market, caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes, found: { handle: p.post.handle, views: p.post.views, lines } })
         if ("failed" in quick) { skip(p.post, `judge:${quick.failed}`); return null }
         return { ...p, caller, quick }
       }),

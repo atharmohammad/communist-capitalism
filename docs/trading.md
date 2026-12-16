@@ -187,14 +187,17 @@ A caller can share a winning call's page on X from the site. X shows that page a
 
 ## Calls the bot found
 
-`functions/findCalls.ts` looks for public trade calls on X (the creator's rule, 2026-12-16). The one setting is `bots/official.findPerDay`: how many a day, 0 or missing is off. Never raise it without the creator's word; lower it when tags pick up. It runs every two hours and judges one call a round; while the setting is off it stops at once and spends nothing on reads or the judge.
+`functions/findCalls.ts` looks for public trade calls on X (the creator's rule, 2026-12-16). The one setting is `bots/official.findPerDay`: how many posts a day, 0 or missing is off. Never raise it without the creator's word; lower it when tags pick up. It runs every two hours; while the setting is off it stops at once and spends nothing.
 
-- Same judge, same hard rules, no lower bar. One clear token and direction, fresh (3 hours), from an account with an audience. Never the same post twice, the same person at most once in 14 days.
+- Same judge, same hard rules, no lower bar. One clear token and direction, fresh (3 hours), from an account with an audience. Never the same post twice, the same person at most once in 14 days, the same token at most once in 4 hours.
+- A round runs four searches, reads up to 15 posts and judges up to 5 calls (60 a day). Every like goes to you. With no like, one pass at most: seen by 500 people or more, with a line the judge itself calls funny. Everything else is dropped in silence: no post, no call page, no count, only its id in `botstate/foundseen`.
+- The aim is 3 takes in 10 posts, reached by better calls, never by a weaker trade. Passes stop at 7 in 10 of the day's posts, so a day with no good call posts less.
+- An asset with no Solana pool (BTC, gold, stocks) is judged like any other, under the same `perpOnly` switch as a tagged call. It is on.
 - Tagged calls come first: a round does nothing while one waits, and a found call holds its token only once it is a trade. If a tag and a found call are liked on the same token, take the tag and drop the found one.
 - Each found call is one `post_x` of the bot's own: the line, then the caller's post link at the end. X shows it as a quote and notifies the caller (the creator's word, 2026-12-16, after a real test). Never a reply, no @, no name. A post with a link costs $0.22.
 - Before posting, read the caller's post once (`read_x` `posts`): if it is gone, post nothing.
 - Every line passes `checkReply` first, with the call's id and without the link. It answers `post`, the line with the link on the end: send exactly that. Save `replyId`, and the line without the link as `replyText`; clear nothing else.
-- A pass (`found` doorbell): for each call in `refs`, post its `draft`, or write a line when it is empty (kind `no`). Skip one that has gone stale or repeats a joke.
-- A like (`calls` doorbell): the closer look, then the trade, then one post (kind `yes`): that you are in, the size exactly as `sizeUsd`, and that the caller scores if it wins, though they never asked. Never that they already have a score: only a win gives one. Passed after the closer look: one line, kind `no`.
+- A pass (`found` doorbell) rings the moment it is judged. Post its `draft` (kind `no`) before anything but an alarm or a tagged call: the caller is notified, and a late roast is stale. If it is over an hour old, repeats a joke or is not funny, post nothing and set `draft` to an empty string, so it does not count.
+- A like (`calls` doorbell): the closer look, then the trade, then one post (kind `yes`): that you are in, the size exactly as `sizeUsd`, and that the caller scores if it wins, though they never asked. Never that they already have a score: only a win gives one. Passed after the closer look: one line, kind `no`, only if it is funny; otherwise no post, and it does not count.
 - The close: `post_x` with `replyToPostId` set to the call's `replyId`, the bot's own post. Kind `win` or `loss`, as for any call.
 - Somebody asks not to be judged: set `callers/<handle>.blockedUntil` far ahead and never post about their trades again.
