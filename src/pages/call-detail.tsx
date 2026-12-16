@@ -111,7 +111,7 @@ export function CallDetailPage() {
           <h1>{callHead(c) || "No token"}</h1>
           <article className="slip" style={{ marginTop: 24 }}>
             <div className="top">
-              <b>Called by <Link to={`/callers/${c.handle}`}>@{c.handle}</Link></b>
+              <b>{c.found ? "Found by the bot, from" : "Called by"} <Link to={`/callers/${c.handle}`}>@{c.handle}</Link></b>
               <CallTag call={c} trade={t} />
             </div>
             <div className="body">
@@ -119,6 +119,12 @@ export function CallDetailPage() {
                 <>
                   <div className="lab">The call</div>
                   <p className="typed">{callTyped(c)}</p>
+                  {c.found ? (
+                    <p className="words" style={{ marginTop: 8, fontSize: 15 }}>
+                      The bot found this public post itself. Nobody tagged it. It was judged like any other call, and a win scores for @{c.handle} the same way.{" "}
+                      <a href={`https://x.com/${c.handle}/status/${c.postId}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">See the post on X</a>
+                    </p>
+                  ) : null}
                 </>
               ) : null}
               {c.thesisBy && c.thesisText ? (
@@ -130,7 +136,7 @@ export function CallDetailPage() {
 
               {c.replyText ? (
                 <div className="part">
-                  <div className="lab">What it replied on X</div>
+                  <div className="lab">{c.found ? "What the bot posted on X" : "What it replied on X"}</div>
                   <p className="words" style={{ marginTop: 4 }}>{c.replyText}</p>
                   {c.followReplyText ? <p className="words">{c.followReplyText}</p> : null}
                   {c.closeReplyText ? <p className="words">{c.closeReplyText}</p> : null}

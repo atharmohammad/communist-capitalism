@@ -50,6 +50,7 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
       </div>
       {/* Long text is cut to a few lines by the stylesheet; the call's own page has all of it. */}
       <p className="said" title={words}>"{words}"</p>
+      {call?.found ? <p className="bot short"><span>FOUND BY THE BOT</span>A public post. Nobody tagged the bot.</p> : null}
       {call?.thesisBy && call.thesisText ? (
         <p className="bot short"><span>THESIS</span>{`From ${call.thesisBy}: ${call.thesisText.replace(/\s+/g, " ").slice(0, 200)}`}</p>
       ) : null}

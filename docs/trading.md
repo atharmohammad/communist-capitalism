@@ -34,6 +34,7 @@ The tag reader gives every call that passes the hard rules a quick look and answ
 
 - Look closer on a fresh `marketData`. The quick look is a first opinion, not a decision: the market may have moved, and sizing, cash and open trades were not weighed.
 - Take it: open the trade as below, set the call `taken` with the full `verdict` (keep the quick look's reasons in it), then reply once more with what you did (`checkReply` kind `yes`). Never before the buy is on chain.
+- A call with `found: true` (the bot found it, nobody tagged): steps under "Calls the bot found" below. Same look, same sizes, same rules.
 - Refuse it: set the call `dropped` with the `verdict`, add one to `stats/official` `calls` and `dropped`, then reply once more that you pass and why, in one line (`checkReply` kind `no`).
 - Save that reply as `followReplyId` and `followReplyText`. Keep `likedAt` and `replyId`: they are the first look's.
 - A quick no was already counted in `stats/official` by the reader. A liked call is counted by you at the closer look, as before.
@@ -183,3 +184,16 @@ A caller can share a winning call's page on X from the site. X shows that page a
   - `shareText`: "+<x.x> points on @<handle>'s score. $100 to $100,000, together."
   - `shareImage`: the address the `card` function answers. Invoke `card` with `{ "callId": "<callId>" }` after the trade and caller records are written: it draws the picture, saves it as the public file `cards/<callId>` and answers `url`. Write that `url` here. The picture is a newspaper front page: "COMRADE WAS RIGHT/WRONG", who said what, and the gain or loss on the stake in a green or red box. Never points, a share or dollar amounts. The call's page shows a win with two buttons: Share on X (a short brag, the bot's handle and the page's address) and Save picture (downloads this file).
 - A call with none of these still shares, with a plain title and the plain picture (`/card-pot.png`, built into the site; redraw it with `scripts/draw-plain-card.ts`). A function can only answer with text, so pictures are stored files, never served by a function.
+
+## Calls the bot found
+
+`functions/findCalls.ts` looks for public trade calls on X (the creator's rule, 2026-12-16). The one setting is `bots/official.findPerDay`: how many a day, 0 or missing is off. Never raise it without the creator's word; lower it when tags pick up.
+
+- Same judge, same hard rules, no lower bar. One clear token and direction, fresh (3 hours), from an account with an audience. Never the same post twice, the same person at most once in 14 days.
+- Tagged calls come first: a round does nothing while one waits, and a found call holds its token only once it is a trade. If a tag and a found call are liked on the same token, take the tag and drop the found one.
+- X refuses an automated quote of, reply to, or tag on somebody who did not mention the bot. So the bot posts on its own page with `post_x`: no quote, no link to the post, no @, no name. Never work around that (no pasted post link, no browser).
+- Every post passes `checkReply` first, with the call's id. Save it as `replyId` and `replyText`; clear nothing else.
+- A pass (`found` doorbell): for each call in `refs`, post its `draft`, or write a line when it is empty (kind `no`). Skip one that has gone stale or repeats a joke.
+- A like (`calls` doorbell): the closer look, then the trade, then one post (kind `yes`): that you are in, the size exactly as `sizeUsd`, and that whoever called it scores if it wins, though they never asked. Passed after the closer look: one line, kind `no`.
+- The close: `post_x` with `replyToPostId` set to the call's `replyId`, the bot's own post. Kind `win` or `loss`, as for any call.
+- Somebody asks not to be judged: set `callers/<handle>.blockedUntil` far ahead and never post about their trades again.

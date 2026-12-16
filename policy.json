@@ -114,7 +114,8 @@
       "note": "String?",
       "perpOnly": "Bool?",
       "createdAt": "UInt!",
-      "updatedAt": "UInt?"
+      "updatedAt": "UInt?",
+      "findPerDay": "UInt?"
     },
     "rules": {
       "read": "true",
@@ -168,7 +169,9 @@
       "quickVerdict": "String?",
       "likedAt": "UInt?",
       "repliedAt": "UInt?",
-      "rungAt": "UInt?"
+      "rungAt": "UInt?",
+      "found": "Bool?",
+      "draft": "String?"
     },
     "rules": {
       "read": "true",
@@ -734,6 +737,15 @@
       "entry": "functions/ownHandle.ts",
       "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
       "timeout": 30
+    },
+    "findCalls": {
+      "auth": "@user.id != null && @user.id == @const.AGENT_ADDRESS",
+      "entry": "functions/findCalls.ts",
+      "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
+      "timeout": 120,
+      "secrets": [
+        "COINGECKO_API_KEY"
+      ]
     }
   }
 }

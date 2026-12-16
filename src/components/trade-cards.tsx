@@ -72,7 +72,7 @@ export function TradeCard({ trade }: { trade: Trade }) {
       </div>
       <div className="who">
         <div>
-          <div className="lab">Called by</div>
+          <div className="lab">{call.data?.found ? "Found by the bot, from" : "Called by"}</div>
           <div className="by"><Link to={`/callers/${trade.handle}`}>@{trade.handle}</Link></div>
         </div>
         <div>

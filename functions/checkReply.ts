@@ -31,7 +31,12 @@ export default async function (args: { callId?: string; kind?: string; text?: st
   const second = closing && tradeIds.length > 1 && closingId === tradeIds[1]
   const closedTrade = closing && closingId ? await read(`trades/${closingId}`) : null
   // Liked by the quick judge: the first reply is posted, and exactly one more may follow the closer look.
-  const followUp = !closing && !!call.likedAt
+  // A call the bot found itself had no reply at the quick look: its first words are a post of the bot's own, and only
+  // the result goes under that post.
+  const found = call.found === true
+  const followUp = !closing && !!call.likedAt && !found
+  if (found && !closing && call.status === "liked") problems.push("The call is still liked in the records. Write taken or dropped first, then post.")
+  if (found && closing && !call.replyId) problems.push("The bot never posted about this call, so there is nothing to put the result under.")
   if (followUp && call.followReplyId) problems.push("This call already has its reply after the closer look.")
   if (followUp && call.status === "liked") problems.push("The call is still liked in the records. Write taken or dropped first, then reply.")
   if (followUp && kind === "no" && text.split(/\n+/).filter((line) => line.trim()).length > 1) problems.push("A no after the closer look is one line: that you pass, and why.")
@@ -45,6 +50,6 @@ export default async function (args: { callId?: string; kind?: string; text?: st
     const trade = closedTrade ?? (call.tradeId ? await read(`trades/${call.tradeId}`) : null)
     gain = trade?.status === "closed" && typeof trade.gainPct === "number" && (kind === "win" ? trade.gainPct > 0 : trade.gainPct < 0) ? trade.gainPct : null
   }
-  problems.push(...checkReply(kind, text, { gain, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null }))
-  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, replyTo: call.postId, text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), problems }
+  problems.push(...checkReply(kind, text, { gain, thesisBy: call.thesisBy ?? null, callerText: call.text ?? null, found: found ? { token: call.token ?? null, handle: String(call.handle), sizeUsd: call.sizeUsd ?? null } : null }))
+  return { ok: problems.length === 0, kind, ...(followUp ? { followUp: true } : {}), to: call.handle, ...(found && !closing ? { ownPost: true, replyTo: null } : { replyTo: found ? call.replyId : call.postId }), text, ...(second ? { saveAs: "closeReply2Id, closeReply2Text" } : {}), ...(gain != null ? { gainPct: Number(gain.toFixed(1)) } : {}), problems }
 }

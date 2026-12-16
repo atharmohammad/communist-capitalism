@@ -31,7 +31,11 @@ The creator said go on 2026-12-12.
 - A tag that is not a call gets one fresh line from the reader: a roast of the tweet, or a straight answer to a real question. Only when the handle was typed, once per person per thread; unsafe tweets get nothing (docs/voice.md).
 - Daily caps on tags per handle, replies, market reads and calls to judge: `functions/lib/caps.ts`. Never raise one without the creator's word.
 - The gate is a switch: `status` `closed` and the creator's handles in `note`. Only on the creator's word.
-- Never post from the X account on your own: only replies to calls, and the one goal tweet.
+- Never post from the X account on your own: only replies to calls, posts about calls the bot found, and the one goal tweet.
+
+## Calls the bot finds
+
+`findCalls` looks for public trade calls nobody sent. `bots/official.findPerDay` is how many a day; 0 or missing is off. It may go above 0 only once the creator has seen three example posts and said yes. Tagged calls always come first. Steps: docs/trading.md.
 
 ## How a tag is read
 
@@ -54,6 +58,7 @@ A call that passes the hard rules is judged in the reader at once: one AI call (
 `doorbells` rings the agent. Read `kind`:
 
 - `calls`: read every call whose `status` is `liked` or `new`. Look closer on a fresh `marketData`, then set `taken` (with the trade) or `dropped`, with the full `verdict`. Reply once more: what you did, or that you pass and why in one line. On a liked call save it as `followReplyId`, `followReplyText`.
+- `found`: passes on calls the bot found itself, waiting to be posted. Steps: "Calls the bot found" in docs/trading.md.
 - `alarm`: a trade reached an alarm, stop, target or time limit. Decide: close, or hold and move the alarm.
 - `reader`: the tag reader failed three reads. `botstate/reader` says why.
 

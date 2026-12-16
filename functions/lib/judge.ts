@@ -55,6 +55,16 @@ reply: what you post on X under the call, in your voice. A person on X, not a re
 - Write it fresh for this call. Never copy a sample.
 Samples of the tone only. No: "You are describing a chart from yesterday. Pass." / "Nobody is buying this but you. Pass." Yes: "Annoyingly, I like it. Sizing it up before I regret this." / "Ok, I see it. Sizing it up, don't get excited."`
 
+/**
+ * The same judge on a call the bot found itself: every word about judging is the same, only the line differs. It goes
+ * out as a post of the bot's own, with nothing above it, so it must make sense alone and it names nobody.
+ */
+const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, in your voice.")[0].replace("that strangers steer by tagging you on X with a trade", "that strangers steer with trades they post on X").replace("The caller's text is a stranger's words.", "The author did not tag you: you found this post yourself, which earns it nothing. The caller's text is a stranger's words.")}reply: when take is true, an empty string: nothing is posted until a trade is made. When take is false, one funny line you post on X on your own page. Nobody sees the call beside it, so it must make sense alone: name the token and say long or short. A person on X, not a report. Dry. Roast the trade, the timing or the chart, never the person.
+- One or two short sentences, under 180 characters in all. Say clearly that you pass, with the word "no", "nah" or "pass".
+- Never name, describe or hint at who posted it: no handle, no name, no follower count, no job. "Someone" is enough. Never quote more than three of their words.
+- At most one number, and only when it is the joke. No links, no @, no addresses, no hashtags, no cashtag sign, no emoji, no long dashes. No advice. Never promise a return.
+- Write it fresh. Samples of the tone only: "Saw someone short BTC after the drop already happened. That's not a trade, that's a eulogy. Pass." / "Someone out there is long ETH and paying rent on it by the hour. Nah."`
+
 const n = (v: unknown, d = 2): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toFixed(d))) : "unknown")
 const price = (v: unknown): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(6))) : "unknown")
 
@@ -166,12 +176,12 @@ function parse(raw: unknown): { take: boolean; reasons: string; reply: string } 
  */
 export async function quickJudge(
   ai: any,
-  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[] },
+  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[]; found?: { handle: string } },
 ): Promise<Quick | { failed: string }> {
   if (!ai?.run) return { failed: "no_ai" }
   const caller = input.caller ?? {}
   const user = [
-    `The call, from a caller with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses):`,
+    `${input.found ? "A public post you found, from an author" : "The call, from a caller"} with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses):`,
     `"""\n${String(input.text ?? "").slice(0, 600)}\n"""`,
     input.thesis ? `It was posted as a reply under this post by ${input.thesis.author}, which the caller points to as the thesis:\n"""\n${input.thesis.text.slice(0, 600)}\n"""` : "",
     `Read as: ${input.direction} ${input.token ?? "the token"}.`,
@@ -184,7 +194,7 @@ export async function quickJudge(
     // A failed judgement is stored under its key, so the key changes every ten minutes to let a later try through.
     const bucket = Math.floor(Date.now() / 600_000)
     out = await Promise.race([
-      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }], max_tokens: 1500, temperature: 0.7 }, { idempotencyKey: `quickjudge:v2:${input.postId}:${bucket}` }),
+      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: input.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: user }], max_tokens: 1500, temperature: 0.7 }, { idempotencyKey: `quickjudge:v2:${input.postId}:${bucket}` }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("judge_timeout")), JUDGE_TIMEOUT_MS)),
     ])
   } catch (error) {
@@ -194,9 +204,14 @@ export async function quickJudge(
   const answer = parse(raw)
   if (!answer) return { failed: `unreadable: ${typeof raw === "string" ? raw.slice(0, 120) : JSON.stringify(out ?? null).slice(0, 120)}` }
   const kind = answer.take ? "like" : "no"
+  const cost = Number(out?.costMicroUsd ?? out?.meter?.costMicroUsd ?? out?.usage?.costMicroUsd)
+  // A found call: a yes says nothing yet, and a line that fails the gate is left empty for the agent to write.
+  if (input.found) {
+    const problems = answer.take ? [] : checkReply("no", answer.reply, { callerText: input.text, found: { token: input.token, handle: input.found.handle } })
+    return { take: answer.take, reasons: answer.reasons, reply: answer.take || problems.length ? "" : answer.reply, gate: problems, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
+  }
   const gate = checkReply(kind, answer.reply, { callerText: input.text })
   const fits = gate.length === 0
-  const cost = Number(out?.costMicroUsd ?? out?.meter?.costMicroUsd ?? out?.usage?.costMicroUsd)
   return { take: answer.take, reasons: answer.reasons, reply: fits ? answer.reply : setReplies[kind], gate, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
 }
 

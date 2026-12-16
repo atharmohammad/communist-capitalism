@@ -38,6 +38,8 @@ export type Call = {
   mint?: string | null
   direction?: string | null
   /** `liked`: the quick look said yes and the fund manager is sizing it; nothing is bought yet. */
+  /** The bot found this public post itself: nobody tagged it. It is judged and scored like any other call. */
+  found?: boolean | null
   status: "new" | "liked" | "taken" | "dropped" | "closed" | string
   reason?: string | null
   verdict?: string | null

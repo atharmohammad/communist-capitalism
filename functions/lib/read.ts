@@ -89,6 +89,12 @@ A post may name several tokens or a plan with several legs ("long A, short B", "
 reason: true when the post says anything about why the trade should work. false when it only names the trade.
 Never guess. If you are not sure a word is the token, leave it out.`
 
+/** The same reading for a post nobody sent the bot: is its author publicly in, or entering, one trade now. */
+const FOUND_SYSTEM = SYSTEM
+  .replace(`You read one post that tagged a trading bot on X. The bot takes "calls": a person asking it to trade one token in one direction.`, `You read one public post on X by a trader who did not tag anybody. You look for clear trade calls: the author says in public that they are taking, or just took, one trade in one token and one direction.`)
+  .replace(/call: true when[^\n]*/, "call: true only when the author states their own live trade or plainly says to take it now. false for jokes, questions, news, market commentary, a trade already closed, a plan that waits for a price, somebody else's trade, adverts, and anything you are not sure about.")
+  .replace("direction: what the person wants the bot to do, read the way a person would read it.", "direction: the side of the author's own trade, read the way a person would read it.")
+
 function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: string[]; reason: boolean } | null {
   const text = typeof raw === "string" ? raw : ""
   const start = text.indexOf("{")
@@ -168,7 +174,7 @@ function onePlan(tokens: PlanToken[], direction: "long" | "short" | null, costMi
 /** Read one tag. `ai` is null when the day's AI reads are used up. `ageSeconds` is how old the tag is. */
 export async function readTag(
   raw: unknown,
-  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number; lookups?: Lookups },
+  opts: { postId: string; key: string | null; ai: any | null; ageSeconds: number; lookups?: Lookups; found?: boolean },
 ): Promise<Reading> {
   const lookups = opts.lookups ?? LOOKUPS
   const { text, mints } = strip(raw)
@@ -205,7 +211,7 @@ export async function readTag(
     const bucket = Math.floor(Date.now() / 600_000)
     const out = await opts.ai.run(
       READ_MODEL,
-      { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: `The post:\n"""\n${text.slice(0, 600)}\n"""` }], max_tokens: 800, temperature: 0 },
+      { messages: [{ role: "system", content: opts.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: `The post:\n"""\n${text.slice(0, 600)}\n"""` }], max_tokens: 800, temperature: 0 },
       { idempotencyKey: `readtag:v2:${opts.postId}:${bucket}` },
     )
     answer = parseAnswer(out?.response ?? out?.choices?.[0]?.message?.content)

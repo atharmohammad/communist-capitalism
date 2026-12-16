@@ -23,6 +23,8 @@ import { REMEMBERED, ownPost, typedAtBot, writeRoast } from "./lib/roast"
 const BOT_ID = "official"
 const rows = (raw: any): any[] => (Array.isArray(raw) ? raw : raw?.data || raw?.documents || [])
 const now = () => Math.floor(Date.now() / 1000)
+/** A live call holds its token. One the bot found itself holds it only once it is a trade: tagged calls come first. */
+const holdsToken = (c: any) => c.status === "taken" || (!c.found && (c.status === "new" || c.status === "liked"))
 
 export default async function (_args: unknown, ctx: any) {
   const db = ctx.bounded
@@ -231,7 +233,7 @@ export default async function (_args: unknown, ctx: any) {
         continue
       }
       const sameMint = rows(await db.get("calls", { filter: { mint: token.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
-      if (sameMint.find((c) => c.status === "new" || c.status === "liked" || c.status === "taken")) {
+      if (sameMint.find(holdsToken)) {
         leg.why = "Another call on it is still live. One call per token."
         continue
       }
@@ -521,7 +523,7 @@ export default async function (_args: unknown, ctx: any) {
       return
     }
     const sameMint = rows(await db.get("calls", { filter: { mint: parsed.mint }, sort: { createdAt: -1 }, limit: 10 }).catch(() => []))
-    const live = sameMint.find((c) => c.status === "new" || c.status === "liked" || c.status === "taken")
+    const live = sameMint.find(holdsToken)
     if (live) {
       if (live.handle === handle) counts.ignored++
       else await drop(replies.calledFirst(), true)
