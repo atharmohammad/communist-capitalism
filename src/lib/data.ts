@@ -41,6 +41,8 @@ export type Call = {
   status: "new" | "liked" | "taken" | "dropped" | "closed" | string
   reason?: string | null
   verdict?: string | null
+  /** The quick look's own words, judged on the snapshot in `market`. Missing on calls judged before the quick look. */
+  quickVerdict?: string | null
   market?: string | null
   sizeUsd?: number | null
   tradeId?: string | null
@@ -258,30 +260,6 @@ export function tradePoints(t: Trade): { s: number; p: number }[] {
   if (end.p && end.s > points[points.length - 1].s) points.push({ s: end.s, p: end.p })
   else if (points.length === 1 && (end.p || t.status === "open")) points.push({ s: 1, p: end.p || t.entryPrice })
   return points
-}
-
-/**
- * Where a call's numbers came from, and when they were read: the snapshot the tag reader stored with the call.
- * Every pool number (price, candles, volume, buyers, liquidity, pool age) is CoinGecko's on-chain data for that
- * token's busiest Solana pool, the one with the most volume in the last 24 hours (`busiest` true; calls read before
- * 2026-12-14 used the pool holding the most). A perp's price and order book are read from Phoenix itself.
- */
-export function marketSource(json: string | null | undefined): { name: string; pool: string | null; poolAddress: string | null; poolVolume24hUsd: number | null; busiest: boolean; at: number | null; perp: boolean } | null {
-  if (!json) return null
-  try {
-    const m = JSON.parse(json)
-    return {
-      name: "CoinGecko",
-      pool: typeof m.pool?.name === "string" ? m.pool.name : null,
-      poolAddress: typeof m.pool?.address === "string" ? m.pool.address : null,
-      poolVolume24hUsd: typeof m.pool?.volume24hUsd === "number" ? m.pool.volume24hUsd : null,
-      busiest: m.pool?.pickedBy === "volume24h",
-      at: typeof m.at === "number" ? m.at : null,
-      perp: m.venue?.phoenix?.listed === true,
-    }
-  } catch {
-    return null
-  }
 }
 
 /** A few headline numbers from the market snapshot stored with a call. */

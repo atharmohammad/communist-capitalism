@@ -268,6 +268,14 @@ section.sec.how { padding-top: 34px; }
 .slip dt { font-size: 15px; color: #2b2926; }
 .slip dd { font-family: var(--font-mono); font-size: 15px; text-align: right; overflow-wrap: anywhere; }
 .slip .mint { margin-top: 14px; font-family: var(--font-mono); font-size: 12px; color: #4d4943; word-break: break-all; }
+/* the numbers behind a verdict: each endpoint, then what it gave */
+.slip .receipts .src { margin-top: 14px; padding-top: 8px; border-top: 1px solid #8d897e; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: #4d4943; overflow-wrap: anywhere; }
+.slip .receipts dl { margin-top: 2px; }
+.slip .receipts dl > div { padding: 5px 0 3px; }
+.slip .receipts dt, .slip .receipts dd { font-size: 14px; }
+.slip .receipts dl > div.wide { display: block; }
+.slip .receipts .wide dd { text-align: left; }
+.slip .receipts .note { margin-top: 12px; font-size: 14px; line-height: 1.45; color: #2b2926; }
 .slip .tag.win { background: var(--w); }
 
 /* plain two-column rows on black: the hard rules */

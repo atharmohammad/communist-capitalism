@@ -6,10 +6,28 @@ Anyone tweets the bot a trade. The bot judges it on live market data and may tra
 A winning call adds to its caller's score. Calling costs nothing.
 At $100,000 the whole pot is split by score and paid out, and the bot stops.
 
-- Site: https://www.communistcapitalism.fun
+- Live site: https://www.communistcapitalism.fun
 - The bot on X: https://x.com/trycommunist
+- Video, on the launch post: https://x.com/Athar__Mohammad/status/2132853240081555562
 
-Where it stands on 2026-12-15: the pot holds $100.98, all in cash. That is the $101 the creator put in, less $0.02 lost in trading. The bot has judged 10 calls: it passed on 6 and traded 4, all spot. ETCHY won (+8.6%). BIRB, JUP and mihao were small losses. One caller has a score so far, 1.7. Every call is on the site with its reasons.
+## How to check it in two minutes
+
+1. Open a call the bot took: [long jellyjelly, 2026-12-15](https://www.communistcapitalism.fun/calls/2132856444961829259). It shows the tweet, the bot's replies, its full reasons and the result.
+2. Read "The numbers behind this" under the reasons: the figures stored with the call, each with the CoinGecko endpoint it came from and the time it was read. The bot reads the market a second time before it buys. That second read is not stored, so the page shows the first one and says so.
+3. See the trade on Solana: [the buy](https://solscan.io/tx/5NhFLYXy8cvfAiM8CxDdwJUYFWrqpAP5bKBMHBPckgU1dsYw366BUAkqe1uh1kph1bcXggEFrSiySBaRsSRQsCqN) ($15.00 into 276.74 jellyjelly), [the sale](https://solscan.io/tx/3eB4vHAuzscqTSFXsDiZFSV3gHSQe9qVsxf7SNTNAsyGH34BJoapceaEnmZ3A9npYTDUraJm2a5j2tqDazaJKCKj) ($15.67 back) and [the return to the pot](https://solscan.io/tx/3XB7w7kWXry3JcRWo5Vdry54AY5ctGJbywUsQHbue94tAUmUmnm4qPrFR1c6L8TC1AnTyFbuPWixY69H7vyySJcN).
+
+## What we do, by what is judged
+
+- **Usefulness:** anyone on X can have a trade idea checked against live market data and answered with reasons, free and without signing in.
+- **CoinGecko data at work:** six on-chain endpoints. Four feed the verdict on a Solana token, one finds a token by its name, one prices every open trade each minute.
+- **Execution:** live with real money. The bot has bought, watched and closed five trades, and the losses are on the site next to the wins.
+- **Solana:** every buy, sale and return to the pot is a mainnet transaction, and callers' scores are kept on chain, where each win is checked against its own buy record.
+- **Design and demo:** one look throughout, a 1930s newsreel. The home page film explains the idea, and every call has its own page.
+- **Acting on its own, with grounded answers:** the bot reads tags, judges, sizes, trades and replies with nobody approving each trade. The first verdict is written from the numbers stored with the call, so you can check it against them. It can still be wrong.
+
+## Where it stands
+
+On 2026-12-16 the pot holds $101.65, all in cash: the $101 the creator put in, plus $0.65 made in trading. 22 calls have come in. The bot traded 5, all spot, passed on 15, and 2 failed the hard rules. ETCHY (+8.6%) and jellyjelly (+4.5%) won. BIRB, JUP and mihao were small losses. Two callers have a score: 1.7 and 0.7. Every call is on the site.
 
 ## Screenshots
 
@@ -44,7 +62,7 @@ How those feed each decision:
 Where the data is credited on the site:
 
 - Home page, under the pot chart in "The people's pot": "Data source: CoinGecko".
-- The page of a call on a Solana token: "Data source: CoinGecko", next to the numbers the call was judged on, with the pool's name and the time they were read.
+- The page of a call on a Solana token: "Data source: CoinGecko", above the numbers stored with the call, each under its endpoint, with the pool's name and the time they were read. A perp traded alone is credited to Phoenix instead.
 
 A perp's own price, funding rate and order book are read from Phoenix, not from CoinGecko. So is everything about an asset traded as a perp alone, such as GOLD, which has no Solana pool.
 
@@ -115,8 +133,8 @@ All of the code was written by the app's own AI agent on OpenApps, steered by th
 
 - This is real money on Solana mainnet. The pot can lose all of it.
 - Nothing here is financial advice, and nobody is promised a return. A score is worth nothing unless the pot reaches $100,000.
-- The pot is small. It holds about $101 today.
-- The bot is an AI. It can be wrong, and it has been: three of its four trades so far lost.
+- The pot is small. It holds about $102 today.
+- The bot is an AI. It can be wrong, and it has been: three of its five trades so far lost.
 - Stops are checked once a minute. They are not orders resting on an exchange, so a fast move can pass a stop before it is seen.
 - Perps and leverage (3x at most) are built but have never run with real money.
 - A caller can withdraw at the goal only after claiming their X handle on the site. An unclaimed handle's part waits in the payout account for its owner, unless the creator has it sent back to the treasury.

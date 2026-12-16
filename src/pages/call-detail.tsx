@@ -1,12 +1,14 @@
 import { Link, useParams } from "react-router"
 
 import { CallTag } from "@/components/calls-list"
+import { Numbers } from "@/components/numbers"
 import { Blank, LoadError, ReceiptSkeletons } from "@/components/receipts"
 import { SiteShell } from "@/components/site-shell"
 import { useLive } from "@/hooks/use-live"
 import { useSold } from "@/hooks/use-sold"
-import { ago, callHead, callLegs, callTyped, leverageLabel, priceNow, marketFacts, marketSource, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
+import { ago, callHead, callLegs, callTyped, leverageLabel, priceNow, pct, price, tradeReturnPct, usd, type Call, type Trade } from "@/lib/data"
 import { Button } from "@/components/ui/button"
+import { receipts } from "@/lib/numbers"
 import { gainPct, points, scoreOf } from "@/lib/shares"
 import { savePicture, shareLink } from "@/lib/wins"
 
@@ -65,7 +67,19 @@ export function CallDetailPage() {
   const all = (useSold(trades.data) ?? []).slice().sort((a, b) => (a.openedAt ?? 0) - (b.openedAt ?? 0))
   const t = all[0] ?? null
   const legs = callLegs(c)
-  const source = marketSource(c?.market)
+  const onSolana = Boolean(c?.mint && !c.mint.startsWith("perp:"))
+  const numbers = receipts(c?.market, c?.verdict)
+  // What the stored numbers do not cover, said on the page rather than left for a reader to find.
+  const numberNotes = !c?.verdict
+    ? []
+    : [
+        trades.data?.length || (c.likedAt && c.status === "dropped")
+          ? `The fund manager read the market again before ${trades.data?.length ? "the trade" : "passing"}. That second read was not saved, so it is not shown here: the reasons above quote it.`
+          : c.quickVerdict
+            ? null
+            : "The reasons were written a little after this read, so a figure in them can differ slightly.",
+        legs.length > 1 && numbers?.symbol ? `Only ${numbers.symbol}'s numbers were saved with this call, not the other tokens'.` : null,
+      ].filter((n): n is string => n !== null)
   // The three states, in words: liked and sizing, taken, or passed.
   const standing = !c
     ? null
@@ -78,7 +92,6 @@ export function CallDetailPage() {
           : null
   // A win can be shared: the newest closed trade of this call that made money.
   const win = all.filter((one) => one.status === "closed" && (one.pnlUsd ?? 0) > 0).pop() ?? null
-  const readAt = source?.at ? new Date(source.at * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null
 
   return (
     <SiteShell width="narrow">
@@ -164,37 +177,28 @@ export function CallDetailPage() {
                 </div>
               ) : null}
 
-              <div className="part">
-                {source ? (
-                  <>
-                    <div className="lab">The numbers it judged on</div>
-                    <p className="words" style={{ marginTop: 4, fontSize: 15 }}>
-                      <b>Data source: {source.name}.</b> Price, candles, volume, buyers and liquidity are {source.name}'s on-chain data
-                      {source.pool ? <> for the {source.pool} pool{source.busiest ? ", the token's busiest by 24 hour volume" : ""}</> : null}
-                      {readAt ? <>, read {readAt}</> : null}.{source.perp ? " The perp's price and order book are read from Phoenix." : ""}
-                    </p>
-                  </>
-                ) : null}
-                <dl>
-                  {source?.pool ? <Row label="Pool used" value={source.pool} /> : null}
-                  {source?.poolAddress ? <Row label="Pool address" value={source.poolAddress.slice(0, 4) + "..." + source.poolAddress.slice(-4)} /> : null}
-                  {source?.poolVolume24hUsd != null ? <Row label="Pool volume, 24 hours" value={usd(source.poolVolume24hUsd).replace(/\.\d\d$/, "")} /> : null}
-                  {marketFacts(c.market).map((fact) => {
-                    const i = fact.lastIndexOf(" ")
-                    return <Row key={fact} label={fact.slice(0, i)} value={fact.slice(i + 1)} />
-                  })}
-                  {all.length === 1 && t ? <TradeRows t={t} /> : null}
-                </dl>
-                {all.length > 1
-                  ? all.map((one) => (
-                      <div key={one.id} style={{ marginTop: 14 }}>
-                        <div className="lab">The trade: {one.direction} {String(one.token).replace(/^\$/, "")}</div>
-                        <dl><TradeRows t={one} /></dl>
-                      </div>
-                    ))
-                  : null}
-                {c.mint && !c.mint.startsWith("perp:") ? <p className="mint">Mint: {c.mint}</p> : null}
-              </div>
+              {numbers ? (
+                <div className="part">
+                  <div className="lab">The numbers behind this</div>
+                  <Numbers data={numbers} notes={numberNotes} />
+                </div>
+              ) : null}
+
+              {all.length || onSolana ? (
+                <div className="part">
+                  {all.length === 1 ? <div className="lab">The trade</div> : null}
+                  {all.length === 1 && t ? <dl><TradeRows t={t} /></dl> : null}
+                  {all.length > 1
+                    ? all.map((one) => (
+                        <div key={one.id} style={{ marginTop: 14 }}>
+                          <div className="lab">The trade: {one.direction} {String(one.token).replace(/^\$/, "")}</div>
+                          <dl><TradeRows t={one} /></dl>
+                        </div>
+                      ))
+                    : null}
+                  {onSolana ? <p className="mint">Mint: {c.mint}</p> : null}
+                </div>
+              ) : null}
             </div>
           </article>
         </>
