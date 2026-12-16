@@ -107,10 +107,9 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
       `${at(c.t)} candle${c.unfinished ? ", still open" : ""}`,
       `open ${price(c.o)}, high ${price(c.h)}, low ${price(c.l)}, close ${price(c.c)}, volume ${whole(c.v)}`,
     ])
-  const spot = (v: unknown) => (isNum(v) ? `${Math.round(v * 100)}%` : null)
+  const place = [["8", k.rangePos8h], ["24", k.rangePos24h]].filter(([, v]) => isNum(v)).map(([h, v]) => `${Math.round(v * 100)}% of ${h} hours`)
   const candles15: ([string, string] | null)[] = [
-    row("Place in the 8 hour range", spot(k.rangePos8h), (v) => v),
-    row("Place in the 24 hour range", spot(k.rangePos24h), (v) => v),
+    place.length ? ["Place in its range", place.join(", ")] : null,
     ...candleRows(quoted.m15),
   ]
   const big = k.largestCandleMove5m
@@ -119,6 +118,8 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
     const parts = [isNum(usd) ? whole(usd) : null, isNum(k.volumeHourVsDayAvg) ? `${k.volumeHourVsDayAvg}x the day's hourly average` : null].filter(Boolean)
     return parts.length ? parts.join(", ") : null
   }
+  const side = (label: string, trades: unknown, wallets: unknown): [string, string] | null =>
+    isNum(trades) ? [label, isNum(wallets) ? `${count(trades)} by ${count(wallets)} wallets` : count(trades)] : null
   const p = m.venue?.phoenix
   const funding = isNum(p?.funding?.hourlyPct) ? `${pct(p.funding.hourlyPct)} an hour${p.funding.hourlyPct > 0 ? ", longs pay" : p.funding.hourlyPct < 0 ? ", shorts pay" : ""}` : null
 
@@ -151,8 +152,8 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
       row("Pool age", m.pool?.ageDays, (v) => `${v} days`),
       row("Volume, 24 hours", m.pool?.volume24hUsd, whole),
       row("Volume, last hour", hourVolume(hour?.volumeUsd), (v) => v),
-      isNum(hour?.buys) && isNum(hour?.sells) ? ["Last hour, trades", `${count(hour.buys)} buys, ${count(hour.sells)} sells`] : null,
-      isNum(hour?.buyers) && isNum(hour?.sellers) ? ["Last hour, wallets", `${count(hour.buyers)} buying, ${count(hour.sellers)} selling`] : null,
+      side("Buys, last hour", hour?.buys, hour?.buyers),
+      side("Sells, last hour", hour?.sells, hour?.sellers),
     ])
     if (pool) {
       add("CoinGecko", `${pool}/ohlcv/minute?aggregate=15`, candles15)

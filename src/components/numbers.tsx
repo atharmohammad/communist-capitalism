@@ -17,7 +17,7 @@ export function Numbers({ data, notes }: { data: Receipts; notes: string[] }) {
           <div className="src">
             {API[g.from]}
             {g.endpoint}
-            {data.readAt ? <><br />Read {data.readAt}</> : null}
+            {data.readAt ? <>. Read {data.readAt}.</> : null}
           </div>
           <dl>
             {g.rows.map(([label, value]) => (
