@@ -119,8 +119,8 @@ export default async function (args: { dry?: boolean }, ctx: any) {
     await Promise.all(
       picked.map(async (p) => {
         const caller = (await read(`callers/${p.post.handle}`)) ?? {}
-        const quick = await quickJudge(ctx.ai, { postId: `found-${p.post.id}`, text: p.post.text, token: p.market.symbol ?? null, direction: p.reading.direction, market: p.market, caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes, found: { handle: p.post.handle, views: p.post.views, lines } })
-        if ("failed" in quick) { skip(p.post, `judge:${quick.failed}`); return null }
+        const quick = await quickJudge(ctx.ai, { postId: `found-${p.post.id}-${t}`, text: p.post.text, token: p.market.symbol ?? null, direction: p.reading.direction, market: p.market, caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes, found: { handle: p.post.handle, views: p.post.views, lines } })
+        if ("failed" in quick) { skip(p.post, `judge:${quick.failed}`); if (done.includes(p.post.id)) done.splice(done.indexOf(p.post.id), 1); return null }
         return { ...p, caller, quick }
       }),
     )
