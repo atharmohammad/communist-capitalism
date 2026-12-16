@@ -317,17 +317,19 @@ export async function prices(mints: string[], key: string | null): Promise<Recor
 }
 
 /** Solana tokens a name, ticker or address could mean, each with the liquidity of its largest pool. */
-export async function findTokens(query: string, key: string | null): Promise<{ mint: string; symbol: string; name: string; liquidityUsd: number }[]> {
+export type FoundToken = { mint: string; symbol: string; name: string; /** Its deepest pool here. */ liquidityUsd: number; /** 24 hour volume, over every pool of it the search answered. */ volume24hUsd?: number }
+export async function findTokens(query: string, key: string | null): Promise<FoundToken[]> {
   const raw = await get(`/search/pools?query=${encodeURIComponent(query.slice(0, 44))}&network=solana&include=base_token,quote_token&page=1`, key)
   const tokens = new Map<string, any>((raw?.included ?? []).filter((x: any) => x?.type === "token").map((x: any) => [x.id, x.attributes]))
-  const out = new Map<string, { mint: string; symbol: string; name: string; liquidityUsd: number }>()
+  const out = new Map<string, FoundToken>()
   for (const pool of raw?.data ?? []) {
     const liq = num(pool?.attributes?.reserve_in_usd) ?? 0
+    const traded = num(pool?.attributes?.volume_usd?.h24) ?? 0
     for (const side of ["base_token", "quote_token"]) {
       const t = tokens.get(pool?.relationships?.[side]?.data?.id)
       if (!t?.address || !MINT_RE.test(t.address)) continue
       const seen = out.get(t.address)
-      if (!seen || liq > seen.liquidityUsd) out.set(t.address, { mint: t.address, symbol: String(t.symbol ?? ""), name: String(t.name ?? ""), liquidityUsd: liq })
+      out.set(t.address, { mint: t.address, symbol: String(t.symbol ?? ""), name: String(t.name ?? ""), liquidityUsd: Math.max(liq, seen?.liquidityUsd ?? 0), volume24hUsd: traded + (seen?.volume24hUsd ?? 0) })
     }
   }
   return [...out.values()]

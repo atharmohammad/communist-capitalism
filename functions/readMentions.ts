@@ -1,6 +1,6 @@
 import { BLOCK_SECONDS, MIN_TRADE_USD, STRIKES_BEFORE_WARNING, replies } from "./lib/calls"
 import { CALLS_TO_JUDGE_PER_DAY, MARKET_READS_PER_DAY, READER_REPLIES_PER_DAY, REPLIES_PER_HANDLE_DAY, TAGS_PER_HANDLE_DAY, counter } from "./lib/caps"
-import { AI_READS_PER_DAY, needsParent, readReply, readTag, strip, underPost } from "./lib/read"
+import { AI_READS_PER_DAY, lookupsWith, needsParent, readReply, readTag, strip, underPost } from "./lib/read"
 import { MAX_TAG_CHARS, PARENT_READS_PER_DAY, parentOf, type Parent } from "./lib/parent"
 import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { numbersLine, planJudge, quickJudge, type PlanLegIn } from "./lib/judge"
@@ -63,6 +63,8 @@ export default async function (_args: unknown, ctx: any) {
 
   const key = (await ctx.secrets?.get?.("COINGECKO_API_KEY")) || null
   const own = String(bot.xHandle ?? "").toLowerCase()
+  // `ctx.lookups` is the test feed's stand-in; live, a name two tokens share is settled with the bot's own past trades.
+  const lookups = ctx.lookups ?? lookupsWith(db)
   const listed = listedHandles(bot.note)
   const listOnly = closed || bot.listen === "list"
   const passed: string[] = []
@@ -111,7 +113,7 @@ export default async function (_args: unknown, ctx: any) {
     const id = String(post.id)
     if (!readings.has(id)) {
       const postedAt = Math.floor(Date.parse(post.createdAt ?? "") / 1000) || t
-      readings.set(id, quiet(readTag(post.text, { postId: id, key, ai, ageSeconds: t - postedAt, lookups: ctx.lookups })))
+      readings.set(id, quiet(readTag(post.text, { postId: id, key, ai, ageSeconds: t - postedAt, lookups })))
     }
     return readings.get(id)!
   }
@@ -448,7 +450,7 @@ export default async function (_args: unknown, ctx: any) {
         if (found === "waiting" && need === "read") return
         await db.set(lookupPath, { n: used + 1, updatedAt: t }).catch(() => null)
         if (found && found !== "waiting") {
-          const opts = { postId, key, ai: ctx.ai, ageSeconds: t - postedAt, lookups: ctx.lookups }
+          const opts = { postId, key, ai: ctx.ai, ageSeconds: t - postedAt, lookups }
           const again = need === "thesis" ? await underPost(reading, found.text, opts) : await readReply(post.text, found.text, opts)
           if (again.kind === "retry") return `read:${again.why}`
           if (need === "read" && again.readBy === "ai") {

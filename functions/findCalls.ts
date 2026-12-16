@@ -1,6 +1,6 @@
 import { MIN_TRADE_USD } from "./lib/calls"
 import { MARKET_READS_PER_DAY, counter } from "./lib/caps"
-import { AI_READS_PER_DAY, readTag } from "./lib/read"
+import { AI_READS_PER_DAY, lookupsWith, readTag } from "./lib/read"
 import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { numbersLine, quickJudge } from "./lib/judge"
 import { READS_PER_ROUND, RING_AFTER_SECONDS, RING_AT, SAME_PERSON_SECONDS, SAME_TOKEN_SECONDS, searchPosts, worthReading } from "./lib/find"
@@ -65,7 +65,7 @@ export default async function (args: { dry?: boolean; want?: number }, ctx: any)
     if (theirs[0] && t - (theirs[0].createdAt ?? 0) < SAME_PERSON_SECONDS) { skip("same_person"); continue }
     if (!dry && !(await ai.take())) break
     reads++
-    const reading = await readTag(post.text, { postId: `found-${post.id}`, key, ai: ctx.ai, ageSeconds: t - post.postedAt, found: true })
+    const reading = await readTag(post.text, { postId: `found-${post.id}`, key, ai: ctx.ai, ageSeconds: t - post.postedAt, lookups: lookupsWith(db), found: true })
     // Only a clear one: one token, one direction, and no guess about which token the name means.
     if (reading.kind !== "call" || (reading.tokenBy === "name" && !reading.tokenSure)) { skip(reading.kind === "call" ? "unsure_token" : reading.kind === "ignore" ? reading.why : reading.kind); continue }
     const { mint, direction } = reading

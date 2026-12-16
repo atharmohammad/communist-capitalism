@@ -15,12 +15,15 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
 }
 
 // The token search, as the data source answers it: the real WIF, a small copy, and two look-alike tokens of equal size.
-const pool = (liq: number, sym: string, name: string, address: string) => ({ liq, sym, name, address })
+const ETCHY = "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH"
+const pool = (liq: number, sym: string, name: string, address: string, vol = liq) => ({ liq, sym, name, address, vol })
 const POOLS: Record<string, ReturnType<typeof pool>[]> = {
   wif: [pool(3_200_000, "$WIF", "dogwifhat", WIF), pool(60_000, "WIF", "fake wif", "9hdynudAhhWzuNFAnpz7NjvdKMfh9z8mcZKNYHuAUgJQ"), pool(900_000, "WIFE", "wifejak", "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy")],
   wife: [pool(3_200_000, "$WIF", "dogwifhat", WIF), pool(900_000, "WIFE", "wifejak", "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy")],
   bonk: [pool(5_000_000, "Bonk", "Bonk", BONK)],
   twin: [pool(400_000, "TWIN", "Twin A", "6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt"), pool(300_000, "TWIN", "Twin B", "EqpKp3bkjxmSCzGW8WHiu3GyjwRBQqjCKAEYQpPwVHg2")],
+  // The Etchy case: a look-alike with a huge pool nobody trades, beside the real one.
+  etchy: [pool(15_800_000, "Etchy", "Etchy", "HKiHKiHKiHKiHKiHKiHKiHKiHKiHKiHKiHKiHKi1gLeb", 4), pool(200_000, "Etchy", "Etchy", ETCHY, 600_000)],
   tiny: [pool(20_000, "TINY", "Tiny", "6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr")],
 }
 let searchDown = false
@@ -29,7 +32,7 @@ globalThis.fetch = (async (url: string) => {
   if (searchDown) return new Response("{}", { status: 500 })
   const list = POOLS[q] ?? []
   return new Response(JSON.stringify({
-    data: list.map((p, i) => ({ attributes: { reserve_in_usd: String(p.liq) }, relationships: { base_token: { data: { id: `t${q}${i}` } }, quote_token: { data: { id: "sol" } } } })),
+    data: list.map((p, i) => ({ attributes: { reserve_in_usd: String(p.liq), volume_usd: { h24: String(p.vol) } }, relationships: { base_token: { data: { id: `t${q}${i}` } }, quote_token: { data: { id: "sol" } } } })),
     included: [...list.map((p, i) => ({ id: `t${q}${i}`, type: "token", attributes: { address: p.address, symbol: p.sym, name: p.name } })), { id: "sol", type: "token", attributes: { address: file.SOL, symbol: "SOL", name: "Wrapped SOL" } }],
   }), { status: 200 })
 }) as any
@@ -96,6 +99,14 @@ r = await read("short sol", ai("down"))
 check("SOL is never a guess: no read-as line", r.kind === "call" && r.tokenBy === "name" && r.tokenSure === true, r)
 r = await read("long twin today", ai({ call: true, direction: "long", tokens: ["twin"] }))
 check("name two tokens share: asks which", r.kind === "ask" && r.ask === "ambiguous", r)
+r = await read("long etchy today", ai({ call: true, direction: "long", tokens: ["etchy"] }))
+check("two tokens, one name: the one people trade, not the one with the bigger pool", r.kind === "call" && r.mint === ETCHY && r.tokenSure === false, r)
+const twinB = "EqpKp3bkjxmSCzGW8WHiu3GyjwRBQqjCKAEYQpPwVHg2"
+const withPast = (past: string[]) => readTag("long twin today", { postId: "p", key: null, ai: ai({ call: true, direction: "long", tokens: ["twin"] }), ageSeconds: 0, lookups: { ...lookups, traded: async () => past } })
+r = await withPast([twinB])
+check("a tie goes to the token the bot traded before", r.kind === "call" && r.mint === twinB && r.tokenSure === false, r)
+r = await withPast([twinB, "6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt"])
+check("both traded before: still asks", r.kind === "ask" && r.ask === "ambiguous", r)
 r = await read("long tiny today", ai({ call: true, direction: "long", tokens: ["tiny"] }))
 check("name whose only token is under the floor: says not found", r.kind === "ask" && r.ask === "unknown_name", r)
 r = await read("short wife please", ai({ call: true, direction: "short", tokens: ["wife"] }))

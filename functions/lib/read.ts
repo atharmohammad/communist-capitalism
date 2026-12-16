@@ -11,7 +11,7 @@ import { parseCall } from "./calls"
 const READ_MODEL = "anthropic/claude-sonnet-5.5"
 /** AI reads a day, across all tags. Past it, only tags code can read on its own are taken. */
 export const AI_READS_PER_DAY = 1000
-/** A name is one token when the next token with that name holds this many times less liquidity. */
+/** A name is one token when the next token with that name trades this many times less in 24 hours. Closer than that is a tie. */
 export const CLEAR_LEAD = 10
 /** How long a tag waits for the AI or the token search to come back before the reader moves on. */
 export const GIVE_UP_SECONDS = 900
@@ -22,8 +22,19 @@ export type PlanToken = { as: string; mint?: string; perp?: string; tokenBy: "ad
 /** The most tokens one call is read for. A post naming more is read for its first four. */
 export const MAX_PLAN_TOKENS = 4
 /** How the reader finds things outside itself; the tests and the test-chain feed hand in their own. */
-export type Lookups = { perp: (name: string) => Promise<PerpMatch | null>; coinId: (mint: string, key: string | null) => Promise<string | null>; search: typeof findTokens }
-const LOOKUPS: Lookups = { perp: perpByName, coinId: coinGeckoIdOf, search: findTokens }
+export type Lookups = { perp: (name: string) => Promise<PerpMatch | null>; coinId: (mint: string, key: string | null) => Promise<string | null>; search: typeof findTokens; /** The addresses the bot has traded before: one of them wins a tie. */ traded?: () => Promise<string[]> }
+export const LOOKUPS: Lookups = { perp: perpByName, coinId: coinGeckoIdOf, search: findTokens }
+
+/** The live lookups, with the bot's own past trades to settle a tie between tokens of one name. */
+export const lookupsWith = (db: any, base: Lookups = LOOKUPS): Lookups => {
+  let once: Promise<string[]> | null = null
+  const read = async () => {
+    const raw = await db.get("trades", { sort: { openedAt: -1 }, limit: 200 })
+    const list: any[] = Array.isArray(raw) ? raw : raw?.data || raw?.documents || []
+    return [...new Set(list.map((t) => String(t.mint ?? "")).filter(Boolean))]
+  }
+  return { ...base, traded: () => (once ??= read()) }
+}
 
 /** What a tag that names one token and a direction said itself: the name as written, the direction, and whether it gave a reason. */
 type Own = { name?: string; side?: "long" | "short"; reason?: boolean }
@@ -114,18 +125,26 @@ function parseAnswer(raw: unknown): { call: boolean; direction: string; tokens: 
  * the bot could not trade the others anyway.
  * `sure` is true when there was nothing to guess: SOL, or a ticker that exactly one tradable token carries, so no
  * look-alike exists. The reply then does not spell out which address the bot read it as. A token matched by its
- * name, or picked over a smaller look-alike, is a guess: `sure` is false and the reply says the address. */
-export async function resolveName(name: string, key: string | null, search: typeof findTokens = findTokens): Promise<{ mint: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
+ * name, or picked over a look-alike, is a guess: `sure` is false and the reply says the address.
+ * Several tokens with one name are told apart by what people actually trade (24 hour volume), never by pool size: a
+ * look-alike can park millions in a pool nobody uses. A tie goes to the one token of them the bot has traded before,
+ * and otherwise the bot asks for the address. */
+export async function resolveName(name: string, key: string | null, search: typeof findTokens = findTokens, traded: Lookups["traded"] = undefined): Promise<{ mint: string; sure: boolean } | { ask: "ambiguous" | "unknown_name" }> {
   const q = norm(name)
   if (!q) return { ask: "unknown_name" }
   if (KNOWN[q]) return { mint: KNOWN[q], sure: true }
+  const volume = (t: { volume24hUsd?: number }) => t.volume24hUsd ?? 0
   const found = (await search(name.replace(/^\$/, ""), key))
     .filter((t) => norm(t.symbol) === q || norm(t.name) === q)
     .filter((t) => t.liquidityUsd >= RULES.liquidityFloorUsd)
-    .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
+    .sort((a, b) => volume(b) - volume(a))
   if (!found.length) return { ask: "unknown_name" }
   if (found.length === 1) return { mint: found[0].mint, sure: norm(found[0].symbol) === q }
-  if (found[0].liquidityUsd >= found[1].liquidityUsd * CLEAR_LEAD) return { mint: found[0].mint, sure: false }
+  if (volume(found[0]) > 0 && volume(found[0]) >= volume(found[1]) * CLEAR_LEAD) return { mint: found[0].mint, sure: false }
+  const tied = found.filter((t) => volume(t) * CLEAR_LEAD > volume(found[0]) || volume(found[0]) === 0)
+  const before = traded ? await traded().catch(() => []) : []
+  const known = tied.filter((t) => before.includes(t.mint))
+  if (known.length === 1) return { mint: known[0].mint, sure: false }
   return { ask: "ambiguous" }
 }
 
@@ -145,7 +164,7 @@ export async function resolveToken(name: string, key: string | null, lookups: Lo
   const perp = await lookups.perp(name)
   const alone = (p: PerpMatch) => ({ mint: perpMint(p.symbol), perp: p.symbol, sure: true })
   if (perp && perp.assetClass !== "crypto") return alone(perp)
-  const onSolana = await resolveName(name, key, lookups.search)
+  const onSolana = await resolveName(name, key, lookups.search, lookups.traded)
   if (!perp) return onSolana
   if (!("mint" in onSolana)) return alone(perp)
   const id = await lookups.coinId(onSolana.mint, key)
