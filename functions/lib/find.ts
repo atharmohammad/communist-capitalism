@@ -18,23 +18,41 @@ export const JUDGED_PER_DAY = 60
 /** Of the day's posts, the most that may be passes: the rest are kept for takes, so a day with no good call posts less. */
 export const PASS_SHARE = 0.7
 /** A pass is only posted about a call this many people have seen. */
-export const MIN_VIEWS_TO_ROAST = 1000
+export const MIN_VIEWS_TO_ROAST = 500
 
 export type Found = { id: string; handle: string; text: string; postedAt: number; followers: number; views: number }
 
 const SIDE = /\b(longing|longed|shorting|shorted|going (long|short)|(long|short) here|i'?m (long|short)|opened a (long|short)|bought|buying|aping|aped|loaded|loading|accumulating|accumulated|bidding)\b/i
-const MINT = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/
+const MINT = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/g
+/** The big names people write with no cashtag. Each has a Phoenix perp or is SOL. */
+const MAJORS = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|xrp|zec|doge|gold|bnb|sui)\b/gi
+const ONE_NAME: Record<string, string> = { bitcoin: "btc", ethereum: "eth", solana: "sol" }
 const SELLING = /\b(join|telegram|discord|whop|signals?|giveaway|referral|promo|use code|code:|link in bio|subscribe|copy ?trad|dm me|airdrop)\b/i
 const CASHTAG = /\$[A-Za-z][A-Za-z0-9]{1,11}\b/g
 
-/** How people write a trade, one search each: a side, a buy, and a contract address beside a cashtag. */
+/**
+ * How people write a trade, one search each: a side beside a cashtag, a side beside a big name, a buy in the first
+ * person, and a contract (X writes a token's contract as "solana:<address>"). Bare "bought" and "buying" find news
+ * about funds and buybacks, so they are asked for the way somebody says it of their own trade.
+ */
+const SIDES = `(longing OR longed OR shorting OR shorted OR "going long" OR "going short" OR "long here" OR "short here" OR "i'm long" OR "i'm short")`
 const WORDS = [
-  `(longing OR longed OR shorting OR shorted OR "going long" OR "going short" OR "long here" OR "short here" OR "i'm long" OR "i'm short")`,
-  `(bought OR buying OR aping OR aped OR loaded OR accumulating OR bidding)`,
-  `("ca" OR "contract") (solana OR sol OR pump)`,
+  `${SIDES} filter:cashtags min_faves:3`,
+  `${SIDES} (btc OR bitcoin OR eth OR sol OR hype OR xrp OR zec OR doge OR gold) min_faves:5`,
+  `("i bought" OR "just bought" OR "bought more" OR "i'm buying" OR "been buying" OR "buying more" OR "buying here" OR aping OR aped OR "loaded up" OR accumulating OR bidding) filter:cashtags min_faves:3`,
+  `(bought OR buying OR aped OR aping OR entered OR long OR accumulating) (solana OR pump OR ca) filter:cashtags -"told you to buy" min_faves:5`,
 ]
 export const searchWords = (nowSeconds: number) =>
-  WORDS.map((words) => `${words} filter:cashtags -filter:replies -filter:nativeretweets lang:en min_faves:3 since_time:${nowSeconds - MAX_AGE_SECONDS}`)
+  WORDS.map((words) => `${words} -filter:replies -filter:nativeretweets lang:en since_time:${nowSeconds - MAX_AGE_SECONDS}`)
+
+/** One token: one contract, or one cashtag, or with neither one big name. A second cashtag beside a contract is too many. */
+function oneToken(text: string): boolean {
+  const several = (found: string[] | null) => new Set((found ?? []).map((t) => ONE_NAME[t.toLowerCase()] ?? t.toLowerCase())).size
+  const mints = new Set(text.match(MINT) ?? []).size
+  const tags = several(text.match(CASHTAG))
+  if (mints) return mints === 1 && tags <= 1
+  return tags ? tags === 1 : several(text.match(MAJORS)) === 1
+}
 
 /** The posts worth a read, most seen first: fresh, public, one token, a direction word, and not an advert. */
 export function worthReading(timeline: unknown, nowSeconds: number, own: string): Found[] {
@@ -51,8 +69,8 @@ export function worthReading(timeline: unknown, nowSeconds: number, own: string)
     if (p?.type !== "tweet" || !/^\d{5,25}$/.test(id) || !/^[a-z0-9_]{1,15}$/.test(handle) || handle === own) continue
     if (p.lang !== "en" || p.sensitive === true || (p.conversation_id && String(p.conversation_id) !== id)) continue
     if (!Number.isFinite(postedAt) || nowSeconds - postedAt > MAX_AGE_SECONDS || followers < MIN_FOLLOWERS) continue
-    if (text.length > 600 || !(SIDE.test(text) || MINT.test(text)) || SELLING.test(text)) continue
-    if (new Set((text.match(CASHTAG) ?? []).map((t) => t.toLowerCase())).size !== 1) continue
+    if (text.length > 600 || !(SIDE.test(text) || text.match(MINT)) || SELLING.test(text)) continue
+    if (!oneToken(text)) continue
     out.push({ id, handle, text, postedAt, followers, views: Number(p.views ?? 0) })
   }
   return out.sort((a, b) => b.views - a.views)
@@ -62,7 +80,7 @@ export function worthReading(timeline: unknown, nowSeconds: number, own: string)
 export async function searchPosts(ctx: any, nowSeconds: number, waitMs = 50_000): Promise<unknown[]> {
   // One set of searches per ten minutes: the same key must always carry the same words, so the time in them is stepped too.
   const bucket = Math.floor(nowSeconds / 600)
-  const pages = await Promise.allSettled(searchWords(bucket * 600).map((keyword, i) => searchOne(ctx, keyword, `findcalls:v4:${i}:${bucket}`, waitMs)))
+  const pages = await Promise.allSettled(searchWords(bucket * 600).map((keyword, i) => searchOne(ctx, keyword, `findcalls:v5:${i}:${bucket}`, waitMs)))
   const good = pages.flatMap((p) => (p.status === "fulfilled" ? [p.value] : []))
   if (!good.length) throw (pages[0] as PromiseRejectedResult).reason
   return good.flat()
