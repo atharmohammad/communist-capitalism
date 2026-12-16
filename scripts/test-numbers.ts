@@ -44,7 +44,10 @@ check("a perp with a coin is credited to both", gold.source, "CoinGecko and Phoe
 check("the gold token is named as a stand-in", [gold.standIn, gold.groups[0].endpoint, gold.groups[0].rows[0]], [{ coin: "Tether Gold", for: "gold" }, "/coins/markets?ids=tether-gold", ["Price of Tether Gold", "$3,663.3"]])
 check("the perp's own price stays under Phoenix", [gold.groups[1].from, gold.groups[1].rows[0]], ["Phoenix", ["Perp price", "$3,681.3"]])
 check("no coin, Phoenix only", [alone(null, null).source, alone(null, null).standIn], ["Phoenix", null])
+const fundingRow = (funding: unknown) => receipts(JSON.stringify({ perpOnly: true, symbol: "X", at: T, price: { usd: 1 }, pool: null, perpMarket: {}, venue: { phoenix: { listed: true, funding } } }))!.groups[0].rows.find(([l]) => l === "Funding")?.[1]
+check("a new snapshot's funding is shown as stored", fundingRow({ hourlyPct: 0.00125, unit: "percent" }), "+0.00125% an hour, longs pay")
+check("an old snapshot's funding is corrected and says so", fundingRow({ hourlyPct: 0.1193 }), "+0.001193% an hour, longs pay (corrected: the verdict was given this 100 times too high)")
 check("no snapshot, broken snapshot, empty snapshot", [receipts(null), receipts("{"), receipts("{}")], [null, null, null])
 
-console.log(failed ? `${failed} failed` : "ok, 15 checks")
+console.log(failed ? `${failed} failed` : "ok, 17 checks")
 if (failed) process.exit(1)

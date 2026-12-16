@@ -70,7 +70,7 @@ check("a candle that just ended is finished", candles(raw, 24, 300, t0 + 300)[2]
     const u = String(url)
     asked.push(u)
     if (u.includes("/exchange/markets")) return json([{ symbol: "BTC", marketStatus: "active", marketPubkey: "m", baseLotsDecimals: 4, metadata: { name: "Bitcoin", assetClass: "crypto", coinGeckoId: "bitcoin" } }])
-    if (u.includes("/stats/latest")) return json({ mark_price: 44100, open_interest: 300, day_volume_usd: 1e7, current_funding_rate: 0 })
+    if (u.includes("/stats/latest")) return json({ mark_price: 44100, open_interest: 300, day_volume_usd: 1e7, current_funding_rate: 0.00124971597364, eight_hour_funding_rate: 0.00999772778914 })
     if (u.includes("/orderbook/")) return json({ bids: [[44099, 50]], asks: [[44101, 50]] })
     if (u.includes("timeframe=1d")) return json([{ time: Date.now() - 9 * 86_400_000, open: 1, high: 1, low: 1, close: 1 }])
     if (u.includes("/v1/candles/")) return json([{ time: hour, open: 44000, high: 44200, low: 43900, close: 44100, volumeQuote: 1000, tradeCount: 5 }])
@@ -79,6 +79,7 @@ check("a candle that just ended is finished", candles(raw, 24, 300, t0 + 300)[2]
   globalThis.fetch = fake
   const good = await perpMarket("BTC", 100, "key")
   check("the two prices are compared and agree", good.hardRules.pass === true && good.venue.phoenix.basisPct === 0.23 && good.coin.priceUsd === 44000, [good.hardRules, good.coin])
+  check("funding is kept in percent as Phoenix answers it, never times 100", good.venue.phoenix.funding.hourlyPct === 0.00125 && good.venue.phoenix.funding.eightHourPct === 0.009998 && good.venue.phoenix.funding.unit === "percent", good.venue.phoenix.funding)
   check("with a key, the plan's own address is asked", asked.some((u) => u.startsWith("https://pro-api.coingecko.com/api/v3/coins/markets")), asked)
   coinPrice = 40000
   const apart = await perpMarket("BTC", 100, "key")

@@ -108,7 +108,7 @@ The creator's rule since 2026-12-11: a perp may use up to 3x by your judgement o
 - Then record the trade with `stakeUsdc` equal to that `marginUsdc` (the rule refuses a perp trade whose handle or stake differs from its open record), `venue` `phoenix`, `perpSymbol`, `perpMarket`, `lots`, `marginUsd`, `leverage`, the action's id in `openRef`, and `market`: the whole market answer you judged on before opening, as JSON (look.py saved it as `$TMPDIR/look-<callId>-<mint>.json`, with `:` as `_`). The rule refuses a trade record with leverage above 3, and the leverage cannot be changed later. Prices on the trade are per token (`venue.phoenix.priceUsd`), also on markets Phoenix quotes per thousand.
 - Say the leverage and why in the `verdict`: the call's page shows it. The site also prints it on the trade.
 - Closing a perp: set the trade's `status` to `closing`, then close the position by its `openRef`. The collateral comes back to the treasury; the result is what came back minus the margin, funding included. Then write the end record: `ends/<tradeId>` with `venue` `perp` (`agent/scripts/end.js`), which takes the perp off the count of open trades its open record added to.
-- Funding is in `venue.phoenix.funding`. A positive rate pays shorts and costs longs, on the whole position. Weigh it against the time limit.
+- Funding is in `venue.phoenix.funding`. It is in percent of the position, as Phoenix answers it: 0.00125 an hour (0.01 per 8 hours) is the ordinary rate, and small. Snapshots from before 2026-12-16 (no `unit`) hold it 100 times too high. A positive rate pays shorts and costs longs, on the whole position. Weigh it against the time limit.
 
 ## Spot trades: the fund account
 

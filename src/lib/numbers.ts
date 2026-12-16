@@ -123,7 +123,10 @@ export function receipts(json: string | null | undefined, verdict?: string | nul
   const side = (label: string, trades: unknown, wallets: unknown): [string, string] | null =>
     isNum(trades) ? [label, isNum(wallets) ? `${count(trades)} by ${count(wallets)} wallets` : count(trades)] : null
   const p = m.venue?.phoenix
-  const funding = isNum(p?.funding?.hourlyPct) ? `${pct(p.funding.hourlyPct)} an hour${p.funding.hourlyPct > 0 ? ", longs pay" : p.funding.hourlyPct < 0 ? ", shorts pay" : ""}` : null
+  // A snapshot without `unit` was saved before 2026-12-16, when funding was stored 100 times too high: shown corrected, and said so.
+  const oldFunding = p?.funding?.unit !== "percent"
+  const hourly = isNum(p?.funding?.hourlyPct) ? Number((oldFunding ? p.funding.hourlyPct / 100 : p.funding.hourlyPct).toFixed(6)) : null
+  const funding = hourly == null ? null : `${pct(hourly)} an hour${hourly > 0 ? ", longs pay" : hourly < 0 ? ", shorts pay" : ""}${oldFunding && hourly !== 0 ? " (corrected: the verdict was given this 100 times too high)" : ""}`
 
   if (m.perpOnly) {
     const symbol = String(m.symbol ?? "")

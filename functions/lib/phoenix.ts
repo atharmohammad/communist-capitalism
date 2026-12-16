@@ -140,9 +140,12 @@ async function venueOf(market: any, spotUsd: number | null, depthShare: number):
     maxBasisPct: MAX_BASIS_PCT,
     priceAgrees,
     funding: {
-      hourlyPct: round((num(stats?.current_funding_rate) ?? 0) * 100, 4),
-      eightHourPct: round((num(stats?.eight_hour_funding_rate) ?? 0) * 100, 4),
-      note: "positive: longs pay shorts",
+      // Phoenix answers these in percent already: 0.01 is 0.01% per 8 hours, its docs' base rate. Until 2026-12-16 they
+      // were multiplied by 100 here. `unit` marks a snapshot saved since, so an older one can be told apart.
+      hourlyPct: round(num(stats?.current_funding_rate) ?? 0, 6),
+      eightHourPct: round(num(stats?.eight_hour_funding_rate) ?? 0, 6),
+      unit: "percent",
+      note: "in percent of the position; positive: longs pay shorts",
     },
     openInterestUsd: oi == null ? null : round(oi * mark, 0),
     volume24hUsd: round(num(stats?.day_volume_usd), 0),
