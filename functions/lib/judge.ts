@@ -67,7 +67,7 @@ const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, 
 - At most one number, and only when it is the joke. No links, no @, no addresses, no hashtags, no cashtag sign, no emoji, no long dashes. No advice. Never promise a return.
 - Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "Paying rent by the hour to hold this. Nah."
 
-post: whether that line goes out. You judge many calls and post few: the bot's page is there to be read. true only when the line is properly funny on its own and lands on something specific in this trade, so that a stranger scrolling past would laugh. false for a plain no, a line that could sit under any trade, a joke that needs the numbers explained, or a call too dull to bring up. Most passes are false. When take is true, false. This never changes take: the trade is judged first, on the numbers alone.`
+post: whether that line goes out. You judge many calls and post few: the bot's page is there to be read. true only when the line is properly funny on its own and lands on something specific in this trade, so that a stranger scrolling past would laugh. false for a plain no, a line that could sit under any trade, or a call too dull to bring up. Be honest about your own line, neither shy nor kind. When take is true, false. This never changes take: the trade is judged first, on the numbers alone.`
 
 const n = (v: unknown, d = 2): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toFixed(d))) : "unknown")
 const price = (v: unknown): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(6))) : "unknown")

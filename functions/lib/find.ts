@@ -25,7 +25,7 @@ export const MAX_TEXT = 1500
 
 export type Found = { id: string; handle: string; text: string; postedAt: number; followers: number; views: number }
 
-const SIDE = /\b(longing|longed|shorting|shorted|going (long|short)|(long|short) here|i'?m (long|short)|opened a (long|short)|bought|buying|aping|aped|loaded|loading|accumulating|accumulated|bidding)\b/i
+const SIDE = /\b(longing|longed|shorting|shorted|going (long|short)|(long|short) here|i['’]?m (long|short)|opened a (long|short)|bought|buying|aping|aped|loaded|loading|accumulating|accumulated|bidding)\b/i
 const MINT = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/g
 /** The big names people write with no cashtag. Each has a Phoenix perp or is SOL. */
 const MAJORS = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|xrp|zec|doge|gold|bnb|sui)\b/gi

@@ -85,12 +85,14 @@ export default async function (args: { dry?: boolean }, ctx: any) {
   // Only clear ones: one token, one direction, and no guess about which token the name means.
   const picked: { post: Found; reading: Extract<Reading, { kind: "call" }>; market: any }[] = []
   // A read that found the token search down is tried again next round.
+  const tooWeak = new Set<string>()
   const done = fresh.filter((_, i) => readings[i].kind !== "retry").map((post) => post.id)
   for (const [i, post] of fresh.entries()) {
     const reading = readings[i]
     if (picked.length >= JUDGED_PER_ROUND) { if (done.includes(post.id)) done.splice(done.indexOf(post.id), 1); continue }
     if (reading.kind !== "call" || (reading.tokenBy === "name" && !reading.tokenSure)) { skip(post, reading.kind === "call" ? "unsure_token" : reading.kind === "ignore" ? reading.why : reading.kind === "ask" ? `ask_${reading.ask}` : reading.kind); continue }
     const { mint, direction } = reading
+    if (tooWeak.has(mint)) { skip(post, "hard_rules"); continue }
     const perp = perpSymbolOf(mint)
     // The switch for assets with no Solana pool, the same one tagged calls are held to. It is on.
     if (perp && bot.perpOnly !== true) { skip(post, "perp_only_off"); continue }
@@ -104,6 +106,7 @@ export default async function (args: { dry?: boolean }, ctx: any) {
       skip(post, `market:${error instanceof Error ? error.message : "failed"}`)
       continue
     }
+    if (!market.hardRules?.pass) tooWeak.add(mint)
     if (!market.hardRules?.pass || (direction === "short" && !market.hardRules?.short?.pass)) { skip(post, "hard_rules"); continue }
     if (!dry && !(await judges.take())) break
     picked.push({ post, reading, market })
