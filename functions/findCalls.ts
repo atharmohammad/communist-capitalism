@@ -54,10 +54,12 @@ export default async function (args: { dry?: boolean }, ctx: any) {
   const before = String((await read(SEEN))?.value ?? "").split(",").filter(Boolean)
   let posts: Found[]
   let seen = 0
+  let looked: unknown[] = []
   try {
     const timeline = await searchPosts(ctx, t)
     seen = timeline.length
     posts = worthReading(timeline, t, own)
+    if (dry) looked = timeline.map((p: any) => ({ id: p?.tweet_id, views: p?.views, followers: p?.author?.followers_count, text: String(p?.text ?? "").slice(0, 160), kept: posts.some((k) => k.id === String(p?.tweet_id)) }))
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "search_failed" }
   }
@@ -125,7 +127,7 @@ export default async function (args: { dry?: boolean }, ctx: any) {
   const going = likes.length ? likes : roast && (dry || passRoom > 0) ? [roast] : []
   const report = judged.map(({ post, reading, market, quick }) => ({ postId: post.id, handle: post.handle, views: post.views, text: post.text, token: market.symbol, direction: reading.direction, take: quick.take, worthPosting: quick.worthPosting ?? false, goes: going.some((g) => g.post.id === post.id), ...(quick.reply ? { post: quotePost(quick.reply, post.handle, post.id) } : {}), gate: quick.gate, reasons: quick.reasons, costMicroUsd: quick.costMicroUsd ?? null }))
   const answer = { ok: true, ...(dry ? { dry } : {}), seen, worth: posts.length, reads: fresh.length, readCostMicroUsd: readings.reduce((sum, r) => sum + (("costMicroUsd" in r && r.costMicroUsd) || 0), 0), judged: report, skipped }
-  if (dry) return answer
+  if (dry) return { ...answer, looked, read: fresh.map((post, i) => ({ ...post, reading: readings[i] })) }
 
   await db.set(SEEN, { value: [...before, ...done].slice(-SEEN_KEPT).join(","), updatedAt: t })
   for (const { post, reading, market, caller, quick } of going) {
