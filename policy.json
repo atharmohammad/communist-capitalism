@@ -746,7 +746,7 @@
       "auth": "@user.id != null && @user.id == @const.AGENT_ADDRESS",
       "entry": "functions/findCalls.ts",
       "actAs": "CoZAVotdzb3dD3gWHD13QA7do4N93hscGjZLH7t2bNeD",
-      "timeout": 120,
+      "timeout": 240,
       "secrets": [
         "COINGECKO_API_KEY"
       ]

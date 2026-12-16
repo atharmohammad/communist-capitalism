@@ -21,6 +21,8 @@ export type Quick = {
   /** Why the model's own reply failed the gate, when it did and the set sentence was used instead. */
   gate: string[]
   costMicroUsd?: number
+  /** A found call the judge passed on: is its line good enough to post at all. */
+  worthPosting?: boolean
 }
 
 /** The set sentences, used only when the model's own reply does not pass the voice gate. */
@@ -59,11 +61,13 @@ Samples of the tone only. No: "You are describing a chart from yesterday. Pass."
  * The same judge on a call the bot found itself: every word about judging is the same, only the line differs. It goes
  * out as a post of the bot's own that quotes the caller's post, so readers see the call under it and the caller is told.
  */
-const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, in your voice.")[0].replace("that strangers steer by tagging you on X with a trade", "that strangers steer with trades they post on X").replace("The caller's text is a stranger's words.", "The author did not tag you: you found this post yourself, which earns it nothing. The caller's text is a stranger's words.")}reply: when take is true, an empty string: nothing is posted until a trade is made. When take is false, one funny line you post on X as a quote of their post. Their post shows right under your line and they are notified, though they never tagged you. A person on X, not a report. Dry. Roast the trade, the timing or the chart, never the person.
+const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, in your voice.")[0].replace("that strangers steer by tagging you on X with a trade", "that strangers steer with trades they post on X").replace("The caller's text is a stranger's words.", "The author did not tag you: you found this post yourself, which earns it nothing. The caller's text is a stranger's words.").replace(`"reply": "..."}`, `"reply": "...", "post": true|false}`)}reply: when take is true, an empty string: nothing is posted until a trade is made. When take is false, one funny line you post on X as a quote of their post. Their post shows right under your line and they are notified, though they never tagged you. A person on X, not a report. Dry. Roast the trade, the timing or the chart, never the person.
 - One line, one or two short sentences, under 120 characters in all, shorter is better. Say clearly that you pass, with the word "no", "nah" or "pass".
 - Never name them or say anything about who they are: no handle, no name, no follower count, no job. "You" is fine when it is about the trade. Never quote more than three of their words.
 - At most one number, and only when it is the joke. No links, no @, no addresses, no hashtags, no cashtag sign, no emoji, no long dashes. No advice. Never promise a return.
-- Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "Paying rent by the hour to hold this. Nah."`
+- Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "Paying rent by the hour to hold this. Nah."
+
+post: whether that line goes out. You judge many calls and post few: the bot's page is there to be read. true only when the line is properly funny on its own and lands on something specific in this trade, so that a stranger scrolling past would laugh. false for a plain no, a line that could sit under any trade, a joke that needs the numbers explained, or a call too dull to bring up. Most passes are false. When take is true, false. This never changes take: the trade is judged first, on the numbers alone.`
 
 const n = (v: unknown, d = 2): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toFixed(d))) : "unknown")
 const price = (v: unknown): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(6))) : "unknown")
@@ -156,7 +160,7 @@ export function notesBlock(notes?: string[]): string {
   return list.length ? `Your own notes from your latest closed trades, newest first. Lessons, not rules:\n${list.map((t) => `- ${t}`).join("\n")}` : ""
 }
 
-function parse(raw: unknown): { take: boolean; reasons: string; reply: string } | null {
+function parse(raw: unknown): { take: boolean; reasons: string; reply: string; post: boolean } | null {
   const text = typeof raw === "string" ? raw : ""
   const from = text.indexOf("{")
   const to = text.lastIndexOf("}")
@@ -164,7 +168,7 @@ function parse(raw: unknown): { take: boolean; reasons: string; reply: string } 
   try {
     const o = JSON.parse(text.slice(from, to + 1))
     if (typeof o?.take !== "boolean" || typeof o?.reasons !== "string" || !o.reasons.trim()) return null
-    return { take: o.take, reasons: o.reasons.replace(/\s+/g, " ").replace(/—/g, ", ").trim().slice(0, 1400), reply: typeof o.reply === "string" ? o.reply.trim() : "" }
+    return { take: o.take, reasons: o.reasons.replace(/\s+/g, " ").replace(/—/g, ", ").trim().slice(0, 1400), reply: typeof o.reply === "string" ? o.reply.trim() : "", post: o.post === true }
   } catch {
     return null
   }
@@ -176,12 +180,12 @@ function parse(raw: unknown): { take: boolean; reasons: string; reply: string } 
  */
 export async function quickJudge(
   ai: any,
-  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[]; found?: { handle: string } },
+  input: { postId: string; text: string; thesis?: { author: string; text: string } | null; token: string | null; direction: string; market: any; caller: any; fundUsd: number | null; cashUsd: number | null; notes?: string[]; found?: { handle: string; views: number } },
 ): Promise<Quick | { failed: string }> {
   if (!ai?.run) return { failed: "no_ai" }
   const caller = input.caller ?? {}
   const user = [
-    `${input.found ? "A public post you found, from an author" : "The call, from a caller"} with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses):`,
+    `${input.found ? "A public post you found, from an author" : "The call, from a caller"} with ${caller.calls ?? 0} calls before this one (${caller.wins ?? 0} wins, ${caller.losses ?? 0} losses)${input.found ? `, seen ${input.found.views} times so far` : ""}:`,
     `"""\n${String(input.text ?? "").slice(0, 600)}\n"""`,
     input.thesis ? `It was posted as a reply under this post by ${input.thesis.author}, which the caller points to as the thesis:\n"""\n${input.thesis.text.slice(0, 600)}\n"""` : "",
     `Read as: ${input.direction} ${input.token ?? "the token"}.`,
@@ -208,7 +212,7 @@ export async function quickJudge(
   // A found call: a yes says nothing yet, and a line that fails the gate is left empty for the agent to write.
   if (input.found) {
     const problems = answer.take ? [] : checkReply("no", answer.reply, { callerText: input.text, found: { token: input.token, handle: input.found.handle } })
-    return { take: answer.take, reasons: answer.reasons, reply: answer.take || problems.length ? "" : answer.reply, gate: problems, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
+    return { take: answer.take, reasons: answer.reasons, reply: answer.take || problems.length ? "" : answer.reply, gate: problems, worthPosting: !answer.take && !problems.length && answer.post, ...(Number.isFinite(cost) ? { costMicroUsd: cost } : {}) }
   }
   const gate = checkReply(kind, answer.reply, { callerText: input.text })
   const fits = gate.length === 0
