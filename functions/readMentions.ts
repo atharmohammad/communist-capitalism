@@ -286,6 +286,7 @@ export default async function (_args: unknown, ctx: any) {
         { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
         await dayWrite(),
       ])
+      await countDropped()
       counts.dropped++
     }
     const setAside = () => legs.filter((l) => l.state === "untradable").map((l) => `${l.token}: ${l.why}`).join(" ")
@@ -513,6 +514,7 @@ export default async function (_args: unknown, ctx: any) {
         { path: `callers/${handle}`, document: { calls: (caller.calls ?? 0) + 1, lastCallAt: t, updatedAt: t } },
         await dayWrite(),
       ])
+      await countDropped()
       counts.dropped++
     }
 

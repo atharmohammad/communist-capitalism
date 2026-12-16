@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router"
 
+import { useCallCount } from "@/components/facts"
 import { TradeTag } from "@/components/trade-cards"
 import { useLive } from "@/hooks/use-live"
 import { BOT_HANDLE, ago, callHead, callWords, type Call, type Stats, type Trade } from "@/lib/data"
@@ -69,7 +70,8 @@ export function CallRow({ callId, handle, trade, call: given }: { callId: string
 
 /**
  * Every call, newest first, as compact cards in one row that scrolls sideways, with filter chips. Three cards show at
- * desktop width and one on a phone, each with the next peeking in. The counts are the fund manager's own totals.
+ * desktop width and one on a phone, each with the next peeking in. The count of all calls is the header's own, off the
+ * calls themselves; the others are the fund manager's totals.
  */
 export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats: Stats | null | undefined }) {
   const [filter, setFilter] = useState<Filter>("all")
@@ -92,9 +94,10 @@ export function CallsList({ byCall, stats }: { byCall: Map<string, Trade>; stats
   }, [tradeMode, more, loading, shown])
 
   const s = stats
+  const total = useCallCount(s)
   const n = (v: number | null | undefined) => (s ? Math.max(0, v ?? 0) : null)
   const chips: [Filter, string, number | null][] = [
-    ["all", "All", n(s?.calls)],
+    ["all", "All", total],
     ["open", "Open", n((s?.taken ?? 0) - (s?.wins ?? 0) - (s?.losses ?? 0))],
     ["win", "Win", n(s?.wins)],
     ["loss", "Loss", n(s?.losses)],

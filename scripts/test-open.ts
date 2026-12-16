@@ -76,6 +76,7 @@ flood = Array.from({ length: 8 }, () => tag("thinpools", `@trycommunist long ${M
 r = await run(flood, [[`botstate/hr-thinpools-${day}`, { n: REPLIES_PER_HANDLE_DAY - 3 }]])
 check(`one handle, 8 refused calls with 3 replies left of ${REPLIES_PER_HANDLE_DAY}: 3 replies`, r.replies.length === 3, r.replies.length)
 check("all 8 are on record as dropped", flood.every((p) => r.store.get(`calls/${p.id}`)?.status === "dropped"))
+check("the totals count all 8, hard-rule passes included", r.store.get("stats/official")?.calls === 8 && r.store.get("stats/official")?.dropped === 8, r.store.get("stats/official"))
 
 // 6. The day's reply cap for everyone: once reached, drops are recorded without a reply.
 a = tag("late", `@trycommunist long ${M2}`)

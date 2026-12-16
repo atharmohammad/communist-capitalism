@@ -37,7 +37,7 @@ The tag reader gives every call that passes the hard rules a quick look and answ
 - A call with `found: true` (the bot found it, nobody tagged): steps under "Calls the bot found" below. Same look, same sizes, same rules.
 - Refuse it: set the call `dropped` with the `verdict`, add one to `stats/official` `calls` and `dropped`, then reply once more that you pass and why, in one line (`checkReply` kind `no`).
 - Save that reply as `followReplyId` and `followReplyText`. Keep `likedAt` and `replyId`: they are the first look's.
-- A quick no was already counted in `stats/official` by the reader. A liked call is counted by you at the closer look, as before.
+- Every pass the reader records, a quick no or a hard rule, is already counted in `stats/official`. A liked call is counted by you at the closer look, as before.
 
 ## The fast path for a liked call
 
