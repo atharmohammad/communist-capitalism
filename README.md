@@ -8,7 +8,8 @@ At $100,000 the whole pot is split by score and paid out, and the bot stops.
 
 - Live site: https://www.communistcapitalism.fun
 - The bot on X: https://x.com/trycommunist
-- Video, on the launch post: https://x.com/Athar__Mohammad/status/2132853240081555562
+- Demo video: https://youtu.be/zkBG-R5MDAc
+- Launch video (also shows how to make a call): https://x.com/Athar__Mohammad/status/2132853240081555562
 
 ## How to check it in two minutes
 
