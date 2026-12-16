@@ -23,7 +23,7 @@ const SELLING = /\b(join|telegram|discord|whop|signals?|giveaway|referral|promo|
 const CASHTAG = /\$[A-Za-z][A-Za-z0-9]{1,11}\b/g
 
 export const searchWords = (nowSeconds: number) =>
-  `(longing OR longed OR shorting OR shorted OR "going long" OR "going short" OR "long here" OR "short here") -filter:replies -filter:nativeretweets lang:en min_faves:5 since_time:${nowSeconds - MAX_AGE_SECONDS}`
+  `(longing OR longed OR shorting OR shorted OR "going long" OR "going short" OR "long here" OR "short here" OR "i'm long" OR "i'm short") filter:cashtags -filter:replies -filter:nativeretweets lang:en min_faves:3 since_time:${nowSeconds - MAX_AGE_SECONDS}`
 
 /** The posts worth a read, most seen first: fresh, public, one token, a direction word, and not an advert. */
 export function worthReading(timeline: unknown, nowSeconds: number, own: string): Found[] {
@@ -48,7 +48,7 @@ export function worthReading(timeline: unknown, nowSeconds: number, own: string)
 export async function searchPosts(ctx: any, nowSeconds: number, waitMs = 50_000): Promise<unknown[]> {
   // One search per ten minutes: the same key must always carry the same words, so the time in them is stepped too.
   const bucket = Math.floor(nowSeconds / 600)
-  let job = await ctx.services.invoke(SEARCH, { keyword: searchWords(bucket * 600), search_type: "Top", need_format: true }, { idempotencyKey: `findcalls:v2:${bucket}` })
+  let job = await ctx.services.invoke(SEARCH, { keyword: searchWords(bucket * 600), search_type: "Top", need_format: true }, { idempotencyKey: `findcalls:v3:${bucket}` })
   const until = Date.now() + waitMs
   while (job?.status !== "succeeded") {
     if (job?.status === "failed" || job?.status === "attention") throw new Error(`search_${job.status}`)
