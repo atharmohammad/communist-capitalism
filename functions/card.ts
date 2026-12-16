@@ -74,7 +74,7 @@ export function draw(front: Front): Canvas {
   const bar = 76
   c.rect(0, 0, W, bar, INK)
   c.text("THE PEOPLE'S TICKER", margin, 20, 5, CREAM, "left")
-  c.text("PRICE: $0", W - margin, 20, 5, CREAM, "right")
+  c.text("COST TO CALL: $0", W - margin, 20, 5, CREAM, "right")
 
   // right: the result box, about a third of the width
   const boxW = 340
