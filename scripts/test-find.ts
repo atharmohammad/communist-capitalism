@@ -3,6 +3,7 @@
 // Run: node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-find.ts
 import findCalls from "../functions/findCalls.ts"
 import { worthReading } from "../functions/lib/find.ts"
+import checkReplyFn from "../functions/checkReply.ts"
 import { checkReply } from "../functions/lib/voice.ts"
 
 let bad = 0
@@ -25,13 +26,25 @@ check("the bot's own post: left", !keeps({ author: { screen_name: "trycommunist"
 const found = { token: "BTC", handle: "sometrader", sizeUsd: 12 }
 const fine = (k: any, text: string) => check(`may be posted: ${text}`, checkReply(k, text, { found }).length === 0, checkReply(k, text, { found }))
 const refused = (k: any, text: string) => check(`refused: ${text}`, checkReply(k, text, { found }).length > 0)
-fine("no", "Someone is short BTC after the drop already happened. Pass.")
-fine("yes", "Someone shorted BTC in public and I'm in for $12. If it wins, they score. They never asked.")
-refused("no", "Somebody's short is late. Pass.")
+fine("no", "You are shorting the part that already happened. Pass.")
+fine("yes", "I'm in. $12 on this BTC short. You score if it wins, and you never even asked.")
 refused("no", "sometrader is short BTC. Pass.")
 refused("no", "@sometrader short BTC? Pass.")
-refused("yes", "I'm in on that BTC short for $50. If it wins, they score.")
-refused("yes", "I'm in on that BTC short for $12.")
+refused("no", "Late short. Pass. https://x.com/sometrader/status/1")
+refused("no", `${"Late and loud. ".repeat(12)}Pass.`)
+refused("yes", "I'm in on that BTC short for $50. If it wins, you score. You never asked.")
+refused("yes", "I'm in on that BTC short for $12. You never asked.")
+refused("yes", "I'm in on that BTC short for $12. If it wins, you score.")
+
+// What checkReply hands back to post: the line, then the caller's post link, and nothing after it.
+const gate = async (call: any, args: any) => checkReplyFn(args, { bounded: { get: async (p: string) => (p === "calls/77" ? call : p === "bots/official" ? { status: "live" } : p === "trades/t-77" ? { status: "closed", gainPct: 4.2 } : null) } }) as Promise<any>
+const callOf = (o: any = {}) => ({ postId: "77", handle: "sometrader", text: "Shorted $BTC", token: "BTC", found: true, status: "dropped", ...o })
+let g = await gate(callOf(), { callId: "77", kind: "no", text: "Late short. Pass." })
+check("a pass goes out with the caller's post link at the end", g.ok && g.post === "Late short. Pass. https://x.com/sometrader/status/77" && g.replyTo === null, g)
+g = await gate(callOf({ found: false }), { callId: "77", kind: "no", text: "Late short. Pass." })
+check("a tagged call is still a reply, with no link", g.ok && !g.post && g.replyTo === "77", g)
+g = await gate(callOf({ status: "closed", replyId: "900", tradeId: "t-77" }), { callId: "77", kind: "win", text: "Closed green, +4.2%. Annoying." })
+check("the result goes under the bot's own post, with no link", g.ok && !g.post && g.replyTo === "900", g)
 
 // One round on stand-ins.
 const perp = { perpOnly: true }

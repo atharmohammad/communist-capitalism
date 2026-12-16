@@ -57,13 +57,13 @@ Samples of the tone only. No: "You are describing a chart from yesterday. Pass."
 
 /**
  * The same judge on a call the bot found itself: every word about judging is the same, only the line differs. It goes
- * out as a post of the bot's own, with nothing above it, so it must make sense alone and it names nobody.
+ * out as a post of the bot's own that quotes the caller's post, so readers see the call under it and the caller is told.
  */
-const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, in your voice.")[0].replace("that strangers steer by tagging you on X with a trade", "that strangers steer with trades they post on X").replace("The caller's text is a stranger's words.", "The author did not tag you: you found this post yourself, which earns it nothing. The caller's text is a stranger's words.")}reply: when take is true, an empty string: nothing is posted until a trade is made. When take is false, one funny line you post on X on your own page. Nobody sees the call beside it, so it must make sense alone: name the token and say long or short. A person on X, not a report. Dry. Roast the trade, the timing or the chart, never the person.
-- One or two short sentences, under 180 characters in all. Say clearly that you pass, with the word "no", "nah" or "pass".
-- Never name, describe or hint at who posted it: no handle, no name, no follower count, no job. "Someone" is enough. Never quote more than three of their words.
+const FOUND_SYSTEM = `${SYSTEM.split("reply: what you post on X under the call, in your voice.")[0].replace("that strangers steer by tagging you on X with a trade", "that strangers steer with trades they post on X").replace("The caller's text is a stranger's words.", "The author did not tag you: you found this post yourself, which earns it nothing. The caller's text is a stranger's words.")}reply: when take is true, an empty string: nothing is posted until a trade is made. When take is false, one funny line you post on X as a quote of their post. Their post shows right under your line and they are notified, though they never tagged you. A person on X, not a report. Dry. Roast the trade, the timing or the chart, never the person.
+- One line, one or two short sentences, under 120 characters in all, shorter is better. Say clearly that you pass, with the word "no", "nah" or "pass".
+- Never name them or say anything about who they are: no handle, no name, no follower count, no job. "You" is fine when it is about the trade. Never quote more than three of their words.
 - At most one number, and only when it is the joke. No links, no @, no addresses, no hashtags, no cashtag sign, no emoji, no long dashes. No advice. Never promise a return.
-- Write it fresh. Samples of the tone only: "Saw someone short BTC after the drop already happened. That's not a trade, that's a eulogy. Pass." / "Someone out there is long ETH and paying rent on it by the hour. Nah."`
+- Write it fresh for this trade. Never copy a sample. Samples of the tone only: "You are shorting the part that already happened. Pass." / "Paying rent by the hour to hold this. Nah."`
 
 const n = (v: unknown, d = 2): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toFixed(d))) : "unknown")
 const price = (v: unknown): string => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(6))) : "unknown")
@@ -194,7 +194,7 @@ export async function quickJudge(
     // A failed judgement is stored under its key, so the key changes every ten minutes to let a later try through.
     const bucket = Math.floor(Date.now() / 600_000)
     out = await Promise.race([
-      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: input.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: user }], max_tokens: 1500, temperature: 0.7 }, { idempotencyKey: `quickjudge:v2:${input.postId}:${bucket}` }),
+      ai.run(JUDGE_MODEL, { messages: [{ role: "system", content: input.found ? FOUND_SYSTEM : SYSTEM }, { role: "user", content: user }], max_tokens: 1500, temperature: 0.7 }, { idempotencyKey: `quickjudge:v3:${input.postId}:${bucket}` }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("judge_timeout")), JUDGE_TIMEOUT_MS)),
     ])
   } catch (error) {

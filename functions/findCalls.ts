@@ -3,13 +3,14 @@ import { MARKET_READS_PER_DAY, counter } from "./lib/caps"
 import { AI_READS_PER_DAY, lookupsWith, readTag } from "./lib/read"
 import { marketData, perpMarket, perpSymbolOf } from "./lib/market"
 import { numbersLine, quickJudge } from "./lib/judge"
+import { quotePost } from "./lib/voice"
 import { READS_PER_ROUND, RING_AFTER_SECONDS, RING_AT, SAME_PERSON_SECONDS, SAME_TOKEN_SECONDS, searchPosts, worthReading } from "./lib/find"
 
 // The call finder: one round looks for one clear public trade call on X that nobody sent the bot, and gives it the
 // same quick look and the same hard rules as a tagged call. `bots/official.findPerDay` is the one setting: how many a
 // day, and 0 or missing is off. Tagged calls come first: while one is waiting, a round does nothing.
-// It posts nothing. X's API lets a function answer tags only, and refuses a quote of, or a tag on, somebody who did not
-// mention the bot. So the line is saved as `draft`, and the agent posts it as a post of the bot's own.
+// It posts nothing: a function may only answer tags. So the line is saved as `draft`, and the agent posts it as a post of
+// the bot's own with the caller's post link at the end, which X shows as a quote (the creator's word, 2026-12-16).
 // A yes rings the agent at once, like any liked call. Passes are posted together, so ten of them do not cost ten runs.
 // `{ dry: true }` writes nothing and counts nothing: it answers what the round would have judged, up to `want` calls.
 
@@ -88,7 +89,7 @@ export default async function (args: { dry?: boolean; want?: number }, ctx: any)
     const quick = await quickJudge(ctx.ai, { postId: `found-${post.id}`, text: post.text, token: market.symbol ?? null, direction, market, caller, fundUsd: stats?.fundUsd ?? null, cashUsd: stats?.cashUsd ?? null, notes, found: { handle: post.handle } })
     if ("failed" in quick) { skip(`judge:${quick.failed}`); continue }
     mintsHere.add(mint)
-    judged.push({ postId: post.id, handle: post.handle, text: post.text, token: market.symbol, direction, take: quick.take, line: quick.reply, gate: quick.gate, reasons: quick.reasons, costMicroUsd: (quick.costMicroUsd ?? 0) + (reading.costMicroUsd ?? 0) })
+    judged.push({ postId: post.id, handle: post.handle, text: post.text, token: market.symbol, direction, take: quick.take, line: quick.reply, ...(quick.reply ? { post: quotePost(quick.reply, post.handle, post.id) } : {}), gate: quick.gate, reasons: quick.reasons, costMicroUsd: (quick.costMicroUsd ?? 0) + (reading.costMicroUsd ?? 0) })
     if (dry) continue
 
     // A tag on this very post may have come in meanwhile: it wins.

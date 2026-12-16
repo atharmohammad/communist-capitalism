@@ -191,9 +191,10 @@ A caller can share a winning call's page on X from the site. X shows that page a
 
 - Same judge, same hard rules, no lower bar. One clear token and direction, fresh (3 hours), from an account with an audience. Never the same post twice, the same person at most once in 14 days.
 - Tagged calls come first: a round does nothing while one waits, and a found call holds its token only once it is a trade. If a tag and a found call are liked on the same token, take the tag and drop the found one.
-- X refuses an automated quote of, reply to, or tag on somebody who did not mention the bot. So the bot posts on its own page with `post_x`: no quote, no link to the post, no @, no name. Never work around that (no pasted post link, no browser).
-- Every post passes `checkReply` first, with the call's id. Save it as `replyId` and `replyText`; clear nothing else.
+- Each found call is one `post_x` of the bot's own: the line, then the caller's post link at the end. X shows it as a quote and notifies the caller (the creator's word, 2026-12-16, after a real test). Never a reply, no @, no name. A post with a link costs $0.22.
+- Before posting, read the caller's post once (`read_x` `posts`): if it is gone, post nothing.
+- Every line passes `checkReply` first, with the call's id and without the link. It answers `post`, the line with the link on the end: send exactly that. Save `replyId`, and the line without the link as `replyText`; clear nothing else.
 - A pass (`found` doorbell): for each call in `refs`, post its `draft`, or write a line when it is empty (kind `no`). Skip one that has gone stale or repeats a joke.
-- A like (`calls` doorbell): the closer look, then the trade, then one post (kind `yes`): that you are in, the size exactly as `sizeUsd`, and that whoever called it scores if it wins, though they never asked. Passed after the closer look: one line, kind `no`.
+- A like (`calls` doorbell): the closer look, then the trade, then one post (kind `yes`): that you are in, the size exactly as `sizeUsd`, and that the caller scores if it wins, though they never asked. Never that they already have a score: only a win gives one. Passed after the closer look: one line, kind `no`.
 - The close: `post_x` with `replyToPostId` set to the call's `replyId`, the bot's own post. Kind `win` or `loss`, as for any call.
 - Somebody asks not to be judged: set `callers/<handle>.blockedUntil` far ahead and never post about their trades again.

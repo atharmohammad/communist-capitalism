@@ -6,8 +6,11 @@
 export type ReplyKind = "like" | "yes" | "no" | "win" | "loss"
 
 export const MAX_REPLY_CHARS = 160
-/** A post of the bot's own about a call it found has to say which trade it is about, so it gets more room. */
+/** A take on a call the bot found carries the size and what the caller gets, so it has more room. The link comes on top. */
 export const MAX_FOUND_CHARS = 240
+
+/** What goes out on X about a found call: the line, then the caller's post link, which X shows as a quote of that post. */
+export const quotePost = (text: string, handle: string, postId: string): string => `${text.trim()} https://x.com/${handle}/status/${postId}`
 const MINT = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/
 const LINK = /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|xyz|io|fun|gg|app|net|org|trade|so|ai|co)\b/i
 const TOOK = /\b(i'?m in|i am in|in|taken|took|approved)\b/i
@@ -35,21 +38,20 @@ export function checkReply(kind: ReplyKind, raw: string, opts: { gain?: number |
   const text = String(raw ?? "").trim()
   const problems: string[] = []
   if (!text) return ["It is empty."]
-  // A found call's first post stands alone on the bot's page. The result goes under it, as a reply like any other.
-  const alone = kind === "yes" || kind === "no" ? (opts.found ?? null) : null
-  const most = alone ? MAX_FOUND_CHARS : MAX_REPLY_CHARS
+  // A found call's first post quotes the caller's post (`quotePost` adds the link). The result goes under it, as a reply like any other.
+  const quote = kind === "yes" || kind === "no" ? (opts.found ?? null) : null
+  const most = quote && kind === "yes" ? MAX_FOUND_CHARS : MAX_REPLY_CHARS
   if (text.length > most) problems.push(`It is ${text.length} characters. One or two short lines: ${most} at most.`)
   if (opts.found) {
     const plain = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9_]/g, " ")
     if (` ${plain(text)} `.includes(` ${plain(opts.found.handle).trim()} `)) problems.push("It names the person. They never asked: roast the trade and name nobody.")
-    const token = plain(opts.found.token).trim()
-    if (alone && token && !` ${plain(text)} `.includes(` ${token} `)) problems.push("It does not name the token. Nobody sees the call beside this post.")
   }
-  if (alone && kind === "yes") {
-    const size = alone.sizeUsd == null ? null : Number(alone.sizeUsd.toFixed(2))
+  if (quote && kind === "yes") {
+    const size = quote.sizeUsd == null ? null : Number(quote.sizeUsd.toFixed(2))
     const said = text.match(/\$(\d+(?:\.\d+)?)/)
     if (!said || size == null || Number(said[1]) !== size) problems.push(`It does not say the size as recorded${size == null ? " (no size is on record yet)" : `: $${size}`}.`)
-    if (!/\bscores?\b/i.test(text) || !/\b(if|when) (it|this|that|the trade) (wins|closes green|works)\b/i.test(text)) problems.push('It does not say whoever called it scores if it wins ("if it wins", "scores").')
+    if (!/\bscores?\b/i.test(text) || !/\b(if|when) (it|this|that|the trade) (wins|closes green|works)\b/i.test(text)) problems.push('It does not say the caller scores if it wins ("if it wins", "score").')
+    if (!/\basked\b|\bdidn'?t ask\b/i.test(text)) problems.push('It does not say they never asked for this ("never asked").')
   }
   const lines = text.split(/\n+/).filter((line) => line.trim())
   if (lines.length > 2) problems.push("It has more than two lines.")
