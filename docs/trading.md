@@ -187,7 +187,7 @@ A caller can share a winning call's page on X from the site. X shows that page a
 
 ## Calls the bot found
 
-`functions/findCalls.ts` looks for public trade calls on X (the creator's rule, 2026-12-16). The one setting is `bots/official.findPerDay`: how many a day, 0 or missing is off. Never raise it without the creator's word; lower it when tags pick up.
+`functions/findCalls.ts` looks for public trade calls on X (the creator's rule, 2026-12-16). The one setting is `bots/official.findPerDay`: how many a day, 0 or missing is off. Never raise it without the creator's word; lower it when tags pick up. It runs every two hours and judges one call a round; while the setting is off it stops at once and spends nothing on reads or the judge.
 
 - Same judge, same hard rules, no lower bar. One clear token and direction, fresh (3 hours), from an account with an audience. Never the same post twice, the same person at most once in 14 days.
 - Tagged calls come first: a round does nothing while one waits, and a found call holds its token only once it is a trade. If a tag and a found call are liked on the same token, take the tag and drop the found one.
